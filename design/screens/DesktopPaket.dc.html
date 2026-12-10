@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>SiapAjar · Paket desktop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2340B8;text-decoration:none}a:hover{color:#182C82}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="min-height: 900px; box-sizing: border-box; background: #F7F7F4; font-family: 'Archivo', system-ui, sans-serif; color: #14161A; display: flex; flex-wrap: wrap; align-items: stretch">
+
+  <aside style="flex: 1 1 248px; max-width: 100%; box-sizing: border-box; border-right: 1.5px solid #14161A; display: flex; flex-direction: column">
+    <div style="padding: 22px 24px; border-bottom: 1.5px solid #14161A">
+      <span style="font-size: 26px; font-weight: 900; font-stretch: 75%; text-transform: uppercase; letter-spacing: -0.3px">Siap<span style="color: #2340B8">Ajar</span></span>
+    </div>
+    <nav aria-label="Navigasi utama" style="display: flex; flex-direction: column; padding: 12px 0; font-size: 15px; font-weight: 600">
+      <a href="DesktopBeranda.dc.html" style="padding: 12px 24px 12px 42px; color: #14161A">Beranda</a>
+      <a href="DesktopSoal.dc.html" style="padding: 12px 24px 12px 42px; color: #14161A">Buat soal</a>
+      <a href="#" style="padding: 12px 24px 12px 42px; color: #14161A">Buat RPM</a>
+      <a href="#" style="padding: 12px 24px 12px 42px; color: #14161A">Bank soal</a>
+      <a href="DesktopPaket.dc.html" aria-current="page" style="display: flex; align-items: center; gap: 10px; padding: 12px 24px; color: #14161A; background: #E6E8EC"><span aria-hidden="true" style="width: 8px; height: 8px; background: #2340B8"></span>Paket</a>
+      <a href="#" style="padding: 12px 24px 12px 42px; color: #14161A">Profil sekolah</a>
+    </nav>
+  </aside>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 40px 40px 48px; box-sizing: border-box">
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 24px; padding-bottom: 28px; border-bottom: 1.5px solid #14161A">
+      <h1 style="margin: 0; font-size: 64px; line-height: 0.98; font-weight: 900; font-stretch: 66%; text-transform: uppercase">Bayar kalau perlu.<br><span style="color: #2340B8">Gratis kalau cukup.</span></h1>
+      <div role="group" aria-label="Periode bayar" style="display: grid; grid-template-columns: repeat(2, auto); border: 1.5px solid #14161A">
+        <button type="button" onClick="{{setBulanan}}" aria-pressed="{{bulanan}}" style="{{styleBulanan}}">Bulanan</button>
+        <button type="button" onClick="{{setTahunan}}" aria-pressed="{{tahunan}}" style="{{styleTahunan}}">Tahunan · hemat 25%</button>
+      </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); border-bottom: 1.5px solid #14161A">
+
+      <div style="padding: 24px 24px 28px 0; display: flex; flex-direction: column; gap: 14px">
+        <span style="font-size: 22px; font-weight: 900; font-stretch: 72%; text-transform: uppercase">Gratis</span>
+        <span style="font-size: 44px; font-weight: 900; font-stretch: 68%; line-height: 1">Rp0</span>
+        <p style="margin: 0; font-size: 14.5px; line-height: 1.5; color: #3D414A">Untuk mencoba dan kebutuhan ringan.</p>
+        <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 14.5px">
+          <li style="display: flex; gap: 10px"><span style="font-family: 'IBM Plex Mono', monospace; font-weight: 600; color: #5A5F6B">+</span>10 dokumen per bulan</li>
+          <li style="display: flex; gap: 10px"><span style="font-family: 'IBM Plex Mono', monospace; font-weight: 600; color: #5A5F6B">+</span>Unduh Word dengan kop</li>
+          <li style="display: flex; gap: 10px"><span style="font-family: 'IBM Plex Mono', monospace; font-weight: 600; color: #5A5F6B">+</span>Soal dan RPM</li>
+        </ul>
+        <span style="margin-top: auto; height: 46px; display: flex; align-items: center; font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600; color: #5A5F6B">PAKET ANDA SEKARANG</span>
+      </div>
+
+      <div style="padding: 24px; display: flex; flex-direction: column; gap: 14px; background: #FFFFFF; outline: 2.5px solid #2340B8; outline-offset: -1.5px; position: relative">
+        <span style="position: absolute; top: -12px; left: 24px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 600; color: #FFFFFF; background: #2340B8; padding: 3px 8px; letter-spacing: 0.4px">DISARANKAN</span>
+        <span style="font-size: 22px; font-weight: 900; font-stretch: 72%; text-transform: uppercase; color: #2340B8">Guru Pro</span>
+        <span style="display: flex; align-items: baseline; gap: 6px"><span style="font-size: 44px; font-weight: 900; font-stretch: 68%; line-height: 1">{{proHarga}}</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #5A5F6B">{{proSatuan}}</span></span>
+        <p style="margin: 0; font-size: 14.5px; line-height: 1.5; color: #3D414A">Untuk guru yang membuat soal setiap minggu.</p>
+        <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 14.5px">
+          <li style="display: flex; gap: 10px"><span style="font-family: 'IBM Plex Mono', monospace; font-weight: 600; color: #2340B8">+</span>60 dokumen per bulan</li>
+          <li style="display: flex; gap: 10px"><span style="font-family: 'IBM Plex Mono', monospace; font-weight: 600; color: #2340B8">+</span>PDF dan paket soal A/B</li>
+          <li style="display: flex; gap: 10px"><span style="font-family: 'IBM Plex Mono', monospace; font-weight: 600; color: #2340B8">+</span>Bank soal tersimpan</li>
+          <li style="display: flex; gap: 10px"><span style="font-family: 'IBM Plex Mono', monospace; font-weight: 600; color: #2340B8">+</span>Soal dari PDF materi sendiri</li>
+        </ul>
+        <a href="Bayar.dc.html" style="margin-top: auto; height: 50px; background: #2340B8; color: #FFFFFF; font-size: 17px; font-weight: 800; font-stretch: 75%; text-transform: uppercase; display: flex; align-items: center; justify-content: space-between; padding: 0 16px">Ambil Guru Pro<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a>
+      </div>
+
+      <div style="padding: 24px; display: flex; flex-direction: column; gap: 14px; border-right: 1px solid #C9CED8">
+        <span style="font-size: 22px; font-weight: 900; font-stretch: 72%; text-transform: uppercase">Isi ulang</span>
+        <span style="display: flex; align-items: baseline; gap: 6px"><span style="font-size: 44px; font-weight: 900; font-stretch: 68%; line-height: 1">Rp20.000</span></span>
+        <p style="margin: 0; font-size: 14.5px; line-height: 1.5; color: #3D414A">Musim ujian saja? Beli sekali, tanpa langganan.</p>
+        <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 14.5px">
+          <li style="display: flex; gap: 10px"><span style="font-family: 'IBM Plex Mono', monospace; font-weight: 600; color: #5A5F6B">+</span>15 dokumen</li>
+          <li style="display: flex; gap: 10px"><span style="font-family: 'IBM Plex Mono', monospace; font-weight: 600; color: #5A5F6B">+</span>Berlaku 90 hari</li>
+          <li style="display: flex; gap: 10px"><span style="font-family: 'IBM Plex Mono', monospace; font-weight: 600; color: #5A5F6B">+</span>Semua fitur Pro</li>
+        </ul>
+        <a href="Bayar.dc.html" style="margin-top: auto; height: 50px; box-sizing: border-box; border: 1.5px solid #14161A; color: #14161A; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center">Isi ulang</a>
+      </div>
+
+      <div style="padding: 24px 0 28px 24px; display: flex; flex-direction: column; gap: 14px">
+        <span style="font-size: 22px; font-weight: 900; font-stretch: 72%; text-transform: uppercase">Sekolah</span>
+        <span style="display: flex; align-items: baseline; gap: 6px"><span style="font-size: 44px; font-weight: 900; font-stretch: 68%; line-height: 1">Rp25.000</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #5A5F6B">/ GURU / BLN</span></span>
+        <p style="margin: 0; font-size: 14.5px; line-height: 1.5; color: #3D414A">Minimal 10 guru, dibayar per semester.</p>
+        <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 14.5px">
+          <li style="display: flex; gap: 10px"><span style="font-family: 'IBM Plex Mono', monospace; font-weight: 600; color: #5A5F6B">+</span>Semua fitur Pro per guru</li>
+          <li style="display: flex; gap: 10px"><span style="font-family: 'IBM Plex Mono', monospace; font-weight: 600; color: #5A5F6B">+</span>Kop dan logo seragam</li>
+          <li style="display: flex; gap: 10px"><span style="font-family: 'IBM Plex Mono', monospace; font-weight: 600; color: #5A5F6B">+</span>Invoice untuk laporan BOS</li>
+        </ul>
+        <a href="#" style="margin-top: auto; height: 50px; box-sizing: border-box; border: 1.5px solid #14161A; color: #14161A; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center">Hubungi kami</a>
+      </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 32px; padding-top: 28px">
+      <div>
+        <h2 style="margin: 0 0 6px; font-size: 16px; font-weight: 800">Bayar pakai apa?</h2>
+        <p style="margin: 0; font-size: 14.5px; line-height: 1.5; color: #3D414A">QRIS dari aplikasi bank mana pun, GoPay, OVO, DANA, atau virtual account bank.</p>
+      </div>
+      <div>
+        <h2 style="margin: 0 0 6px; font-size: 16px; font-weight: 800">Diperpanjang otomatis?</h2>
+        <p style="margin: 0; font-size: 14.5px; line-height: 1.5; color: #3D414A">Tidak. Kami kirim pengingat 3 hari sebelum paket habis, Anda yang memutuskan.</p>
+      </div>
+      <div>
+        <h2 style="margin: 0 0 6px; font-size: 16px; font-weight: 800">Kuota habis di tengah bulan?</h2>
+        <p style="margin: 0; font-size: 14.5px; line-height: 1.5; color: #3D414A">Dokumen lama tetap bisa diunduh. Untuk membuat yang baru, isi ulang atau tunggu bulan depan.</p>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { periode: 'bulanan' };
+  }
+  seg(on) {
+    return 'height: 44px; padding: 0 18px; border: 0; font-size: 15px; font-weight: 700; background: ' + (on ? '#14161A' : 'transparent') + '; color: ' + (on ? '#FFFFFF' : '#14161A') + ';';
+  }
+  renderVals() {
+    const b = this.state.periode === 'bulanan';
+    return {
+      bulanan: b,
+      tahunan: !b,
+      styleBulanan: this.seg(b),
+      styleTahunan: this.seg(!b) + ' border-left: 1.5px solid #14161A;',
+      setBulanan: () => this.setState({ periode: 'bulanan' }),
+      setTahunan: () => this.setState({ periode: 'tahunan' }),
+      proHarga: b ? 'Rp39.000' : 'Rp349.000',
+      proSatuan: b ? '/ BLN' : '/ TAHUN'
+    };
+  }
+}
+</script>
+</body>
+</html>

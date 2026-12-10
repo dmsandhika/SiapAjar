@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>SiapAjar · Form buat soal</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2340B8;text-decoration:none}a:hover{color:#182C82}
+button{font-family:inherit;cursor:pointer}
+input,select{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F7F7F4; font-family: 'Archivo', system-ui, sans-serif; color: #14161A; position: relative; overflow: hidden">
+
+  <header style="display: flex; align-items: center; padding: 6px 12px 6px 6px; border-bottom: 1.5px solid #14161A">
+    <a href="Main.dc.html" aria-label="Kembali" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#14161A" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M20 12H5M11 6l-6 6 6 6"/></svg>
+    </a>
+    <h1 style="margin: 0; font-size: 20px; font-weight: 800; font-stretch: 75%; text-transform: uppercase; flex: 1">Buat soal ujian</h1>
+    <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600; color: #5A5F6B">1/3</span>
+  </header>
+
+  <form style="display: flex; flex-direction: column; padding: 0 20px 130px">
+
+    <fieldset style="border: 0; margin: 0; padding: 16px 0; border-bottom: 1px solid #C9CED8">
+      <legend style="float: left; width: 100%; padding: 0; margin-bottom: 12px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600; letter-spacing: 0.5px"><span style="color: #5A5F6B">A.</span> JENJANG DAN KELAS</legend>
+      <div style="clear: both; display: flex; gap: 18px; flex-wrap: wrap">
+        <sc-for list="{{jenjangList}}" as="j" hint-placeholder-count="3">
+          <button type="button" onClick="{{j.pick}}" aria-pressed="{{j.on}}" style="display: flex; align-items: center; gap: 8px; min-height: 44px; border: 0; background: transparent; padding: 0; font-size: 16px; font-weight: 600; color: #14161A">
+            <span aria-hidden="true" style="{{j.dot}}"></span>{{j.label}}
+          </button>
+        </sc-for>
+      </div>
+      <div style="display: flex; gap: 18px; flex-wrap: wrap">
+        <sc-for list="{{kelasList}}" as="k" hint-placeholder-count="3">
+          <button type="button" onClick="{{k.pick}}" aria-pressed="{{k.on}}" style="display: flex; align-items: center; gap: 8px; min-height: 44px; border: 0; background: transparent; padding: 0; font-size: 16px; font-weight: 600; color: #14161A">
+            <span aria-hidden="true" style="{{k.dot}}"></span>Kelas {{k.label}}
+          </button>
+        </sc-for>
+      </div>
+    </fieldset>
+
+    <div style="display: flex; flex-direction: column; gap: 8px; padding: 16px 0; border-bottom: 1px solid #C9CED8">
+      <label for="mapel" style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600; letter-spacing: 0.5px"><span style="color: #5A5F6B">B.</span> MATA PELAJARAN</label>
+      <div style="position: relative">
+        <select id="mapel" style="width: 100%; height: 46px; appearance: none; -webkit-appearance: none; border: 0; border-bottom: 2px solid #14161A; border-radius: 0; background: transparent; padding: 0 36px 0 0; font-size: 18px; font-weight: 600; color: #14161A">
+          <option>Ilmu Pengetahuan Alam</option>
+          <option>Matematika</option>
+          <option>Bahasa Indonesia</option>
+          <option>Bahasa Inggris</option>
+          <option>IPS</option>
+        </select>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#14161A" stroke-width="2" stroke-linecap="square" aria-hidden="true" style="position: absolute; right: 4px; top: 14px; pointer-events: none"><path d="M6 9l6 6 6-6"/></svg>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px; padding: 16px 0; border-bottom: 1px solid #C9CED8">
+      <label for="topik" style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600; letter-spacing: 0.5px"><span style="color: #5A5F6B">C.</span> TOPIK ATAU BAB</label>
+      <input id="topik" type="text" value="Fotosintesis" style="height: 46px; border: 0; border-bottom: 2px solid #2340B8; border-radius: 0; background: transparent; padding: 0; font-size: 18px; font-weight: 600; color: #2340B8; outline: none">
+      <span style="font-size: 13px; color: #5A5F6B">Tulis seperti judul bab di buku paket.</span>
+    </div>
+
+    <fieldset style="border: 0; margin: 0; padding: 16px 0; border-bottom: 1px solid #C9CED8">
+      <legend style="float: left; width: 100%; padding: 0; margin-bottom: 8px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600; letter-spacing: 0.5px"><span style="color: #5A5F6B">D.</span> JENIS SOAL <span style="font-weight: 400; color: #5A5F6B">(boleh lebih dari satu)</span></legend>
+      <div style="clear: both; display: flex; gap: 18px; flex-wrap: wrap">
+        <sc-for list="{{jenisList}}" as="s" hint-placeholder-count="3">
+          <button type="button" onClick="{{s.pick}}" aria-pressed="{{s.on}}" style="display: flex; align-items: center; gap: 8px; min-height: 44px; border: 0; background: transparent; padding: 0; font-size: 16px; font-weight: 600; color: #14161A">
+            <span aria-hidden="true" style="{{s.box}}"></span>{{s.label}}
+          </button>
+        </sc-for>
+      </div>
+    </fieldset>
+
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 16px 0 0">
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <span id="jumlah-label" style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600; letter-spacing: 0.5px"><span style="color: #5A5F6B">E.</span> JUMLAH</span>
+        <div role="group" aria-labelledby="jumlah-label" style="display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #14161A">
+          <button type="button" onClick="{{minus}}" aria-label="Kurangi 5 soal" style="width: 44px; height: 44px; border: 0; background: transparent; font-size: 24px; color: #14161A">−</button>
+          <span style="font-size: 26px; font-weight: 800; font-stretch: 75%">{{jumlah}}</span>
+          <button type="button" onClick="{{plus}}" aria-label="Tambah 5 soal" style="width: 44px; height: 44px; border: 0; background: transparent; font-size: 24px; color: #14161A">+</button>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <span id="hots-label" style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600; letter-spacing: 0.5px"><span style="color: #5A5F6B">F.</span> PORSI HOTS</span>
+        <div role="group" aria-labelledby="hots-label" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1.5px solid #14161A">
+          <sc-for list="{{hotsList}}" as="h" hint-placeholder-count="3">
+            <button type="button" onClick="{{h.pick}}" aria-pressed="{{h.on}}" style="{{h.style}}">{{h.label}}</button>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+    <p style="margin: 10px 0 0; font-size: 13px; line-height: 1.45; color: #5A5F6B">HOTS: soal level C4–C6, yaitu menganalisis, menilai, mencipta.</p>
+  </form>
+
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; background: #F7F7F4; border-top: 1.5px solid #14161A; padding: 12px 20px 20px; display: flex; flex-direction: column; gap: 8px">
+    <a href="Preview.dc.html" style="height: 54px; background: #2340B8; color: #FFFFFF; font-size: 19px; font-weight: 800; font-stretch: 75%; text-transform: uppercase; letter-spacing: 0.3px; display: flex; align-items: center; justify-content: space-between; padding: 0 18px">
+      Buat {{jumlah}} soal
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+    </a>
+    <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; color: #5A5F6B">± 20 detik · hasilnya masih bisa diedit</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { jenjang: 'SMP', kelas: '8', jenis: { 'Pilihan ganda': true, 'Isian': false, 'Esai': true }, jumlah: 20, hots: '30%' };
+  }
+  dot(on) {
+    return 'width: 22px; height: 22px; border-radius: 50%; box-sizing: border-box; flex-shrink: 0; border: 1.8px solid ' + (on ? '#14161A' : '#8A8F99') + '; background: ' + (on ? '#14161A' : 'transparent') + ';';
+  }
+  box(on) {
+    return 'width: 22px; height: 22px; box-sizing: border-box; flex-shrink: 0; border: 1.8px solid ' + (on ? '#2340B8' : '#8A8F99') + '; background: ' + (on ? '#2340B8' : 'transparent') + ';';
+  }
+  renderVals() {
+    const s = this.state;
+    const kelasMap = { SD: ['4', '5', '6'], SMP: ['7', '8', '9'], SMA: ['10', '11', '12'] };
+    return {
+      jenjangList: ['SD', 'SMP', 'SMA'].map((j) => ({ label: j, on: s.jenjang === j, dot: this.dot(s.jenjang === j), pick: () => this.setState({ jenjang: j, kelas: kelasMap[j][0] }) })),
+      kelasList: kelasMap[s.jenjang].map((k) => ({ label: k, on: s.kelas === k, dot: this.dot(s.kelas === k), pick: () => this.setState({ kelas: k }) })),
+      jenisList: Object.keys(s.jenis).map((n) => ({ label: n, on: s.jenis[n], box: this.box(s.jenis[n]), pick: () => this.setState({ jenis: Object.assign({}, s.jenis, { [n]: !s.jenis[n] }) }) })),
+      hotsList: ['0%', '30%', '50%'].map((h, i) => ({ label: h, on: s.hots === h, style: 'height: 44px; border: 0; border-left: ' + (i ? '1.5px solid #14161A' : '0') + '; font-family: inherit; font-size: 16px; font-weight: 700; background: ' + (s.hots === h ? '#14161A' : 'transparent') + '; color: ' + (s.hots === h ? '#FFFFFF' : '#14161A') + ';', pick: () => this.setState({ hots: h }) })),
+      jumlah: s.jumlah,
+      minus: () => this.setState({ jumlah: Math.max(5, s.jumlah - 5) }),
+      plus: () => this.setState({ jumlah: Math.min(50, s.jumlah + 5) })
+    };
+  }
+}
+</script>
+</body>
+</html>
