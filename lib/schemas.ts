@@ -103,27 +103,27 @@ export function makeSoalOutputSchema(input: SoalInput) {
 }
 export type SoalOutput = z.output<ReturnType<typeof makeSoalOutputSchema>>;
 
-/** Skema untuk `responseSchema` Gemini (subset OpenAPI). */
+/** JSON Schema standar; adapter tiap provider menyesuaikan formatnya. */
 export const soalResponseSchema = {
-  type: "OBJECT",
+  type: "object",
   properties: {
-    judul: { type: "STRING" },
+    judul: { type: "string" },
     soal: {
-      type: "ARRAY",
+      type: "array",
       items: {
-        type: "OBJECT",
+        type: "object",
         properties: {
-          nomor: { type: "INTEGER" },
+          nomor: { type: "integer" },
           jenis: {
-            type: "STRING",
+            type: "string",
             enum: ["pilihan_ganda", "isian", "esai"],
           },
-          pertanyaan: { type: "STRING" },
-          opsi: { type: "ARRAY", items: { type: "STRING" } },
-          jawaban: { type: "STRING" },
-          pembahasan: { type: "STRING" },
-          level: { type: "STRING", enum: [...LEVEL] },
-          indikator: { type: "STRING" },
+          pertanyaan: { type: "string" },
+          opsi: { type: "array", items: { type: "string" } },
+          jawaban: { type: "string" },
+          pembahasan: { type: "string" },
+          level: { type: "string", enum: [...LEVEL] },
+          indikator: { type: "string" },
         },
         required: [
           "nomor",

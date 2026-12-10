@@ -1,6 +1,7 @@
 import { AiError, generateJson } from "@/lib/ai";
-import { buildSoalPrompt } from "@/lib/prompts/soal";
+import { buildUnitPrompt } from "@/lib/prompts/soal";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { mergeResults, planUnits } from "@/lib/soal-plan";
 import {
   makeSoalOutputSchema,
   soalInputSchema,
@@ -40,14 +41,26 @@ export async function POST(request: Request) {
   }
   const input = parsed.data;
 
-  const outputSchema = makeSoalOutputSchema(input);
   try {
-    const data = await generateJson({
-      prompt: buildSoalPrompt(input),
-      responseSchema: soalResponseSchema,
-      validate: (raw) => outputSchema.parse(raw),
-    });
-    return Response.json({ ok: true, data });
+    // Default: satu panggilan. SOAL_PARALEL=1 memecah jadi beberapa panggilan
+    // paralel (lebih cepat, tapi memakai lebih banyak permintaan/kuota).
+    const paralel = process.env.SOAL_PARALEL === "1";
+    const hasil = await Promise.all(
+      planUnits(input, { paralel }).map((unit) => {
+        const schema = makeSoalOutputSchema({
+          ...input,
+          jumlah: unit.jumlah,
+          jenis: unit.rincian.map((r) => r.jenis),
+        });
+        return generateJson({
+          prompt: buildUnitPrompt(input, unit),
+          responseSchema: soalResponseSchema,
+          validate: (raw) => schema.parse(raw),
+          timeoutMs: Math.min(50_000, 10_000 + unit.jumlah * 1_200),
+        });
+      }),
+    );
+    return Response.json({ ok: true, data: mergeResults(hasil) });
   } catch (err) {
     if (err instanceof AiError) {
       const status =

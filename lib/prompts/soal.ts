@@ -1,35 +1,51 @@
+import type { JenisSoal } from "@/lib/data/mapel";
 import type { SoalInput } from "@/lib/schemas";
+import type { Unit } from "@/lib/soal-plan";
 
-const NAMA_JENIS = {
+const NAMA_JENIS: Record<JenisSoal, string> = {
   pilihan_ganda: "pilihan ganda",
   isian: "isian singkat",
   esai: "esai (uraian)",
-} as const;
+};
+
+const ATURAN_JENIS: Record<JenisSoal, string> = {
+  pilihan_ganda: `- Pilihan ganda: tepat 4 opsi pada field "opsi", tanpa huruf awalan (jangan tulis "A." di depan teks). Tepat satu jawaban benar; "jawaban" berisi satu huruf A, B, C, atau D. Pengecoh harus masuk akal. Sebarkan posisi jawaban benar secara acak. Jangan memakai opsi "semua benar" atau "semua salah".`,
+  isian: `- Isian: kosongkan "opsi". "jawaban" berisi kunci jawaban singkat (satu kata atau frasa).`,
+  esai: `- Esai: kosongkan "opsi". "jawaban" berisi poin-poin kunci penilaian yang ringkas.`,
+};
+
+// Fokus berbeda tiap bagian agar soal antar-panggilan paralel tidak kembar.
+const FOKUS_BAGIAN = [
+  "konsep dasar, istilah, dan definisi",
+  "proses, cara kerja, dan hubungan sebab-akibat",
+  "penerapan, data/percobaan, dan situasi sehari-hari",
+];
 
 const KESULITAN_DEFAULT = "sedang";
 
 /**
- * Template prompt generator soal (lihat docs/PLANNING.md).
+ * Template prompt generator soal (lihat docs/PLANNING.md), per unit panggilan.
  * Nilai dari pengguna (mapel, topik) dibungkus tanda kutip dan diberi
  * instruksi agar diperlakukan sebagai data, bukan perintah.
  */
-export function buildSoalPrompt(input: SoalInput): string {
-  const jenis = input.jenis.map((j) => NAMA_JENIS[j]).join(", ");
-  const jumlahHots = Math.round((input.jumlah * input.hotsPersen) / 100);
+export function buildUnitPrompt(input: SoalInput, unit: Unit): string {
+  const rincian = unit.rincian
+    .map((r) => `${r.jumlah} ${NAMA_JENIS[r.jenis]}`)
+    .join(", ");
+  const bagian = unit.bagian
+    ? `\nIni bagian ${unit.bagian.ke} dari ${unit.bagian.dari}; bagian lain disusun terpisah. Fokuskan soal pada ${FOKUS_BAGIAN[(unit.bagian.ke - 1) % FOKUS_BAGIAN.length]} agar tidak sama dengan bagian lain.`
+    : "";
 
   return `Anda adalah guru berpengalaman yang menyusun soal ujian untuk sekolah di Indonesia.
 
-Buat tepat ${input.jumlah} soal untuk mata pelajaran "${input.mapel}", ${input.jenjang} kelas ${input.kelas}, topik "${input.topik}".
-Jenis soal yang dipakai: ${jenis}. Bagi jumlah soal secara wajar di antara jenis tersebut.
-Tingkat kesulitan: ${KESULITAN_DEFAULT}. Sekitar ${input.hotsPersen}% soal (kira-kira ${jumlahHots} soal) berlevel HOTS (C4–C6); sisanya C1–C3.
+Buat tepat ${unit.jumlah} soal (${rincian}) untuk mata pelajaran "${input.mapel}", ${input.jenjang} kelas ${input.kelas}, topik "${input.topik}".
+Tingkat kesulitan: ${KESULITAN_DEFAULT}. Tepat ${unit.hots} soal berlevel HOTS (C4–C6); sisanya C1–C3.${bagian}
 
 Aturan:
 - Bahasa Indonesia baku yang sesuai usia siswa.
-- Urutkan soal: semua pilihan ganda dulu, lalu isian, lalu esai. Nomor berurutan mulai dari 1.
-- Pilihan ganda: tepat 4 opsi pada field "opsi", tanpa huruf awalan (jangan tulis "A." di depan teks). Tepat satu jawaban benar; "jawaban" berisi satu huruf A, B, C, atau D. Pengecoh harus masuk akal. Sebarkan posisi jawaban benar secara acak.
-- Isian dan esai: kosongkan "opsi"; "jawaban" berisi kunci jawaban atau poin-poin penilaian singkat.
-- Setiap soal diberi level kognitif (C1–C6), indikator ("Siswa dapat ..."), dan pembahasan singkat.
-- Jangan memakai opsi "semua benar" atau "semua salah".
+- Isi "jenis" tiap soal sesuai rincian di atas. Urutkan: pilihan ganda dulu, lalu isian, lalu esai. Nomor berurutan mulai dari 1.
+${unit.rincian.map((r) => ATURAN_JENIS[r.jenis]).join("\n")}
+- Setiap soal diberi level kognitif (C1–C6), indikator ("Siswa dapat ..."), dan pembahasan singkat (satu sampai dua kalimat).
 - Soal harus sesuai dengan capaian pembelajaran ${input.jenjang} kelas ${input.kelas}; jangan keluar dari topik.
 - Isi "judul" dengan judul dokumen ringkas, misalnya "Ulangan Harian ${input.topik}".
 
