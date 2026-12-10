@@ -36,6 +36,8 @@ function geminiConnection(model: string, env: NodeJS.ProcessEnv): Connection | n
   return {
     id: `gemini:${model}`,
     label: `Gemini · ${model}`,
+    // ±1 dtk per soal di Flash (diukur 10 Des 2026) + ruang untuk antrean.
+    timeoutMs: (size) => 10_000 + size * 1_200,
     async call({ prompt, schema, signal }) {
       let res: Response;
       try {

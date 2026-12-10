@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { buildKisiKisi, isHots, NAMA_LEVEL } from "@/lib/kisi-kisi";
+import { SoalLoading } from "./soal-loading";
 import type { SoalItem, SoalOutput } from "@/lib/schemas";
 
 const TABS = [
@@ -125,14 +126,27 @@ function KisiKisiTable({ soal }: { soal: SoalItem[] }) {
   );
 }
 
+export type LoadingInfo = {
+  judul: string;
+  meta: string;
+  topik: string;
+  total: number;
+  etaSec: number;
+};
+
 export function SoalPreview({
   result,
   meta,
+  loading,
 }: {
   result: SoalOutput | null;
   meta: string;
+  /** Diisi selama soal dibuat: menggantikan pratinjau dengan animasi memuat. */
+  loading: LoadingInfo | null;
 }) {
   const [tab, setTab] = useState<TabId>("soal");
+
+  if (loading) return <SoalLoading {...loading} />;
 
   if (!result) {
     return (

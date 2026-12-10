@@ -5,7 +5,7 @@ import { useState } from "react";
 import { WAKTU_DEFAULT } from "@/lib/data/mapel";
 import { soalInputSchema, type SoalOutput } from "@/lib/schemas";
 import { INITIAL_FORM, SoalForm, type FormState } from "./soal-form";
-import { SoalPreview } from "./soal-preview";
+import { SoalPreview, type LoadingInfo } from "./soal-preview";
 
 /**
  * HP: dua langkah (form → pratinjau). Desktop (≥ lg): form dan pratinjau
@@ -17,6 +17,7 @@ export function SoalWizard() {
   const [meta, setMeta] = useState("");
   const [step, setStep] = useState<1 | 2>(1);
   const [loading, setLoading] = useState(false);
+  const [loadingInfo, setLoadingInfo] = useState<LoadingInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function submit() {
@@ -32,6 +33,15 @@ export function SoalWizard() {
     const input = parsed.data;
 
     setLoading(true);
+    setLoadingInfo({
+      judul: input.topik,
+      meta: `${input.mapel} · ${input.jenjang} ${input.kelas} · ${input.jumlah} soal`,
+      topik: input.topik,
+      total: input.jumlah,
+      // Perkiraan kasar untuk animasi (±0,9 dtk per soal di Gemini Flash).
+      etaSec: Math.round(8 + input.jumlah * 0.9),
+    });
+    setStep(2); // HP: langsung tampilkan animasi memuat
     try {
       const res = await fetch("/api/soal", {
         method: "POST",
@@ -42,6 +52,7 @@ export function SoalWizard() {
       const json = await res.json().catch(() => null);
       if (!res.ok || !json?.ok) {
         setError(json?.error ?? "Gagal membuat soal. Coba lagi.");
+        setStep(1);
         return;
       }
       setResult(json.data as SoalOutput);
@@ -51,8 +62,10 @@ export function SoalWizard() {
       setStep(2);
     } catch {
       setError("Koneksi bermasalah atau terlalu lama. Coba lagi.");
+      setStep(1);
     } finally {
       setLoading(false);
+      setLoadingInfo(null);
     }
   }
 
@@ -79,7 +92,7 @@ export function SoalWizard() {
           </button>
         )}
         <h1 className="flex-1 text-xl font-extrabold font-stretch-[75%] uppercase">
-          {step === 1 ? "Buat soal ujian" : (result?.judul ?? "Pratinjau")}
+          {step === 1 ? "Buat soal ujian" : loading ? "Membuat soal…" : (result?.judul ?? "Pratinjau")}
         </h1>
         <span className="font-mono text-xs font-semibold text-muted">
           {step}/2
@@ -106,10 +119,9 @@ export function SoalWizard() {
 
         <section
           aria-label="Pratinjau dokumen"
-          aria-live="polite"
           className={`${step === 2 ? "flex" : "hidden"} min-w-0 flex-1 flex-col lg:flex lg:bg-desk`}
         >
-          <SoalPreview result={result} meta={meta} />
+          <SoalPreview result={result} meta={meta} loading={loadingInfo} />
         </section>
       </div>
     </main>

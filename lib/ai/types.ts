@@ -29,6 +29,8 @@ export type Connection = {
   id: string;
   /** Teks untuk log dan (nanti) panel admin. Tidak memuat rahasia. */
   label: string;
+  /** Batas waktu (ms) untuk menghasilkan `size` soal; tiap model punya kecepatan sendiri. */
+  timeoutMs(size: number): number;
   /** Mengembalikan teks JSON mentah dari model. */
   call(req: JsonRequest): Promise<string>;
 };

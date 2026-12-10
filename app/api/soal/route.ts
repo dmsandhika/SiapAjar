@@ -56,7 +56,7 @@ export async function POST(request: Request) {
           prompt: buildUnitPrompt(input, unit),
           responseSchema: soalResponseSchema,
           validate: (raw) => schema.parse(raw),
-          timeoutMs: Math.min(50_000, 10_000 + unit.jumlah * 1_200),
+          size: unit.jumlah,
         });
       }),
     );

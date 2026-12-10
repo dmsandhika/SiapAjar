@@ -12,8 +12,6 @@ import { AiError, type Connection } from "./types";
 export { AiError } from "./types";
 export type { AiErrorCode, Connection } from "./types";
 
-/** Batas waktu satu panggilan jika pemanggil tidak menentukan sendiri. */
-const DEFAULT_CALL_TIMEOUT_MS = 25_000;
 /** Total untuk seluruh rantai; harus di bawah `maxDuration` route (60 dtk). */
 const TOTAL_BUDGET_MS = 55_000;
 /** Sisa waktu minimum agar percobaan berikutnya masih layak dicoba. */
@@ -62,11 +60,8 @@ type GenerateOptions<T> = {
   responseSchema: object;
   /** Lempar error jika JSON tidak sesuai skema aplikasi (Zod). */
   validate: (raw: unknown) => T;
-  /**
-   * Batas waktu per panggilan. Sesuaikan dengan ukuran keluaran: ±1 dtk per soal
-   * di Gemini Flash (diukur 10 Des 2026). Tetap dibatasi sisa anggaran total.
-   */
-  timeoutMs?: number;
+  /** Jumlah soal yang diminta; tiap koneksi menghitung batas waktunya dari ini. */
+  size: number;
 };
 
 /**
@@ -79,7 +74,7 @@ export async function generateJson<T>({
   prompt,
   responseSchema,
   validate,
-  timeoutMs = DEFAULT_CALL_TIMEOUT_MS,
+  size,
 }: GenerateOptions<T>): Promise<T> {
   const chain = getConnections();
   if (chain.length === 0) {
@@ -99,7 +94,7 @@ export async function generateJson<T>({
         const text = await conn.call({
           prompt,
           schema: responseSchema,
-          signal: AbortSignal.timeout(Math.min(timeoutMs, remaining)),
+          signal: AbortSignal.timeout(Math.min(conn.timeoutMs(size), remaining)),
         });
         return validate(parseJson(text));
       } catch (err) {
