@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens SiapAjar — sumber: design/DESIGN-TOKENS.md
+ * Konsep: alat kerja guru (kertas bergaris, pulpen biru, tinta merah koreksi).
+ * Tanpa radius, tanpa shadow dekoratif, tanpa gradasi.
+ */
+@theme {
+  --color-paper: #f7f7f4;
+  --color-ink: #14161a;
+  --color-ink-soft: #3d414a;
+  --color-muted: #5a5f6b;
+  --color-line: #c9ced8;
+  --color-bubble: #8a8f99;
+  --color-desk: #e6e8ec;
+  --color-pen: #2340b8;
+  --color-pen-dark: #182c82;
+  --color-pen-tint: #eef1fb;
+  --color-redpen: #cc3a2b;
+  --color-redpen-text: #b23324;
+  --color-rule: #d5dcea;
+  --color-margin: #e7a29a;
+
+  /* Pengecualian radius hanya bulatan LJK: pakai `rounded-full`. */
+  --radius-*: initial;
+
+  --font-sans: var(--font-archivo), system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+  --font-print: var(--font-tinos), "Times New Roman", serif;
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+  }
+
+  body {
+    font-family: var(--font-sans);
+  }
+
+  a {
+    color: var(--color-pen);
+    text-decoration: none;
+  }
+
+  a:hover {
+    color: var(--color-pen-dark);
+  }
+}
