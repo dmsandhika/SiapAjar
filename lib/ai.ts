@@ -1,7 +1,10 @@
 // Klien Gemini (REST) + retry. Hanya dipakai di server; API key tidak pernah ke browser.
 
 const ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models";
-const DEFAULT_MODEL = "gemini-flash-latest";
+// Model utama dan cadangan. Alias "-latest" bisa kena 503 saat permintaan padat,
+// dan seri 2.5 sudah tidak tersedia untuk akun baru (dicek 10 Des 2026).
+const DEFAULT_MODEL = "gemini-3.5-flash";
+const DEFAULT_FALLBACK_MODEL = "gemini-3.5-flash-lite";
 const TIMEOUT_MS = 45_000;
 
 export type AiErrorCode =
@@ -39,12 +42,15 @@ type GeminiResponse = {
   promptFeedback?: { blockReason?: string };
 };
 
-async function callGemini(prompt: string, responseSchema: object): Promise<string> {
+async function callGemini(
+  prompt: string,
+  responseSchema: object,
+  model: string,
+): Promise<string> {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     throw new AiError("NO_API_KEY", "GEMINI_API_KEY belum diatur di server.");
   }
-  const model = process.env.GEMINI_MODEL || DEFAULT_MODEL;
 
   let res: Response;
   try {
@@ -92,13 +98,22 @@ export async function generateJson<T>({
   validate,
   attempts = 2,
 }: GenerateOptions<T>): Promise<T> {
+  const models = [
+    process.env.GEMINI_MODEL || DEFAULT_MODEL,
+    process.env.GEMINI_FALLBACK_MODEL || DEFAULT_FALLBACK_MODEL,
+  ];
+  let modelIdx = 0;
   let lastError: unknown;
   for (let i = 0; i < attempts; i++) {
     try {
-      const text = await callGemini(prompt, responseSchema);
+      const text = await callGemini(prompt, responseSchema, models[modelIdx]);
       return validate(JSON.parse(text));
     } catch (err) {
       lastError = err;
+      // Model utama sedang padat/tidak merespons: percobaan berikut pakai cadangan.
+      if (err instanceof AiError && err.code === "UPSTREAM") {
+        modelIdx = Math.min(modelIdx + 1, models.length - 1);
+      }
       // Kesalahan konfigurasi / kuota / filter tidak berguna diulang.
       if (
         err instanceof AiError &&
