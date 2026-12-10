@@ -29,6 +29,29 @@
   --font-print: var(--font-tinos), "Times New Roman", serif;
 }
 
+/* Kertas bergaris (hero): garis tiap 36px di HP, 48px di desktop. */
+@utility ruled {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 35px,
+    var(--color-rule) 35px,
+    var(--color-rule) 36px
+  );
+  background-position: 0 14px;
+
+  @media (min-width: 64rem) {
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 47px,
+      var(--color-rule) 47px,
+      var(--color-rule) 48px
+    );
+    background-position: 0 20px;
+  }
+}
+
 @layer base {
   html {
     background: var(--color-paper);

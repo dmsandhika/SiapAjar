@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Archivo, IBM_Plex_Mono, Tinos } from "next/font/google";
+import { AppShell } from "@/components/app-shell";
 import "./globals.css";
 
 // Archivo variable: sumbu wdth (62–125) dipakai untuk judul sempit (font-stretch).
@@ -38,7 +39,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${archivo.variable} ${plexMono.variable} ${tinos.variable} h-full antialiased`}
     >
       <body className="min-h-full bg-paper text-ink font-sans flex flex-col">
-        {children}
+        <AppShell>{children}</AppShell>
       </body>
     </html>
   );
