@@ -12,6 +12,7 @@ import {
   signInWithGoogle,
   signUpWithEmail,
 } from "@/lib/supabase/auth-store";
+import { CatatanUndangan } from "@/components/referral/catatan-undangan";
 import { Field, inputCls, primaryBtn } from "./field";
 import { GoogleLogo } from "./google-logo";
 
@@ -52,6 +53,7 @@ export function MasukForm() {
   if (!emailAuthEnabled()) {
     return (
       <div className="flex flex-col gap-4">
+        <CatatanUndangan />
         {(info || !pendaftaranDibuka) && (
           <p role="status" className="border-[1.5px] border-ink bg-pen-tint p-3 text-sm leading-snug">
             {info ?? TUTUP_INFO}
@@ -124,6 +126,7 @@ export function MasukForm() {
 
   return (
     <div className="flex flex-col">
+      {modeAktif !== "lupa" && <CatatanUndangan />}
       {modeAktif !== "lupa" && (
         <div role="tablist" aria-label="Masuk atau daftar" className={`mb-2 grid border-[1.5px] border-ink ${pendaftaranDibuka ? "grid-cols-2" : "grid-cols-1"}`}>
           {(pendaftaranDibuka ? (["masuk", "daftar"] as const) : (["masuk"] as const)).map((m, i) => (

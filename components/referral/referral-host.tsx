@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { notif } from "@/lib/notif";
 import { POLA_KODE } from "@/lib/referral-hitung";
 import { useAuth } from "@/lib/supabase/auth-store";
@@ -64,4 +64,14 @@ export function ReferralHost() {
   }, [masuk]);
 
   return null;
+}
+
+const dengar = (cb: () => void) => {
+  window.addEventListener("storage", cb);
+  return () => window.removeEventListener("storage", cb);
+};
+
+/** Apakah browser ini membawa kode undangan yang masih berlaku? (false saat render di server) */
+export function useAdaUndangan(): boolean {
+  return useSyncExternalStore(dengar, () => bacaKode() !== null, () => false);
 }

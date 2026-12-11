@@ -7,6 +7,7 @@ export async function GET() {
     {
       banner: p.bannerAktif && p.bannerTeks ? p.bannerTeks : null,
       pendaftaranDibuka: p.pendaftaranDibuka,
+      referralAktif: p.referralAktif,
     },
     { headers: { "Cache-Control": "no-store" } },
   );
