@@ -30,9 +30,15 @@ function checkMemory(key: string, limit: number, windowMs: number): Result {
 }
 
 function redisConfig() {
-  const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
-  return url && token ? { url: url.replace(/\/+$/, ""), token } : null;
+  // Pakai satu pasangan utuh (URL + token dari sumber yang sama), jangan dicampur.
+  const pairs = [
+    [process.env.UPSTASH_REDIS_REST_URL, process.env.UPSTASH_REDIS_REST_TOKEN],
+    [process.env.KV_REST_API_URL, process.env.KV_REST_API_TOKEN],
+  ];
+  for (const [url, token] of pairs) {
+    if (url && token) return { url: url.replace(/\/+$/, ""), token };
+  }
+  return null;
 }
 
 type PipelineItem = { result?: unknown; error?: string };
