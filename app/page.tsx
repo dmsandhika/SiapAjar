@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Logo } from "@/components/logo";
-import { DaftarTunggu } from "@/components/landing/daftar-tunggu";
 import { Gerak, LandingMotion, Melayang } from "@/components/landing/gerak";
 import { NavAksi } from "@/components/landing/nav-aksi";
 import { Pengumuman } from "@/components/pengumuman";
@@ -29,12 +28,22 @@ const FITUR: { judul: string; isi: string }[] = [
   { judul: "Mapel apa pun, SD sampai SMK", isi: "Pilih dari daftar, atau tulis sendiri mapel kejuruan, muatan lokal, dan madrasah." },
 ];
 
+const SEGERA = [
+  ["RPM Pembelajaran Mendalam", "Tujuan, kegiatan awal–inti–penutup, dan asesmen dalam format yang bisa disesuaikan."],
+  ["Koreksi LJK lewat kamera HP", "Foto lembar jawaban siswa, nilai keluar otomatis dari kunci soal yang Anda buat."],
+  ["Analisis butir soal", "Tingkat kesukaran, daya beda, dan pengecoh dihitung otomatis; soal yang perlu diperbaiki ditandai."],
+  ["Deskripsi rapor", "Kalimat deskripsi per siswa yang personal dan tidak seragam, dari nilai dan catatan singkat."],
+  ["LKPD dari RPM", "Lembar kerja siswa lengkap dengan aktivitas dan pertanyaan pemantik."],
+  ["Soal remedial dan pengayaan", "Soal baru untuk indikator yang belum tuntas, dan soal HOTS bagi yang sudah tuntas."],
+  ["Paket soal A/B dan unduh PDF", "Urutan soal dan opsi diacak supaya siswa tidak saling menyontek."],
+] as const;
+
 const FAQ = [
   ["Apakah soal buatan AI pasti benar?", "Tidak selalu. Karena itu setiap hasil tampil dulu untuk diperiksa, lengkap dengan kunci dan pembahasannya. Baca dulu sebelum dipakai di kelas."],
   ["Apakah saya harus membuat akun?", "Tidak untuk mencoba. Tanpa akun Anda tetap bisa membuat soal dengan batas mingguan yang lebih kecil. Masuk dengan Google atau email untuk batas yang lebih besar dan untuk menyimpan data kop sekolah."],
   ["Mata pelajaran apa saja yang bisa dibuat?", "Jenjang SD, SMP, SMA, dan SMK. Pilih dari daftar mata pelajaran, atau ketik sendiri bila mapel Anda tidak ada, misalnya mapel kejuruan."],
   ["Bagaimana kalau batas mingguan habis?", "Batas terisi lagi 7 hari setelah pemakaian pertama. Dokumen yang sudah diunduh tetap milik Anda."],
-  ["Kapan RPM dan fitur lainnya tersedia?", "Semuanya sedang disiapkan. Saat ini yang sudah bisa dipakai adalah pembuatan soal ujian lengkap dengan kunci dan kisi-kisi. Pilih fitur yang Anda tunggu di bagian Segera hadir, dan kami kabari lewat email saat siap."],
+  ["Kapan RPM dan fitur lainnya tersedia?", "Semuanya sedang disiapkan. Saat ini yang sudah bisa dipakai adalah pembuatan soal ujian lengkap dengan kunci dan kisi-kisi. Daftar fitur yang sedang disiapkan ada di bagian Segera hadir."],
 ] as const;
 
 function Centang({ c = "#fff", s = 18 }: { c?: string; s?: number }) {
@@ -224,18 +233,23 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* SEGERA HADIR + daftar tunggu */}
+      {/* SEGERA HADIR */}
       <section id="segera" className={`${wrap} scroll-mt-4 py-14 md:py-24`}>
         <Gerak>
           <p className="mb-3 inline-block rounded-full bg-[#F7D774] px-3 py-1 text-[12.5px] font-bold text-ink">Segera hadir</p>
-          <h2 className={`${h2} max-w-[720px]`}>Yang sedang kami siapkan. Pilih yang Anda tunggu.</h2>
+          <h2 className={`${h2} max-w-[720px]`}>Yang sedang kami siapkan berikutnya.</h2>
           <p className="mt-3 max-w-[640px] text-[15px] leading-[1.55] text-ink-soft md:mt-4 md:text-[17px] md:leading-[1.6]">
-            Fitur-fitur ini belum bisa dipakai hari ini. Pilihan Anda membantu kami menentukan mana yang dikerjakan lebih dulu, dan Anda dikabari saat siap.
+            Fitur-fitur ini belum bisa dipakai hari ini. Kami kerjakan bertahap, mulai dari yang paling sering dibutuhkan guru.
           </p>
         </Gerak>
-        <Gerak delay={0.1} className="mt-6 md:mt-9">
-          <DaftarTunggu />
-        </Gerak>
+        <div className="mt-6 grid gap-2.5 md:mt-9 md:grid-cols-2 md:gap-3 lg:grid-cols-3">
+          {SEGERA.map(([judul, isi], i) => (
+            <Gerak key={judul} delay={(i % 3) * 0.08} className="rounded-[18px] border-2 border-[#E3E5EA] bg-white p-4 md:p-5">
+              <h3 className="mb-1 text-base leading-tight font-bold md:text-[17px]">{judul}</h3>
+              <p className="text-[14px] leading-[1.5] text-ink-soft">{isi}</p>
+            </Gerak>
+          ))}
+        </div>
       </section>
 
       {/* HARGA: hanya catatan, harga belum ditetapkan */}

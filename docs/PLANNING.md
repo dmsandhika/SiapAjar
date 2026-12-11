@@ -289,12 +289,12 @@ Tamu tanpa akun mendapat 0 generate. Referral nantinya menambah hari Basic (misa
 
 **Urutan peluncuran**
 1. Basic dulu: PDF, paket A/B, beberapa kop (kecil, tanpa biaya model) ditambah billing Midtrans. Fitur "kerjakan dulu" lain menyusul.
-2. Pro setelah RPM jadi dan biayanya terukur. Sebelum itu tampilkan "Pro segera hadir" dengan daftar tunggu; daftar tunggu sekaligus mengukur minat.
+2. Pro setelah RPM jadi dan biayanya terukur. Sebelum itu tampilkan "Pro segera hadir" di landing (tanpa formulir daftar tunggu; minat diukur dengan bertanya langsung ke guru).
 3. LJK, analisis butir, rapor, dan fitur Pro lain ditambahkan bertahap; pelanggan otomatis mendapatkannya. Jangan menjual fitur sebelum jadi.
 
 **Validasi harga.** Tanyakan ke 5–10 guru: dengan fitur ini, apakah Rp19.000 per bulan dibayar, dan di harga berapa terasa terlalu mahal. Ukur juga fitur mana yang paling sering mereka kerjakan atau keluhkan.
 
-**Landing page.** Tambahkan bagian paket/"segera hadir" setelah billing dan harga tervalidasi. Sebelum itu: tampilkan peta fitur "segera hadir" tanpa harga dan tombol daftar tunggu untuk Pro; harga tidak dipasang sebelum divalidasi. Landing juga perlu contoh hasil (paket soal jadi dan cuplikan Word) karena tamu tidak lagi mendapat jatah generate.
+**Landing page.** Tambahkan bagian paket/"segera hadir" setelah billing dan harga tervalidasi. Sebelum itu: tampilkan peta fitur "segera hadir" tanpa harga (sudah ada di landing, tanpa formulir daftar tunggu; diputuskan 12 Des 2026 tidak perlu); harga tidak dipasang sebelum divalidasi. Landing juga perlu contoh hasil (paket soal jadi dan cuplikan Word) karena tamu tidak lagi mendapat jatah generate.
 
 ### Gambar untuk soal (rencana, paket Pro)
 
