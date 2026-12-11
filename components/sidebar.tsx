@@ -7,7 +7,7 @@ import { BetaTag, Logo } from "./logo";
 
 // Menu MVP. Profil dan Paket menyusul di fase berikutnya.
 const NAV = [
-  { href: "/beranda", label: "Beranda" },
+  { href: "/beranda", label: "Dashboard" },
   { href: "/soal", label: "Buat soal" },
   { href: "/rpm", label: "Buat RPM" },
   { href: "/riwayat", label: "Riwayat" },

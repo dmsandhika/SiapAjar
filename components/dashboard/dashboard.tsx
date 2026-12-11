@@ -1,0 +1,181 @@
+"use client";
+
+import Link from "next/link";
+import { TombolMasuk } from "@/components/auth/tombol-masuk";
+import { BarisRiwayat } from "@/components/riwayat/baris-riwayat";
+import { useKuota } from "@/lib/kuota-client";
+import { useRiwayat } from "@/lib/riwayat-client";
+import { useAuth } from "@/lib/supabase/auth-store";
+
+const labelCls = "font-mono text-xs font-semibold tracking-[0.5px] text-muted uppercase";
+const angkaCls = "text-[44px] leading-none font-black font-stretch-[70%] lg:text-[56px]";
+
+function salam(jam: number) {
+  if (jam < 11) return "Selamat pagi";
+  if (jam < 15) return "Selamat siang";
+  if (jam < 18) return "Selamat sore";
+  return "Selamat malam";
+}
+
+function namaDepan(nama: string) {
+  const kata = nama.trim().split(/\s+/)[0] ?? "";
+  return kata ? kata[0].toUpperCase() + kata.slice(1) : "Guru";
+}
+
+function Sel({ label, children, className = "" }: { label: string; children: React.ReactNode; className?: string }) {
+  return (
+    <div className={`flex flex-col gap-3 px-5 py-4 lg:px-10 lg:py-6 ${className}`}>
+      <span className={labelCls}>{label}</span>
+      {children}
+    </div>
+  );
+}
+
+const SEGERA = [
+  { judul: "Buat RPM", isi: "Rancangan Pembelajaran Mendalam, siap diserahkan." },
+  { judul: "Bank soal pribadi", isi: "Kumpulkan soal terbaik, pakai ulang untuk ujian berikutnya." },
+  { judul: "Paket soal A/B", isi: "Dua versi soal dari materi yang sama untuk mencegah mencontek." },
+];
+
+/** Isi dashboard. Semua data khusus pengguna dimuat di browser, jadi halamannya tetap statis. */
+export function Dashboard() {
+  const auth = useAuth();
+  const kuota = useKuota();
+  const { state: riwayat } = useRiwayat(30);
+
+  const masuk = auth.status === "in";
+  const items = riwayat.status === "ok" ? riwayat.items : null;
+  const sisa = kuota ? Math.max(0, kuota.batas - kuota.terpakai) : null;
+  // Salam memakai jam di browser; baru dihitung setelah status login pasti (bukan saat prerender).
+  const judul =
+    auth.status === "loading"
+      ? " "
+      : `${salam(new Date().getHours())}, ${masuk ? namaDepan(auth.user.nama) : "Bapak/Ibu Guru"}.`;
+
+  return (
+    <>
+      <section className="ruled relative py-5 pr-5 pl-14 lg:border-b-[1.5px] lg:border-ink lg:pt-9 lg:pr-10 lg:pb-8 lg:pl-24">
+        <span aria-hidden="true" className="absolute inset-y-0 left-10 w-[1.5px] bg-margin lg:left-[72px]" />
+        <h1 className="max-w-[900px] min-h-[1em] text-[34px] leading-[1.02] font-black font-stretch-[68%] uppercase tracking-[-0.5px] lg:text-[60px] lg:font-stretch-[66%]">
+          {judul}
+        </h1>
+        <p className="mt-3 max-w-[560px] text-[14.5px] leading-[1.45] text-ink-soft lg:mt-5 lg:text-lg lg:leading-normal">
+          {masuk
+            ? "Lanjutkan dari soal terakhir, atau buat yang baru. Hasilnya selalu perlu Anda periksa sebelum dipakai di kelas."
+            : "Isi topiknya, periksa hasilnya, unduh dokumen Word lengkap dengan kop sekolah dan kolom tanda tangan."}
+        </p>
+      </section>
+
+      {/* Ringkasan */}
+      <section aria-label="Ringkasan" className="grid grid-cols-2 border-t-[1.5px] border-ink lg:grid-cols-3 lg:border-t-0 lg:border-b-[1.5px]">
+        <Sel label="Kuota pembuatan soal" className="col-span-2 border-b-[1.5px] border-ink lg:col-span-1 lg:border-r-[1.5px] lg:border-b-0">
+          {sisa === null ? (
+            <span className={`${angkaCls} text-line`} aria-hidden="true">–</span>
+          ) : (
+            <span className={angkaCls}>
+              {sisa}{" "}
+              <span className="ml-1 text-lg font-bold font-stretch-[100%] text-muted lg:text-xl">
+                dari {kuota?.batas} tersisa
+              </span>
+            </span>
+          )}
+          <span className="text-[13.5px] text-ink-soft">
+            Satu kali buat soal memakai 1 kuota, berapa pun jumlah soalnya. Kuota terisi lagi 24 jam setelah pemakaian pertama.
+          </span>
+        </Sel>
+
+        {masuk ? (
+          <>
+            <Sel label="Soal tersimpan" className="border-r-[1.5px] border-ink">
+              <span className={items ? angkaCls : `${angkaCls} text-line`}>{items ? items.length : "–"}</span>
+              <span className="text-[13.5px] text-ink-soft">Riwayat menyimpan 30 soal terakhir.</span>
+            </Sel>
+            <Sel label="Butir soal dibuat" className="">
+              <span className={items ? angkaCls : `${angkaCls} text-line`}>
+                {items ? items.reduce((n, r) => n + r.jumlah, 0) : "–"}
+              </span>
+              <span className="text-[13.5px] text-ink-soft">Total dari soal yang tersimpan.</span>
+            </Sel>
+          </>
+        ) : (
+          <Sel label="Simpan hasil kerja Anda" className="col-span-2">
+            <p className="max-w-[520px] text-[14.5px] leading-snug text-ink-soft">
+              Dengan akun, soal tersimpan otomatis di Riwayat, kop sekolah terisi sendiri, dan kuota harian lebih banyak.
+            </p>
+            {auth.status !== "loading" && (
+              <div>
+                <TombolMasuk next="/beranda" />
+              </div>
+            )}
+          </Sel>
+        )}
+      </section>
+
+      {/* Aksi cepat */}
+      <nav aria-label="Buat dokumen" className="grid border-t-[1.5px] border-ink lg:border-t-0 lg:grid-cols-2 lg:border-b-[1.5px]">
+        <Link
+          href="/soal"
+          className="grid grid-cols-[40px_1fr_24px] items-center bg-pen px-5 py-3.5 text-white hover:text-white lg:grid-cols-[48px_1fr_28px] lg:px-10 lg:py-7"
+        >
+          <span className="font-mono text-[13px] font-semibold text-[#b9c6f5] lg:text-sm">01</span>
+          <span className="flex flex-col gap-[3px] lg:gap-1">
+            <span className="text-[22px] font-extrabold font-stretch-[75%] uppercase lg:text-[32px] lg:font-stretch-[72%]">Buat soal ujian</span>
+            <span className="text-[13.5px] text-[#d9e0fa] lg:text-[15px]">Pilihan ganda, isian, esai · kunci jawaban · kisi-kisi</span>
+          </span>
+          <span aria-hidden="true" className="text-xl lg:text-2xl">→</span>
+        </Link>
+        <Link
+          href="/rpm"
+          className="grid grid-cols-[40px_1fr_24px] items-center border-b-[1.5px] border-ink px-5 py-3.5 text-ink hover:text-ink lg:grid-cols-[48px_1fr_28px] lg:border-b-0 lg:border-l-[1.5px] lg:px-10 lg:py-7"
+        >
+          <span className="font-mono text-[13px] font-semibold text-muted lg:text-sm">02</span>
+          <span className="flex flex-col gap-[3px] lg:gap-1">
+            <span className="text-[22px] font-extrabold font-stretch-[75%] uppercase lg:text-[32px] lg:font-stretch-[72%]">Buat RPM</span>
+            <span className="text-[13.5px] text-muted lg:text-[15px]">Segera hadir · Rancangan Pembelajaran Mendalam</span>
+          </span>
+          <span aria-hidden="true" className="text-xl lg:text-2xl">→</span>
+        </Link>
+      </nav>
+
+      {/* Terakhir dibuat (hanya untuk yang login) */}
+      {masuk && riwayat.status !== "galat" && (
+        <section aria-labelledby="terakhir-judul" className="border-b-[1.5px] border-ink">
+          <div className="flex items-baseline justify-between px-5 pt-4 pb-2 lg:px-10 lg:pt-6">
+            <h2 id="terakhir-judul" className={labelCls}>Terakhir dibuat</h2>
+            {items && items.length > 0 && (
+              <Link href="/riwayat" className="text-sm font-semibold text-pen underline hover:text-pen-dark">
+                Lihat semua ({items.length})
+              </Link>
+            )}
+          </div>
+          {items === null ? (
+            <p role="status" className="px-5 pb-5 text-[14.5px] text-ink-soft lg:px-10">Memuat…</p>
+          ) : items.length === 0 ? (
+            <p className="px-5 pb-5 text-[14.5px] leading-relaxed text-ink-soft lg:px-10">
+              Belum ada soal. Soal yang Anda buat akan muncul di sini, siap dibuka lagi kapan saja.
+            </p>
+          ) : (
+            <ul className="border-t border-line">
+              {items.slice(0, 3).map((item) => (
+                <BarisRiwayat key={item.id} item={item} />
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      {/* Segera hadir */}
+      <section aria-labelledby="segera-judul" className="px-5 py-5 lg:px-10 lg:py-8">
+        <h2 id="segera-judul" className={labelCls}>Sedang disiapkan</h2>
+        <ul className="mt-3 grid gap-3 lg:grid-cols-3 lg:gap-5">
+          {SEGERA.map((s) => (
+            <li key={s.judul} className="border-[1.5px] border-line px-4 py-3.5">
+              <span className="text-[15px] font-bold">{s.judul}</span>
+              <p className="mt-1 text-[13.5px] leading-snug text-ink-soft">{s.isi}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </>
+  );
+}

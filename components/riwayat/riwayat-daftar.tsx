@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import { useRiwayat } from "@/lib/riwayat-client";
-import { emailAuthEnabled } from "@/lib/supabase/config";
-import { signInWithGoogle } from "@/lib/supabase/auth-store";
+import { TombolMasuk } from "@/components/auth/tombol-masuk";
 import { BarisRiwayat } from "./baris-riwayat";
 
 const pesanCls = "px-5 py-8 text-[15px] leading-relaxed text-ink-soft lg:px-10";
@@ -27,22 +26,9 @@ export function RiwayatDaftar() {
           Soal yang Anda buat tersimpan otomatis di sini jika Anda masuk dengan akun. Tanpa akun, soal
           tetap bisa dibuat dan diunduh, tetapi tidak disimpan.
         </p>
-        {emailAuthEnabled() ? (
-          <Link
-            href="/masuk?next=/riwayat"
-            className="mt-5 inline-flex h-11 items-center border-[1.5px] border-ink bg-pen px-5 text-[15px] font-bold text-white hover:bg-pen-dark hover:text-white"
-          >
-            Masuk atau daftar
-          </Link>
-        ) : (
-          <button
-            type="button"
-            onClick={() => void signInWithGoogle("/riwayat")}
-            className="mt-5 inline-flex h-11 cursor-pointer items-center border-[1.5px] border-ink bg-pen px-5 text-[15px] font-bold text-white hover:bg-pen-dark"
-          >
-            Masuk dengan Google
-          </button>
-        )}
+        <div className="mt-5">
+          <TombolMasuk next="/riwayat" />
+        </div>
       </div>
     );
   }

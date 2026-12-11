@@ -1,0 +1,32 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useAuth } from "@/lib/supabase/auth-store";
+
+export type Kuota = { terpakai: number; batas: number };
+
+/** Sisa kuota pembuatan soal. `null` selama memuat atau bila gagal diambil. */
+export function useKuota(): Kuota | null {
+  const status = useAuth().status;
+  const [kuota, setKuota] = useState<Kuota | null>(null);
+
+  useEffect(() => {
+    // Tunggu status login pasti: kuota tamu dan kuota akun dihitung terpisah.
+    if (status === "loading") return;
+    let batal = false;
+    fetch("/api/kuota", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { terpakai?: unknown; batas?: unknown } | null) => {
+        if (batal || !d) return;
+        if (typeof d.terpakai === "number" && typeof d.batas === "number") {
+          setKuota({ terpakai: d.terpakai, batas: d.batas });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      batal = true;
+    };
+  }, [status]);
+
+  return kuota;
+}
