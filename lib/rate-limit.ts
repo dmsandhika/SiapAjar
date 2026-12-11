@@ -7,7 +7,9 @@
 type Result = { ok: true } | { ok: false; retryAfterSec: number };
 
 type Bucket = { count: number; resetAt: number };
-const buckets = new Map<string, Bucket>();
+// Di globalThis: tiap route handler bisa memuat salinan modul sendiri, padahal hitungan harus satu.
+const g = globalThis as unknown as { __siapajarBuckets?: Map<string, Bucket> };
+const buckets = (g.__siapajarBuckets ??= new Map<string, Bucket>());
 
 function checkMemory(key: string, limit: number, windowMs: number): Result {
   const now = Date.now();
@@ -92,6 +94,8 @@ export async function checkRateLimit(
   limit: number,
   windowMs: number,
 ): Promise<Result> {
+  // Kuota 0 = ditutup sama sekali.
+  if (limit <= 0) return { ok: false, retryAfterSec: Math.ceil(windowMs / 1000) };
   const cfg = redisConfig();
   if (cfg) {
     try {
@@ -102,4 +106,38 @@ export async function checkRateLimit(
     }
   }
   return checkMemory(key, limit, windowMs);
+}
+
+/** Jumlah pemakaian saat ini (tanpa menambah hitungan), per kunci. Gagal = 0. */
+export async function peekUsage(keys: string[]): Promise<Record<string, number>> {
+  const out: Record<string, number> = Object.fromEntries(keys.map((k) => [k, 0]));
+  if (keys.length === 0) return out;
+  const cfg = redisConfig();
+  if (cfg) {
+    try {
+      const res = await pipeline(cfg, keys.map((k) => ["GET", `siapajar:rl:${k}`]));
+      keys.forEach((k, i) => (out[k] = Number(res[i]?.result ?? 0) || 0));
+      return out;
+    } catch (e) {
+      console.warn("[rate-limit] peek Redis gagal:", e instanceof Error ? e.message : e);
+    }
+  }
+  const now = Date.now();
+  for (const k of keys) {
+    const b = buckets.get(k);
+    if (b && b.resetAt > now) out[k] = b.count;
+  }
+  return out;
+}
+
+/** Hapus hitungan satu kunci (admin mereset pemakaian). */
+export async function resetUsage(key: string): Promise<void> {
+  buckets.delete(key);
+  const cfg = redisConfig();
+  if (!cfg) return;
+  try {
+    await pipeline(cfg, [["DEL", `siapajar:rl:${key}`]]);
+  } catch (e) {
+    console.warn("[rate-limit] reset Redis gagal:", e instanceof Error ? e.message : e);
+  }
 }

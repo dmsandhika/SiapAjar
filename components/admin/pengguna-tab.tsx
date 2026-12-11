@@ -1,0 +1,272 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { KUOTA_MAX, type AksiPengguna, type DaftarPengguna, type PenggunaAdmin } from "@/lib/admin-schemas";
+import { useAuth } from "@/lib/supabase/auth-store";
+import { adminFetch, tanggal, type ApiResult } from "./admin-api";
+
+const btn =
+  "h-9 cursor-pointer border-[1.5px] border-ink bg-paper px-3 text-sm font-bold text-ink hover:bg-pen-tint disabled:cursor-wait disabled:opacity-60";
+const btnBahaya =
+  "h-9 cursor-pointer border-[1.5px] border-redpen-text bg-paper px-3 text-sm font-bold text-redpen-text hover:bg-redpen-text hover:text-white disabled:cursor-wait disabled:opacity-60";
+
+function Lencana({ children, bahaya }: { children: React.ReactNode; bahaya?: boolean }) {
+  return (
+    <span
+      className={`inline-block border px-1.5 py-0.5 font-mono text-[11px] font-semibold uppercase ${
+        bahaya ? "border-redpen-text text-redpen-text" : "border-ink text-ink"
+      }`}
+    >
+      {children}
+    </span>
+  );
+}
+
+function Kelola({
+  u,
+  kuotaUmum,
+  sendiri,
+  onSelesai,
+}: {
+  u: PenggunaAdmin;
+  kuotaUmum: number;
+  sendiri: boolean;
+  onSelesai: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [kuota, setKuota] = useState(u.kuotaHarian === null ? "" : String(u.kuotaHarian));
+  const [hapus, setHapus] = useState(false);
+
+  async function jalankan(aksi: AksiPengguna) {
+    setBusy(true);
+    setError(null);
+    const r = await adminFetch(`/api/admin/users/${u.id}`, { method: "POST", body: JSON.stringify(aksi) });
+    setBusy(false);
+    if (!r.ok) return setError(r.error);
+    onSelesai();
+  }
+
+  function simpanKuota() {
+    const t = kuota.trim();
+    if (t === "") return void jalankan({ aksi: "kuota", kuota: null });
+    const n = Number(t);
+    if (!Number.isInteger(n) || n < 0 || n > KUOTA_MAX) return setError(`Kuota harus bilangan 0 sampai ${KUOTA_MAX}.`);
+    void jalankan({ aksi: "kuota", kuota: n });
+  }
+
+  return (
+    <div className="flex flex-col gap-4 border-t border-line bg-pen-tint p-4">
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="flex flex-col gap-1">
+          <label htmlFor={`kuota-${u.id}`} className="font-mono text-xs font-semibold uppercase">
+            Kuota khusus per 24 jam
+          </label>
+          <input
+            id={`kuota-${u.id}`}
+            inputMode="numeric"
+            value={kuota}
+            onChange={(e) => setKuota(e.target.value.replace(/\D/g, ""))}
+            placeholder={`ikut umum (${kuotaUmum})`}
+            className="h-9 w-48 border-[1.5px] border-ink bg-white px-2 text-base font-semibold outline-none focus:border-pen"
+          />
+        </div>
+        <button type="button" disabled={busy} onClick={simpanKuota} className={btn}>
+          Simpan kuota
+        </button>
+        <button type="button" disabled={busy} onClick={() => void jalankan({ aksi: "reset_pemakaian" })} className={btn}>
+          Reset pemakaian
+        </button>
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        {u.diblokir ? (
+          <button type="button" disabled={busy} onClick={() => void jalankan({ aksi: "buka_blokir" })} className={btn}>
+            Buka blokir
+          </button>
+        ) : (
+          <button type="button" disabled={busy || sendiri || u.isAdmin} onClick={() => void jalankan({ aksi: "blokir" })} className={btnBahaya}>
+            Blokir
+          </button>
+        )}
+        {u.isAdmin ? (
+          <button type="button" disabled={busy || sendiri} onClick={() => void jalankan({ aksi: "cabut_admin" })} className={btn}>
+            Cabut admin
+          </button>
+        ) : (
+          <button type="button" disabled={busy} onClick={() => void jalankan({ aksi: "jadikan_admin" })} className={btn}>
+            Jadikan admin
+          </button>
+        )}
+        {hapus ? (
+          <>
+            <button type="button" disabled={busy} onClick={() => void jalankan({ aksi: "hapus" })} className={btnBahaya}>
+              Ya, hapus akun
+            </button>
+            <button type="button" onClick={() => setHapus(false)} className={btn}>
+              Batal
+            </button>
+          </>
+        ) : (
+          <button type="button" disabled={busy || sendiri || u.isAdmin} onClick={() => setHapus(true)} className={btnBahaya}>
+            Hapus akun
+          </button>
+        )}
+      </div>
+      {(sendiri || u.isAdmin) && (
+        <p className="text-xs text-muted">
+          {sendiri
+            ? "Ini akun Anda: tidak bisa diblokir, dihapus, atau dicabut admin-nya."
+            : "Cabut status admin dulu sebelum memblokir atau menghapus akun ini."}
+        </p>
+      )}
+      {hapus && <p className="text-sm text-redpen-text">Akun dan data kop-nya dihapus permanen. Tidak bisa dibatalkan.</p>}
+      {error && (
+        <p role="alert" className="flex gap-2 text-sm text-redpen-text">
+          <span className="font-mono font-semibold">!</span>
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function PenggunaTab() {
+  const auth = useAuth();
+  const sayaId = auth.status === "in" ? auth.user.id : "";
+  const [qInput, setQInput] = useState("");
+  const [q, setQ] = useState("");
+  const [halaman, setHalaman] = useState(1);
+  const [rev, setRev] = useState(0);
+  const [terbuka, setTerbuka] = useState<string | null>(null);
+  const kunci = `${q}|${halaman}|${rev}`;
+  const [hasil, setHasil] = useState<{ kunci: string; r: ApiResult<DaftarPengguna> } | null>(null);
+
+  useEffect(() => {
+    let batal = false;
+    void adminFetch<DaftarPengguna>(`/api/admin/users?q=${encodeURIComponent(q)}&halaman=${halaman}`).then((r) => {
+      if (!batal) setHasil({ kunci, r });
+    });
+    return () => {
+      batal = true;
+    };
+  }, [q, halaman, kunci]);
+
+  const memuat = hasil?.kunci !== kunci;
+  const data = hasil?.r.ok ? hasil.r.data : null;
+  const jumlahHalaman = data ? Math.max(1, Math.ceil(data.total / data.perHalaman)) : 1;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <form
+        className="flex max-w-[560px] gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setHalaman(1);
+          setQ(qInput.trim());
+        }}
+      >
+        <label htmlFor="cari" className="sr-only">
+          Cari pengguna
+        </label>
+        <input
+          id="cari"
+          value={qInput}
+          onChange={(e) => setQInput(e.target.value)}
+          placeholder="Cari nama, email, atau sekolah"
+          className="h-11 min-w-0 flex-1 border-[1.5px] border-ink bg-white px-3 text-base outline-none focus:border-pen"
+        />
+        <button type="submit" className={`${btn} h-11`}>
+          Cari
+        </button>
+        <button type="button" onClick={() => setRev((x) => x + 1)} className={`${btn} h-11`}>
+          Muat ulang
+        </button>
+      </form>
+
+      {hasil && !hasil.r.ok && hasil.kunci === kunci && (
+        <p role="alert" className="flex gap-2 text-sm text-redpen-text">
+          <span className="font-mono font-semibold">!</span>
+          {hasil.r.error}
+        </p>
+      )}
+      {memuat && <p className="text-sm text-muted">Memuat…</p>}
+
+      {data && (
+        <>
+          <p className="font-mono text-xs text-muted uppercase">
+            {data.total} pengguna · kuota umum login {data.kuotaLogin}/24 jam
+          </p>
+          <ul className={`flex flex-col border-[1.5px] border-ink bg-white ${memuat ? "opacity-60" : ""}`}>
+            {data.pengguna.length === 0 && <li className="p-4 text-sm text-muted">Tidak ada pengguna yang cocok.</li>}
+            {data.pengguna.map((u) => {
+              const batas = u.kuotaHarian ?? data.kuotaLogin;
+              const buka = terbuka === u.id;
+              return (
+                <li key={u.id} className="border-b border-line last:border-b-0">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2 p-3 lg:p-4">
+                    <div className="min-w-0 flex-1 basis-60">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="truncate font-bold">{u.nama || "(tanpa nama)"}</span>
+                        {u.isAdmin && <Lencana>Admin</Lencana>}
+                        {u.diblokir && <Lencana bahaya>Diblokir</Lencana>}
+                        {u.belumKonfirmasi && <Lencana>Belum konfirmasi</Lencana>}
+                      </div>
+                      <div className="truncate text-sm text-muted">{u.email}</div>
+                      {u.sekolah && <div className="truncate text-sm text-ink-soft">{u.sekolah}</div>}
+                    </div>
+                    <div className="text-sm text-ink-soft lg:w-56">
+                      <div>
+                        Daftar: {tanggal(u.dibuat)} <span className="font-mono text-xs uppercase">({u.provider})</span>
+                      </div>
+                      <div>Masuk: {tanggal(u.terakhirMasuk)}</div>
+                    </div>
+                    <div className="font-mono text-sm lg:w-28">
+                      {u.pemakaian}/{batas}
+                      <div className="text-[11px] text-muted uppercase">
+                        {u.kuotaHarian === null ? "kuota umum" : "kuota khusus"}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      aria-expanded={buka}
+                      onClick={() => setTerbuka(buka ? null : u.id)}
+                      className={btn}
+                    >
+                      {buka ? "Tutup" : "Kelola"}
+                    </button>
+                  </div>
+                  {buka && (
+                    <Kelola
+                      u={u}
+                      kuotaUmum={data.kuotaLogin}
+                      sendiri={u.id === sayaId}
+                      onSelesai={() => {
+                        setTerbuka(null);
+                        setRev((x) => x + 1);
+                      }}
+                    />
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+
+          {jumlahHalaman > 1 && (
+            <div className="flex items-center gap-3">
+              <button type="button" disabled={halaman <= 1} onClick={() => setHalaman((h) => h - 1)} className={btn}>
+                ← Sebelumnya
+              </button>
+              <span className="font-mono text-xs uppercase">
+                Hal. {halaman}/{jumlahHalaman}
+              </span>
+              <button type="button" disabled={halaman >= jumlahHalaman} onClick={() => setHalaman((h) => h + 1)} className={btn}>
+                Berikutnya →
+              </button>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

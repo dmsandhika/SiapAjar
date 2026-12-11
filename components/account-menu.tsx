@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { emailAuthEnabled, supabaseConfig } from "@/lib/supabase/config";
+import { useIsAdmin } from "@/lib/supabase/admin-flag";
 import { signInWithGoogle, signOut, useAuth } from "@/lib/supabase/auth-store";
 import { GoogleLogo } from "./auth/google-logo";
 
@@ -13,6 +14,7 @@ import { GoogleLogo } from "./auth/google-logo";
 export function AccountMenu({ compact = false }: { compact?: boolean }) {
   const auth = useAuth();
   const pathname = usePathname();
+  const isAdmin = useIsAdmin();
   if (!supabaseConfig() || auth.status === "loading") return null;
 
   if (auth.status === "out") {
@@ -51,13 +53,20 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
         <div className="truncate font-bold text-ink">{nama}</div>
         {!compact && <div className="truncate text-[12.5px] text-muted">{email}</div>}
       </div>
-      <button
-        type="button"
-        onClick={() => void signOut()}
-        className="h-10 shrink-0 cursor-pointer self-start px-0 text-sm font-semibold text-pen underline hover:text-pen-dark"
-      >
-        Keluar
-      </button>
+      <div className="flex items-center gap-4">
+        {isAdmin && (
+          <Link href="/admin" className="text-sm font-semibold text-pen underline hover:text-pen-dark">
+            Panel admin
+          </Link>
+        )}
+        <button
+          type="button"
+          onClick={() => void signOut()}
+          className="h-10 shrink-0 cursor-pointer self-start px-0 text-sm font-semibold text-pen underline hover:text-pen-dark"
+        >
+          Keluar
+        </button>
+      </div>
     </div>
   );
 }

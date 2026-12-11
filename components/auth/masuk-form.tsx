@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { usePengaturanPublik } from "@/lib/pengaturan-client";
 import { emailAuthEnabled, supabaseConfig } from "@/lib/supabase/config";
 import {
   sendPasswordReset,
@@ -15,6 +16,7 @@ import { GoogleLogo } from "./google-logo";
 
 type Mode = "masuk" | "daftar" | "lupa";
 const MIN_PASSWORD = 8;
+const TUTUP_INFO = "Pendaftaran akun baru sedang ditutup. Pengguna yang sudah punya akun tetap bisa masuk.";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Hanya path internal agar parameter `next` tidak bisa dipakai untuk membuka situs lain. */
@@ -32,8 +34,11 @@ export function MasukForm() {
   const [lihat, setLihat] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { pendaftaranDibuka } = usePengaturanPublik();
   const [info, setInfo] = useState<string | null>(
-    params.get("gagal")
+    params.get("gagal") === "ditutup"
+      ? TUTUP_INFO
+      : params.get("gagal")
       ? "Tautan sudah tidak berlaku atau dibuka di perangkat lain. Jika Anda baru mendaftar, emailnya mungkin sudah terkonfirmasi: coba masuk dengan email dan password Anda."
       : null,
   );
@@ -46,9 +51,9 @@ export function MasukForm() {
   if (!emailAuthEnabled()) {
     return (
       <div className="flex flex-col gap-4">
-        {info && (
+        {(info || !pendaftaranDibuka) && (
           <p role="status" className="border-[1.5px] border-ink bg-pen-tint p-3 text-sm leading-snug">
-            {info}
+            {info ?? TUTUP_INFO}
           </p>
         )}
         <button
@@ -67,6 +72,9 @@ export function MasukForm() {
     );
   }
 
+  // Saat pendaftaran ditutup: tab Daftar disembunyikan dan mode daftar tidak bisa dipakai.
+  const modeAktif: Mode = !pendaftaranDibuka && mode === "daftar" ? "masuk" : mode;
+
   function pindah(m: Mode) {
     setMode(m);
     setError(null);
@@ -78,17 +86,17 @@ export function MasukForm() {
     setInfo(null);
     const em = email.trim();
     if (!EMAIL_RE.test(em)) return setError("Isi alamat email yang benar.");
-    if (mode !== "lupa" && password.length < MIN_PASSWORD)
+    if (modeAktif !== "lupa" && password.length < MIN_PASSWORD)
       return setError(`Password minimal ${MIN_PASSWORD} karakter.`);
 
     setBusy(true);
     try {
-      if (mode === "lupa") {
+      if (modeAktif === "lupa") {
         const r = await sendPasswordReset(em);
         if (!r.ok) return setError(r.error);
         return setInfo("Jika email itu terdaftar, tautan untuk mengatur ulang password sudah dikirim. Cek kotak masuk dan folder spam.");
       }
-      if (mode === "daftar") {
+      if (modeAktif === "daftar") {
         const r = await signUpWithEmail({ email: em, password, nama: nama.trim(), next });
         if (!r.ok) return setError(r.error);
         if (r.needsConfirm) {
@@ -105,23 +113,23 @@ export function MasukForm() {
     }
   }
 
-  const judul = mode === "lupa" ? "Atur ulang password" : mode === "daftar" ? "Buat akun" : "Masuk";
+  const judul = modeAktif === "lupa" ? "Atur ulang password" : modeAktif === "daftar" ? "Buat akun" : "Masuk";
   const tombol =
-    mode === "lupa" ? "Kirim tautan" : mode === "daftar" ? "Daftar" : "Masuk";
+    modeAktif === "lupa" ? "Kirim tautan" : modeAktif === "daftar" ? "Daftar" : "Masuk";
 
   return (
     <div className="flex flex-col">
-      {mode !== "lupa" && (
-        <div role="tablist" aria-label="Masuk atau daftar" className="mb-2 grid grid-cols-2 border-[1.5px] border-ink">
-          {(["masuk", "daftar"] as const).map((m, i) => (
+      {modeAktif !== "lupa" && (
+        <div role="tablist" aria-label="Masuk atau daftar" className={`mb-2 grid border-[1.5px] border-ink ${pendaftaranDibuka ? "grid-cols-2" : "grid-cols-1"}`}>
+          {(pendaftaranDibuka ? (["masuk", "daftar"] as const) : (["masuk"] as const)).map((m, i) => (
             <button
               key={m}
               type="button"
               role="tab"
-              aria-selected={mode === m}
+              aria-selected={modeAktif === m}
               onClick={() => pindah(m)}
               className={`h-11 cursor-pointer text-base font-bold ${i ? "border-l-[1.5px] border-ink" : ""} ${
-                mode === m ? "bg-ink text-white" : "bg-paper text-ink hover:bg-pen-tint"
+                modeAktif === m ? "bg-ink text-white" : "bg-paper text-ink hover:bg-pen-tint"
               }`}
             >
               {m === "masuk" ? "Masuk" : "Daftar"}
@@ -130,8 +138,14 @@ export function MasukForm() {
         </div>
       )}
 
+      {!pendaftaranDibuka && modeAktif !== "lupa" && !info && (
+        <p role="status" className="mt-3 border-[1.5px] border-ink bg-pen-tint p-3 text-sm leading-snug">
+          {TUTUP_INFO}
+        </p>
+      )}
+
       <h2 className="mt-3 mb-1 text-2xl font-black font-stretch-[70%] uppercase">{judul}</h2>
-      {mode === "lupa" && (
+      {modeAktif === "lupa" && (
         <p className="text-sm text-muted">Masukkan email akun Anda. Kami kirim tautan untuk membuat password baru.</p>
       )}
 
@@ -143,7 +157,7 @@ export function MasukForm() {
         }}
         className="flex flex-col"
       >
-        {mode === "daftar" && (
+        {modeAktif === "daftar" && (
           <Field id="nama" label="Nama" hint="opsional">
             <input
               id="nama"
@@ -168,15 +182,15 @@ export function MasukForm() {
             className={inputCls}
           />
         </Field>
-        {mode !== "lupa" && (
-          <Field id="password" label="Password" hint={mode === "daftar" ? `minimal ${MIN_PASSWORD} karakter` : undefined}>
+        {modeAktif !== "lupa" && (
+          <Field id="password" label="Password" hint={modeAktif === "daftar" ? `minimal ${MIN_PASSWORD} karakter` : undefined}>
             <div className="flex items-center gap-2 border-b-2 border-ink focus-within:border-pen">
               <input
                 id="password"
                 type={lihat ? "text" : "password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                autoComplete={mode === "daftar" ? "new-password" : "current-password"}
+                autoComplete={modeAktif === "daftar" ? "new-password" : "current-password"}
                 className="h-11 w-full min-w-0 border-0 bg-transparent p-0 text-lg font-semibold text-ink outline-none"
               />
               <button
@@ -209,7 +223,7 @@ export function MasukForm() {
         </button>
       </form>
 
-      {mode === "masuk" && (
+      {modeAktif === "masuk" && (
         <button
           type="button"
           onClick={() => pindah("lupa")}
@@ -218,7 +232,7 @@ export function MasukForm() {
           Lupa password?
         </button>
       )}
-      {mode === "lupa" && (
+      {modeAktif === "lupa" && (
         <button
           type="button"
           onClick={() => pindah("masuk")}
@@ -228,7 +242,7 @@ export function MasukForm() {
         </button>
       )}
 
-      {mode !== "lupa" && (
+      {modeAktif !== "lupa" && (
         <>
           <div className="my-5 flex items-center gap-3 font-mono text-xs text-muted uppercase">
             <span className="h-px flex-1 bg-line" />

@@ -1,4 +1,5 @@
 import { Footer } from "@/components/footer";
+import { Pengumuman } from "@/components/pengumuman";
 import { Sidebar } from "@/components/sidebar";
 
 /**
@@ -10,6 +11,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-screen w-full flex-1 flex-col lg:flex-row">
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
+        <Pengumuman />
         {/* Pengingat tahap pengembangan: tipis, tapi tampil di semua halaman. */}
         <div
           role="note"

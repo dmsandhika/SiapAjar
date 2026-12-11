@@ -1,6 +1,8 @@
+import { ambilPenanda, identifikasi } from "@/lib/admin";
 import { AiError, generateJson } from "@/lib/ai";
 import { buildUnitPrompt } from "@/lib/prompts/soal";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { getPengaturan } from "@/lib/settings";
 import { komposisiUnit, mergeResults, planUnits } from "@/lib/soal-plan";
 import {
   makeSoalOutputSchema,
@@ -10,7 +12,6 @@ import {
 
 export const maxDuration = 60;
 
-const LIMIT_PER_HARI = 10;
 const HARI_MS = 24 * 60 * 60 * 1000;
 
 function fail(status: number, error: string, headers?: HeadersInit) {
@@ -18,12 +19,24 @@ function fail(status: number, error: string, headers?: HeadersInit) {
 }
 
 export async function POST(request: Request) {
+  // Kuota diatur admin: tamu dihitung per IP, pengguna login per akun
+  // (boleh punya kuota khusus). Akun yang diblokir ditolak.
+  const [pengaturan, user] = await Promise.all([getPengaturan(), identifikasi()]);
+  const penanda = user ? await ambilPenanda(user.id) : null;
+  if (user && penanda?.diblokir) {
+    return fail(403, "Akun Anda sedang diblokir. Hubungi admin jika ini keliru.");
+  }
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "anon";
-  const limit = await checkRateLimit(`soal:${ip}`, LIMIT_PER_HARI, HARI_MS);
+  const kunci = user ? `soal:u:${user.id}` : `soal:${ip}`;
+  const batas = user ? (penanda?.kuotaHarian ?? pengaturan.kuotaLogin) : pengaturan.kuotaTamu;
+  const limit = await checkRateLimit(kunci, batas, HARI_MS);
   if (!limit.ok) {
+    const ajakMasuk = !user && pengaturan.kuotaLogin > pengaturan.kuotaTamu;
     return fail(
       429,
-      "Batas pemakaian harian tercapai. Coba lagi besok.",
+      ajakMasuk
+        ? "Batas pemakaian harian tamu tercapai. Masuk dengan akun untuk kuota lebih banyak, atau coba lagi besok."
+        : "Batas pemakaian harian tercapai. Coba lagi besok.",
       { "Retry-After": String(limit.retryAfterSec) },
     );
   }

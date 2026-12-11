@@ -17,6 +17,10 @@ export async function GET(request: Request) {
       if (!error) return NextResponse.redirect(`${origin}${next}`);
     }
   }
+  // Pendaftaran ditutup admin: pemicu di database menolak akun baru (Supabase melaporkannya sebagai "Database error").
+  if ((searchParams.get("error_description") ?? "").toLowerCase().includes("database error")) {
+    return NextResponse.redirect(`${origin}/masuk?gagal=ditutup`);
+  }
   // Gagal (kode kedaluwarsa, atau tautan dibuka di perangkat/browser lain dari tempat mendaftar).
   return NextResponse.redirect(`${origin}/masuk?gagal=1`);
 }

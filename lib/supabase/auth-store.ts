@@ -95,7 +95,8 @@ function pesanGalat(err: { message?: string; code?: string }): string {
   if (code === "weak_password" || msg.includes("password"))
     return "Password terlalu lemah. Gunakan minimal 8 karakter.";
   if (code === "same_password") return "Password baru harus berbeda dari yang lama.";
-  if (code === "signup_disabled") return "Pendaftaran sedang ditutup.";
+  if (code === "signup_disabled" || msg.includes("database error saving new user"))
+    return "Pendaftaran akun baru sedang ditutup.";
   return "Terjadi masalah. Coba lagi sebentar lagi.";
 }
 

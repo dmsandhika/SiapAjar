@@ -11,7 +11,7 @@ export default function PrivasiPage() {
         <h1 className="mb-1 text-[34px] leading-none font-black font-stretch-[70%] text-ink uppercase lg:text-5xl">
           Privasi
         </h1>
-        <p className="mb-6 font-mono text-xs text-muted">Diperbarui 11 Desember 2026</p>
+        <p className="mb-6 font-mono text-xs text-muted">Diperbarui 12 Desember 2026</p>
 
         <p className="mb-4">
           SiapAjar masih dalam tahap pengembangan. Halaman ini menjelaskan data apa yang
@@ -39,6 +39,11 @@ export default function PrivasiPage() {
         <h2 className="mt-6 mb-2 text-lg font-bold text-ink">Dengan login Google (opsional)</h2>
         <ul className="list-disc space-y-1 pl-5">
           <li>Kami menerima nama dan alamat email dari akun Google Anda. Kata sandi Google tidak pernah kami lihat.</li>
+          <li>
+            Admin SiapAjar dapat melihat nama, email, sekolah (jika Anda simpan), waktu daftar
+            dan masuk, serta jumlah pemakaian harian akun Anda untuk mengatur kuota dan
+            menjaga layanan. Admin tidak melihat isi soal yang Anda buat (soal tidak disimpan).
+          </li>
           <li>
             Jika Anda mencentang &ldquo;Simpan untuk dokumen berikutnya&rdquo;, data kop (sekolah, nama
             guru, NIP, kepala sekolah) disimpan di akun Anda agar terisi otomatis. Data ini
