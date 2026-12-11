@@ -27,6 +27,7 @@
   --font-sans: var(--font-archivo), system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
   --font-print: var(--font-tinos), "Times New Roman", serif;
+  --font-logo: var(--font-jakarta), system-ui, sans-serif;
 }
 
 /* Kertas bergaris (hero): garis tiap 36px di HP, 48px di desktop. */

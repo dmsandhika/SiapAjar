@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Archivo, IBM_Plex_Mono, Tinos } from "next/font/google";
+import { Archivo, IBM_Plex_Mono, Plus_Jakarta_Sans, Tinos } from "next/font/google";
 import { AppShell } from "@/components/app-shell";
 import "./globals.css";
 
@@ -15,6 +15,14 @@ const plexMono = IBM_Plex_Mono({
   variable: "--font-plex-mono",
   subsets: ["latin"],
   weight: ["400", "500", "600"],
+  display: "swap",
+});
+
+// Hanya untuk wordmark logo.
+const jakarta = Plus_Jakarta_Sans({
+  variable: "--font-jakarta",
+  subsets: ["latin"],
+  weight: ["800"],
   display: "swap",
 });
 
@@ -36,7 +44,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="id"
-      className={`${archivo.variable} ${plexMono.variable} ${tinos.variable} h-full antialiased`}
+      className={`${archivo.variable} ${plexMono.variable} ${tinos.variable} ${jakarta.variable} h-full antialiased`}
     >
       <body className="min-h-full bg-paper text-ink font-sans flex flex-col">
         <AppShell>{children}</AppShell>

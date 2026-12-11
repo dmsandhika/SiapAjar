@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Logo } from "./logo";
 
 // Menu MVP (P1). Bank soal, Profil, dan Paket menyusul di P2/fase 3.
 const NAV = [
@@ -17,11 +18,8 @@ export function Sidebar() {
   return (
     <aside className="hidden shrink-0 flex-col border-r-[1.5px] border-ink lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-62">
       <div className="border-b-[1.5px] border-ink px-6 py-[22px]">
-        <Link
-          href="/"
-          className="text-[26px] font-black font-stretch-[75%] uppercase tracking-[-0.3px] text-ink hover:text-ink"
-        >
-          Siap<span className="text-pen">Ajar</span>
+        <Link href="/" aria-label="SiapAjar, ke beranda" className="inline-flex text-ink hover:text-ink">
+          <Logo size={32} />
         </Link>
       </div>
       <nav

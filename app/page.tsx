@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Logo } from "@/components/logo";
 
 // Beranda. Rujukan: design/screens/Main.dc.html (HP) dan DesktopBeranda.dc.html (desktop).
 // Bagian "Terakhir dibuat" menyusul bersama penyimpanan dokumen.
@@ -7,9 +8,7 @@ export default function Home() {
     <main className="flex flex-1 flex-col">
       {/* Header HP; di desktop brand ada di sidebar. */}
       <header className="flex items-center justify-between border-b-[1.5px] border-ink px-5 py-3.5 lg:hidden">
-        <span className="text-[22px] font-black font-stretch-[75%] uppercase tracking-[-0.3px]">
-          Siap<span className="text-pen">Ajar</span>
-        </span>
+        <Logo size={28} />
       </header>
 
       <section className="ruled relative py-5 pr-5 pl-14 lg:border-b-[1.5px] lg:border-ink lg:pt-11 lg:pr-10 lg:pb-10 lg:pl-24">
