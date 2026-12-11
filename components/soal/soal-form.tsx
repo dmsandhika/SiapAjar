@@ -1,12 +1,12 @@
 "use client";
 
+import { totalKomposisi, type Komposisi } from "@/lib/schemas";
 import {
   HOTS_PILIHAN,
   JENIS_SOAL,
   JENJANG,
   JUMLAH_MAX,
-  JUMLAH_MIN,
-  JUMLAH_STEP,
+  KOMPOSISI_DEFAULT,
   KELAS_PER_JENJANG,
   MAPEL_PER_JENJANG,
   type Jenjang,
@@ -18,8 +18,7 @@ export type FormState = {
   kelas: string;
   mapel: string;
   topik: string;
-  jenis: JenisSoal[];
-  jumlah: number;
+  komposisi: Komposisi;
   hotsPersen: (typeof HOTS_PILIHAN)[number];
   waktu: string;
 };
@@ -29,8 +28,7 @@ export const INITIAL_FORM: FormState = {
   kelas: "8",
   mapel: MAPEL_PER_JENJANG.SMP[0],
   topik: "",
-  jenis: ["pilihan_ganda", "esai"],
-  jumlah: 20,
+  komposisi: { ...KOMPOSISI_DEFAULT },
   hotsPersen: 30,
   waktu: "60",
 };
@@ -41,8 +39,6 @@ const underlineCls =
   "h-[46px] w-full border-0 border-b-2 border-ink bg-transparent p-0 text-lg font-semibold text-ink outline-none focus:border-pen";
 const bubbleCls =
   "size-[22px] shrink-0 appearance-none rounded-full border-[1.8px] border-bubble checked:border-ink checked:bg-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pen";
-const boxCls =
-  "size-[22px] shrink-0 appearance-none border-[1.8px] border-bubble checked:border-pen checked:bg-pen focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pen";
 const optionCls =
   "flex min-h-11 cursor-pointer items-center gap-2 text-base font-semibold";
 
@@ -80,12 +76,13 @@ export function SoalForm({
     });
   }
 
-  function toggleJenis(j: JenisSoal) {
-    const on = value.jenis.includes(j);
-    set(
-      "jenis",
-      on ? value.jenis.filter((x) => x !== j) : [...value.jenis, j],
-    );
+  const total = totalKomposisi(value.komposisi);
+
+  function setJumlah(j: JenisSoal, n: number) {
+    const lain = total - value.komposisi[j];
+    // Tidak boleh melewati batas total per dokumen.
+    const baru = Math.max(0, Math.min(n, JUMLAH_MAX - lain));
+    set("komposisi", { ...value.komposisi, [j]: baru });
   }
 
   return (
@@ -177,101 +174,103 @@ export function SoalForm({
       </Section>
 
       <fieldset className="border-0 border-b border-line py-4">
-        <legend className={`${labelCls} float-left mb-2 w-full`}>
-          <span className="text-muted">D.</span> Jenis soal{" "}
-          <span className="font-normal text-muted normal-case">
-            (boleh lebih dari satu)
-          </span>
+        <legend className={`${labelCls} float-left mb-1 w-full`}>
+          <span className="text-muted">D.</span> Jumlah soal per jenis
         </legend>
-        <div className="clear-both flex flex-wrap gap-x-[18px]">
-          {JENIS_SOAL.map(({ value: v, label }) => (
-            <label key={v} className={optionCls}>
+        <p className="clear-both mb-1 text-[13px] text-muted">
+          Isi 0 untuk jenis yang tidak dipakai.
+        </p>
+        <div className="flex flex-col">
+          {JENIS_SOAL.map(({ value: v, label }) => {
+            const n = value.komposisi[v];
+            return (
+              <div
+                key={v}
+                role="group"
+                aria-label={`Jumlah ${label}`}
+                className="flex items-center justify-between border-b border-line py-1 last:border-b-0"
+              >
+                <span className="text-base font-semibold">{label}</span>
+                <div className="flex items-center">
+                  <button
+                    type="button"
+                    aria-label={`Kurangi ${label}`}
+                    disabled={n <= 0}
+                    onClick={() => setJumlah(v, n - 1)}
+                    className="size-11 cursor-pointer text-2xl disabled:cursor-not-allowed disabled:text-bubble"
+                  >
+                    −
+                  </button>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    aria-label={`Banyak ${label}`}
+                    value={n}
+                    onChange={(e) =>
+                      setJumlah(v, Number(e.target.value.replace(/\D/g, "").slice(0, 2)) || 0)
+                    }
+                    onFocus={(e) => e.currentTarget.select()}
+                    className={`h-11 w-14 border-0 border-b-2 bg-transparent p-0 text-center text-[24px] font-extrabold font-stretch-[75%] outline-none focus:border-pen ${
+                      n > 0 ? "border-ink" : "border-line text-muted"
+                    }`}
+                  />
+                  <button
+                    type="button"
+                    aria-label={`Tambah ${label}`}
+                    disabled={total >= JUMLAH_MAX}
+                    onClick={() => setJumlah(v, n + 1)}
+                    className="size-11 cursor-pointer text-2xl disabled:cursor-not-allowed disabled:text-bubble"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        <p
+          aria-live="polite"
+          className="mt-1 flex items-baseline justify-between font-mono text-xs font-semibold uppercase"
+        >
+          <span>Total</span>
+          <span className={total === 0 ? "text-redpen-text" : ""}>
+            {total} soal{total >= JUMLAH_MAX ? " (maks.)" : ""}
+          </span>
+        </p>
+      </fieldset>
+
+      <div className="flex flex-col gap-1.5 border-b border-line py-4">
+        <span id="hots-label" className={labelCls}>
+          <span className="text-muted">E.</span> Porsi HOTS
+        </span>
+        <div
+          role="radiogroup"
+          aria-labelledby="hots-label"
+          className="grid grid-cols-3 border-[1.5px] border-ink"
+        >
+          {HOTS_PILIHAN.map((h, i) => (
+            <label key={h} className={`relative ${i ? "border-l-[1.5px] border-ink" : ""}`}>
               <input
-                type="checkbox"
-                checked={value.jenis.includes(v)}
-                onChange={() => toggleJenis(v)}
-                className={boxCls}
+                type="radio"
+                name="hots"
+                checked={value.hotsPersen === h}
+                onChange={() => set("hotsPersen", h)}
+                className="peer sr-only"
               />
-              {label}
+              <span className="flex h-11 cursor-pointer items-center justify-center text-base font-bold peer-checked:bg-ink peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:-outline-offset-4 peer-focus-visible:outline-pen">
+                {h}%
+              </span>
             </label>
           ))}
         </div>
-      </fieldset>
-
-      <div className="grid grid-cols-2 gap-4 pt-4">
-        <div className="flex flex-col gap-1.5">
-          <span id="jumlah-label" className={labelCls}>
-            <span className="text-muted">E.</span> Jumlah
-          </span>
-          <div
-            role="group"
-            aria-labelledby="jumlah-label"
-            className="flex items-center justify-between border-b-2 border-ink"
-          >
-            <button
-              type="button"
-              aria-label={`Kurangi ${JUMLAH_STEP} soal`}
-              disabled={value.jumlah <= JUMLAH_MIN}
-              onClick={() =>
-                set("jumlah", Math.max(JUMLAH_MIN, value.jumlah - JUMLAH_STEP))
-              }
-              className="size-11 cursor-pointer text-2xl disabled:cursor-not-allowed disabled:text-bubble"
-            >
-              −
-            </button>
-            <span
-              aria-live="polite"
-              className="text-[26px] font-extrabold font-stretch-[75%]"
-            >
-              {value.jumlah}
-            </span>
-            <button
-              type="button"
-              aria-label={`Tambah ${JUMLAH_STEP} soal`}
-              disabled={value.jumlah >= JUMLAH_MAX}
-              onClick={() =>
-                set("jumlah", Math.min(JUMLAH_MAX, value.jumlah + JUMLAH_STEP))
-              }
-              className="size-11 cursor-pointer text-2xl disabled:cursor-not-allowed disabled:text-bubble"
-            >
-              +
-            </button>
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-1.5">
-          <span id="hots-label" className={labelCls}>
-            <span className="text-muted">F.</span> Porsi HOTS
-          </span>
-          <div
-            role="radiogroup"
-            aria-labelledby="hots-label"
-            className="grid grid-cols-3 border-[1.5px] border-ink"
-          >
-            {HOTS_PILIHAN.map((h, i) => (
-              <label key={h} className={`relative ${i ? "border-l-[1.5px] border-ink" : ""}`}>
-                <input
-                  type="radio"
-                  name="hots"
-                  checked={value.hotsPersen === h}
-                  onChange={() => set("hotsPersen", h)}
-                  className="peer sr-only"
-                />
-                <span className="flex h-11 cursor-pointer items-center justify-center text-base font-bold peer-checked:bg-ink peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:-outline-offset-4 peer-focus-visible:outline-pen">
-                  {h}%
-                </span>
-              </label>
-            ))}
-          </div>
-        </div>
+        <p className="text-[13px] leading-[1.45] text-muted">
+          HOTS: soal level C4–C6, yaitu menganalisis, menilai, mencipta.
+        </p>
       </div>
-      <p className="mt-2.5 text-[13px] leading-[1.45] text-muted">
-        HOTS: soal level C4–C6, yaitu menganalisis, menilai, mencipta.
-      </p>
 
-      <div className="mt-4 flex flex-col gap-2 border-t border-line pt-4">
+      <div className="flex flex-col gap-2 pt-4">
         <label htmlFor="waktu" className={labelCls}>
-          <span className="text-muted">G.</span> Waktu mengerjakan{" "}
+          <span className="text-muted">F.</span> Waktu mengerjakan{" "}
           <span className="font-normal text-muted normal-case">(untuk kop soal)</span>
         </label>
         <div className="flex items-baseline gap-2 border-b-2 border-ink focus-within:border-pen">
@@ -307,8 +306,8 @@ export function SoalForm({
           {loading
             ? "Membuat soal…"
             : hasResult
-              ? `Buat ulang ${value.jumlah} soal`
-              : `Buat ${value.jumlah} soal`}
+              ? `Buat ulang ${total} soal`
+              : `Buat ${total} soal`}
           <span aria-hidden="true">{hasResult ? "↻" : "→"}</span>
         </button>
         <span className="font-mono text-[11.5px] text-muted">

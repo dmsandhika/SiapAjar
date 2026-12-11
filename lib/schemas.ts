@@ -9,6 +9,17 @@ import {
   WAKTU_MIN,
 } from "@/lib/data/mapel";
 
+const JENIS_URUT = ["pilihan_ganda", "isian", "esai"] as const;
+
+const komposisiSchema = z.object({
+  pilihan_ganda: z.number().int().min(0).max(JUMLAH_MAX),
+  isian: z.number().int().min(0).max(JUMLAH_MAX),
+  esai: z.number().int().min(0).max(JUMLAH_MAX),
+});
+export type Komposisi = z.infer<typeof komposisiSchema>;
+
+export const totalKomposisi = (k: Komposisi) => k.pilihan_ganda + k.isian + k.esai;
+
 /** Input form generator soal (dipakai di klien dan divalidasi ulang di server). */
 export const soalInputSchema = z
   .object({
@@ -16,11 +27,8 @@ export const soalInputSchema = z
     kelas: z.string(),
     mapel: z.string().trim().min(2).max(80),
     topik: z.string().trim().min(3, "Topik minimal 3 huruf").max(120),
-    jenis: z
-      .array(z.enum(["pilihan_ganda", "isian", "esai"]))
-      .min(1, "Pilih minimal satu jenis soal")
-      .max(3),
-    jumlah: z.number().int().min(JUMLAH_MIN).max(JUMLAH_MAX),
+    // Jumlah soal per jenis; jenis yang 0 tidak dibuat.
+    komposisi: komposisiSchema,
     hotsPersen: z.union(HOTS_PILIHAN.map((n) => z.literal(n)) as [
       z.ZodLiteral<0>,
       z.ZodLiteral<30>,
@@ -31,7 +39,21 @@ export const soalInputSchema = z
   .refine((v) => KELAS_PER_JENJANG[v.jenjang].includes(v.kelas), {
     path: ["kelas"],
     message: "Kelas tidak sesuai jenjang",
-  });
+  })
+  .refine((v) => totalKomposisi(v.komposisi) >= JUMLAH_MIN, {
+    path: ["komposisi"],
+    message: "Isi minimal 1 soal (pilihan ganda, isian, atau esai)",
+  })
+  .refine((v) => totalKomposisi(v.komposisi) <= JUMLAH_MAX, {
+    path: ["komposisi"],
+    message: `Total soal maksimal ${JUMLAH_MAX}`,
+  })
+  // Turunan yang dipakai bagian lain: total soal dan daftar jenis yang dibuat.
+  .transform((v) => ({
+    ...v,
+    jumlah: totalKomposisi(v.komposisi),
+    jenis: JENIS_URUT.filter((j) => v.komposisi[j] > 0),
+  }));
 export type SoalInput = z.infer<typeof soalInputSchema>;
 
 const LEVEL = ["C1", "C2", "C3", "C4", "C5", "C6"] as const;
@@ -68,6 +90,15 @@ export function makeSoalOutputSchema(input: SoalInput) {
           code: "custom",
           message: `Jumlah soal ${val.soal.length}, diminta ${input.jumlah}`,
         });
+      }
+      for (const j of JENIS_URUT) {
+        const dapat = val.soal.filter((s) => s.jenis === j).length;
+        if (dapat !== input.komposisi[j]) {
+          ctx.addIssue({
+            code: "custom",
+            message: `Soal ${j} ada ${dapat}, diminta ${input.komposisi[j]}`,
+          });
+        }
       }
       val.soal.forEach((s, i) => {
         if (!input.jenis.includes(s.jenis)) {

@@ -58,9 +58,12 @@ export type JenisSoal = (typeof JENIS_SOAL)[number]["value"];
 
 export const HOTS_PILIHAN = [0, 30, 50] as const;
 
-export const JUMLAH_MIN = 5;
+/** Batas total soal per dokumen (jumlah semua jenis). */
+export const JUMLAH_MIN = 1;
 export const JUMLAH_MAX = 50;
-export const JUMLAH_STEP = 5;
+
+/** Jumlah soal per jenis; default form: 15 pilihan ganda + 5 esai. */
+export const KOMPOSISI_DEFAULT = { pilihan_ganda: 15, isian: 0, esai: 5 } as const;
 
 export const WAKTU_DEFAULT = 60;
 export const WAKTU_MIN = 10;

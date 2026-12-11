@@ -1,7 +1,7 @@
 import { AiError, generateJson } from "@/lib/ai";
 import { buildUnitPrompt } from "@/lib/prompts/soal";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { mergeResults, planUnits } from "@/lib/soal-plan";
+import { komposisiUnit, mergeResults, planUnits } from "@/lib/soal-plan";
 import {
   makeSoalOutputSchema,
   soalInputSchema,
@@ -51,6 +51,7 @@ export async function POST(request: Request) {
           ...input,
           jumlah: unit.jumlah,
           jenis: unit.rincian.map((r) => r.jenis),
+          komposisi: komposisiUnit(unit),
         });
         return generateJson({
           prompt: buildUnitPrompt(input, unit),

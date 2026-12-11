@@ -1,8 +1,10 @@
 import type { JenisSoal } from "@/lib/data/mapel";
-import type { SoalInput, SoalOutput } from "@/lib/schemas";
+import type { Komposisi, SoalInput, SoalOutput } from "@/lib/schemas";
 
 /**
  * Satu permintaan soal jadi satu atau beberapa "unit" panggilan AI.
+ *
+ * Jumlah tiap jenis soal persis seperti diminta guru (`input.komposisi`).
  *
  * - Default (`paralel: false`): SATU unit berisi semua jenis soal. Paling hemat
  *   kuota — penting di tier gratis yang dibatasi per hari.
@@ -22,8 +24,6 @@ export type Unit = {
 };
 
 const URUTAN: JenisSoal[] = ["pilihan_ganda", "isian", "esai"];
-const BOBOT: Record<JenisSoal, number> = { pilihan_ganda: 3, isian: 1, esai: 1 };
-
 /** Soal per panggilan (mode paralel) sebelum dipecah lagi. */
 const MAX_PER_PANGGILAN = 8;
 /** Batas pecahan per jenis, agar jumlah panggilan paralel tetap wajar. */
@@ -32,29 +32,12 @@ const MAX_BAGIAN = 3;
 const bagiRata = (total: number, k: number) =>
   Array.from({ length: k }, (_, i) => Math.floor(total / k) + (i < total % k ? 1 : 0));
 
-/** Bagi `total` ke tiap jenis menurut bobot (metode sisa terbesar). */
-function bagiJumlah(total: number, jenis: JenisSoal[]): number[] {
-  const sum = jenis.reduce((a, j) => a + BOBOT[j], 0);
-  const raw = jenis.map((j) => (total * BOBOT[j]) / sum);
-  const hasil = raw.map(Math.floor);
-  let sisa = total - hasil.reduce((a, b) => a + b, 0);
-  const urut = raw
-    .map((r, i) => [r - hasil[i], i] as const)
-    .sort((a, b) => b[0] - a[0]);
-  for (const [, i] of urut) {
-    if (sisa <= 0) break;
-    hasil[i] += 1;
-    sisa -= 1;
-  }
-  return hasil;
-}
-
 export function planUnits(
   input: SoalInput,
   { paralel = false }: { paralel?: boolean } = {},
 ): Unit[] {
-  const jenis = URUTAN.filter((j) => input.jenis.includes(j));
-  const perJenis = bagiJumlah(input.jumlah, jenis);
+  const jenis = URUTAN.filter((j) => input.komposisi[j] > 0);
+  const perJenis = jenis.map((j) => input.komposisi[j]);
   const hotsDari = (n: number) => Math.round((n * input.hotsPersen) / 100);
 
   if (!paralel) {
@@ -85,6 +68,13 @@ export function planUnits(
       bagian: { ke: p + 1, dari: k },
     }));
   });
+}
+
+/** Komposisi (jumlah per jenis) dari satu unit, untuk memvalidasi keluaran AI-nya. */
+export function komposisiUnit(unit: Unit): Komposisi {
+  const k: Komposisi = { pilihan_ganda: 0, isian: 0, esai: 0 };
+  for (const r of unit.rincian) k[r.jenis] += r.jumlah;
+  return k;
 }
 
 /** Gabungkan hasil unit: urut jenis (PG → isian → esai), lalu level C1 → C6. */
