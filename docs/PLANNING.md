@@ -46,6 +46,8 @@ MVP hanya memuat fitur P1. Fitur P2 dan P3 dikerjakan setelah ada masukan dari g
 | Login dan bank soal | P2 | Simpan, cari, dan pakai ulang soal; login dengan Google. |
 | Profil sekolah | P2 | Nama sekolah, NIP, logo tersimpan. |
 | Paket soal A/B | P2 | Urutan soal dan opsi diacak untuk mencegah menyontek. |
+| Diagram otomatis untuk soal | P3 (Pro) | Bangun datar, grafik, garis bilangan, tabel, rangkaian sederhana; digambar oleh kode dari spesifikasi AI, bukan gambar AI. |
+| Ilustrasi AI untuk soal | P3 (Pro) | Gambar pendukung soal (terutama SD, IPA, IPS), dibuat dengan kredit gambar. Lihat bagian "Gambar untuk soal". |
 | Unggah materi (PDF) | P3 | Soal dibuat dari buku atau materi milik guru. |
 | Ekspor ke Google Form | P3 | Kuis online langsung jadi. |
 | Bot Telegram | P3 | Buat soal cepat lewat chat. |
@@ -218,6 +220,27 @@ Gratis sampai sekitar 100 guru aktif per bulan; billing dibuka di fase 3 (kira-k
 | Guru Pro | Rp39.000/bulan atau Rp349.000/tahun (hemat 25%) | 60 dokumen per bulan, PDF, paket soal A/B, bank soal, soal dari PDF materi |
 | Isi ulang | Rp20.000 sekali bayar | 15 dokumen, berlaku 90 hari |
 | Sekolah | Rp25.000/guru/bulan, min. 10 guru, per semester | Kop seragam, invoice untuk laporan BOS |
+
+### Gambar untuk soal (rencana, paket Pro)
+
+Status: ide, belum dikerjakan. Dikerjakan setelah login, kuota, dan billing jalan, karena butuh pembatasan per pengguna.
+
+**Dua jenis gambar, dikerjakan terpisah**
+
+1. **Diagram otomatis (lebih dulu).** Untuk soal yang gambarnya harus tepat: bangun datar dan bangun ruang, grafik, garis bilangan, tabel, diagram batang, rangkaian listrik sederhana. AI mengeluarkan spesifikasi terstruktur (jenis, ukuran, label), lalu kode kita menggambarnya sebagai SVG lalu PNG. Hasilnya akurat, murah, dan bisa disunting. Generator gambar AI tidak andal untuk ini: sudut, skala, dan tulisan label sering salah.
+2. **Ilustrasi AI (menyusul).** Untuk gambar pendukung yang tidak butuh presisi, misalnya benda sehari-hari, hewan, tumbuhan, suasana, tokoh cerita untuk soal SD, IPA, IPS, atau Bahasa. Memakai model gambar (Gemini Image atau sejenis) lewat lapisan penyedia AI yang sama.
+
+**Aturan produk**
+- Hanya paket Pro; paket Gratis tetap tanpa gambar.
+- Guru memilih soal mana yang diberi gambar (bukan otomatis semua), maksimal 5 gambar per dokumen. Setiap gambar punya tombol "Buat ulang" dan "Hapus", dan pratinjau tampil sebelum diunduh.
+- Dihitung sebagai kredit gambar terpisah dari kuota dokumen, supaya biaya tidak menggerus margin.
+- Gambar tidak boleh memuat tulisan penting (jawaban atau label yang menentukan soal); label ditulis sebagai teks di dokumen. Tanpa wajah orang nyata; gaya ramah anak untuk SD.
+- Gambar disisipkan ke .docx (`ImageRun` di library `docx`) dan ke pratinjau. Tahap awal tanpa penyimpanan: gambar hidup di browser guru sampai diunduh; penyimpanan menyusul bersama bank soal.
+- Opsi pilihan ganda bergambar (opsi A–D berupa gambar) ditunda; tata letaknya lebih rumit.
+
+**Perkiraan biaya** (harga model gambar sering berubah dan sumbernya belum dicek ke halaman resmi): sekitar US$0,04 sampai 0,13 per gambar, atau Rp650 sampai 2.200 dengan kurs Rp16.500. Lima gambar per dokumen ≈ Rp3.000 sampai 11.000, jauh lebih mahal daripada teks soal (±Rp270 sampai 530). Karena itu perlu kredit gambar dan batas per dokumen. Cek ulang tarif di https://ai.google.dev/gemini-api/docs/pricing sebelum menetapkan harga.
+
+**Risiko:** gambar salah secara ilmiah (misalnya organ atau rantai makanan keliru), gaya antar-gambar tidak konsisten, dan model gambar dihentikan atau diganti. Mitigasi: pratinjau wajib, diagram penting memakai gambar terprogram, model dipilih lewat konfigurasi, bukan ditulis tetap di kode.
 
 **Biaya AI per dokumen.** ±1.500 token input + 4.000 token output. Tarif berbayar Gemini Flash $0,75 / $3,75 per 1 juta token sampai 31 Des 2026, lalu $1,50 / $7,50 mulai 1 Jan 2027 (https://ai.google.dev/gemini-api/docs/pricing). Asumsi kurs Rp16.500/USD → sekitar Rp270–530 per dokumen. Guru Pro yang menghabiskan 60 dokumen ≈ Rp32.000, masih di bawah Rp39.000. Jika biaya pengguna gratis > 30% pendapatan, turunkan kuota gratis ke 5.
 
