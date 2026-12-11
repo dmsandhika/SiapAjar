@@ -49,3 +49,14 @@ export function Logo({ size = 30, className = "" }: { size?: number; className?:
     </span>
   );
 }
+
+/** Penanda kecil bahwa aplikasi masih tahap pengembangan. */
+export function BetaTag({ className = "" }: { className?: string }) {
+  return (
+    <span
+      className={`border border-ink-soft px-1.5 py-px font-mono text-[10px] font-semibold tracking-[0.5px] text-ink-soft uppercase ${className}`}
+    >
+      Beta
+    </span>
+  );
+}

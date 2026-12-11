@@ -1,12 +1,15 @@
 "use client";
 
+import { useMapelTersimpan } from "./mapel-tersimpan";
 import { totalKomposisi, type Komposisi } from "@/lib/schemas";
 import {
   HOTS_PILIHAN,
   JENIS_SOAL,
   JENJANG,
+  CATATAN_MAX,
   JUMLAH_MAX,
   KOMPOSISI_DEFAULT,
+  MAPEL_LAIN,
   KELAS_PER_JENJANG,
   MAPEL_PER_JENJANG,
   type Jenjang,
@@ -16,8 +19,12 @@ import {
 export type FormState = {
   jenjang: Jenjang;
   kelas: string;
+  /** Pilihan di dropdown; "MAPEL_LAIN" berarti nama diambil dari `mapelLain`. */
   mapel: string;
+  mapelLain: string;
   topik: string;
+  /** Konteks opsional untuk AI (kompetensi keahlian, materi yang diajarkan, dsb.). */
+  catatan: string;
   komposisi: Komposisi;
   hotsPersen: (typeof HOTS_PILIHAN)[number];
   waktu: string;
@@ -27,7 +34,9 @@ export const INITIAL_FORM: FormState = {
   jenjang: "SMP",
   kelas: "8",
   mapel: MAPEL_PER_JENJANG.SMP[0],
+  mapelLain: "",
   topik: "",
+  catatan: "",
   komposisi: { ...KOMPOSISI_DEFAULT },
   hotsPersen: 30,
   waktu: "60",
@@ -72,11 +81,15 @@ export function SoalForm({
       ...value,
       jenjang: j,
       kelas: KELAS_PER_JENJANG[j][0],
-      mapel: mapelList.includes(value.mapel) ? value.mapel : mapelList[0],
+      mapel:
+        mapelList.includes(value.mapel) || value.mapel === MAPEL_LAIN
+          ? value.mapel
+          : mapelList[0],
     });
   }
 
   const total = totalKomposisi(value.komposisi);
+  const mapelTersimpan = useMapelTersimpan();
 
   function setJumlah(j: JenisSoal, n: number) {
     const lain = total - value.komposisi[j];
@@ -142,6 +155,7 @@ export function SoalForm({
             {MAPEL_PER_JENJANG[value.jenjang].map((m) => (
               <option key={m}>{m}</option>
             ))}
+            <option value={MAPEL_LAIN}>{MAPEL_LAIN}</option>
           </select>
           <span
             aria-hidden="true"
@@ -150,6 +164,34 @@ export function SoalForm({
             ⌄
           </span>
         </div>
+        {value.mapel === MAPEL_LAIN && (
+          <div className="flex flex-col gap-1">
+            <label htmlFor="mapel-lain" className="text-[13px] text-muted">
+              Tulis nama mata pelajarannya
+            </label>
+            <input
+              id="mapel-lain"
+              type="text"
+              list="mapel-tersimpan"
+              value={value.mapelLain}
+              onChange={(e) => set("mapelLain", e.target.value)}
+              maxLength={80}
+              autoComplete="off"
+              placeholder="Contoh: Teknik Komputer dan Jaringan"
+              className={`${underlineCls} placeholder:font-normal placeholder:text-bubble ${
+                value.mapelLain ? "border-pen text-pen" : ""
+              }`}
+            />
+            <datalist id="mapel-tersimpan">
+              {mapelTersimpan.map((m) => (
+                <option key={m} value={m} />
+              ))}
+            </datalist>
+            <span className="text-[13px] text-muted">
+              Mapel kejuruan atau lokal? Tambahkan konteksnya di kolom catatan paling bawah.
+            </span>
+          </div>
+        )}
       </Section>
 
       <Section>
@@ -284,6 +326,25 @@ export function SoalForm({
           />
           <span className="font-mono text-xs text-muted">MENIT</span>
         </div>
+      </div>
+
+      <div className="mt-4 flex flex-col gap-2 border-t border-line pt-4">
+        <label htmlFor="catatan" className={labelCls}>
+          <span className="text-muted">G.</span> Catatan untuk AI{" "}
+          <span className="font-normal text-muted normal-case">(opsional)</span>
+        </label>
+        <textarea
+          id="catatan"
+          value={value.catatan}
+          onChange={(e) => set("catatan", e.target.value.slice(0, CATATAN_MAX))}
+          rows={3}
+          maxLength={CATATAN_MAX}
+          placeholder="Contoh: kompetensi keahlian TKJ; fokus konfigurasi router dan IP address; sesuai modul yang saya ajarkan."
+          className="w-full resize-y border-0 border-b-2 border-ink bg-transparent p-0 py-1 text-base leading-snug text-ink outline-none placeholder:text-bubble focus:border-pen"
+        />
+        <span className="text-right font-mono text-[11.5px] text-muted">
+          {value.catatan.length}/{CATATAN_MAX}
+        </span>
       </div>
 
       {error && (

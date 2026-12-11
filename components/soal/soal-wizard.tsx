@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { WAKTU_DEFAULT } from "@/lib/data/mapel";
+import { MAPEL_LAIN, WAKTU_DEFAULT } from "@/lib/data/mapel";
 import { soalInputSchema, type SoalInput, type SoalOutput } from "@/lib/schemas";
+import { simpanMapel } from "./mapel-tersimpan";
 import { INITIAL_FORM, SoalForm, type FormState } from "./soal-form";
 import { SoalPreview, type LoadingInfo } from "./soal-preview";
 import { SoalUnduh } from "./soal-unduh";
@@ -28,6 +29,7 @@ export function SoalWizard() {
     setError(null);
     const parsed = soalInputSchema.safeParse({
       ...form,
+      mapel: form.mapel === MAPEL_LAIN ? form.mapelLain : form.mapel,
       waktu: Number(form.waktu) || WAKTU_DEFAULT,
     });
     if (!parsed.success) {
@@ -61,6 +63,7 @@ export function SoalWizard() {
       }
       setResult(json.data as SoalOutput);
       setUsedInput(input);
+      if (form.mapel === MAPEL_LAIN) simpanMapel(input.mapel);
     } catch {
       setError("Koneksi bermasalah atau terlalu lama. Coba lagi.");
       setStep(1);
@@ -123,7 +126,10 @@ export function SoalWizard() {
           </h1>
           <SoalForm
             value={form}
-            onChange={setForm}
+            onChange={(f) => {
+              setForm(f);
+              setError(null); // pesan lama tidak relevan lagi setelah guru mengubah isian
+            }}
             onSubmit={submit}
             loading={loading}
             error={error}

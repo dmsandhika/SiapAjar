@@ -35,7 +35,7 @@ MVP hanya memuat fitur P1. Fitur P2 dan P3 dikerjakan setelah ada masukan dari g
 
 | Fitur | Prioritas | Keterangan |
 | --- | --- | --- |
-| Form terpandu | P1 | Pilih jenjang, kelas, mapel, topik dari pilihan; tidak perlu menulis prompt. |
+| Form terpandu | P1 | Pilih jenjang (SD, SMP, SMA, SMK), kelas, mapel, topik dari pilihan; tidak perlu menulis prompt. Mapel yang tidak ada di daftar (kejuruan, muatan lokal, madrasah) ditulis sendiri lewat "Mata pelajaran lain…", dan kolom catatan opsional memberi konteks ke AI. |
 | Generator soal | P1 | Pilihan ganda, isian, esai; jumlah soal dan tingkat kesulitan bisa diatur. |
 | Level kognitif (C1–C6) | P1 | Tiap soal diberi label level; opsi "porsi HOTS" dalam persen. |
 | Kunci jawaban dan pembahasan | P1 | Dibuat bersamaan dengan soal. |

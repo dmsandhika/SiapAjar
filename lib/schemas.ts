@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  CATATAN_MAX,
   HOTS_PILIHAN,
   JENJANG,
   JUMLAH_MAX,
@@ -25,8 +26,10 @@ export const soalInputSchema = z
   .object({
     jenjang: z.enum(JENJANG),
     kelas: z.string(),
-    mapel: z.string().trim().min(2).max(80),
+    mapel: z.string().trim().min(2, "Nama mata pelajaran wajib diisi").max(80, "Nama mata pelajaran maksimal 80 huruf"),
     topik: z.string().trim().min(3, "Topik minimal 3 huruf").max(120),
+    // Konteks opsional dari guru (mis. kompetensi keahlian, materi yang diajarkan).
+    catatan: z.string().trim().max(CATATAN_MAX, `Catatan maksimal ${CATATAN_MAX} huruf`).default(""),
     // Jumlah soal per jenis; jenis yang 0 tidak dibuat.
     komposisi: komposisiSchema,
     hotsPersen: z.union(HOTS_PILIHAN.map((n) => z.literal(n)) as [
