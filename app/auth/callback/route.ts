@@ -17,5 +17,6 @@ export async function GET(request: Request) {
       if (!error) return NextResponse.redirect(`${origin}${next}`);
     }
   }
-  return NextResponse.redirect(`${origin}/`);
+  // Gagal (kode kedaluwarsa, atau tautan dibuka di perangkat/browser lain dari tempat mendaftar).
+  return NextResponse.redirect(`${origin}/masuk?gagal=1`);
 }

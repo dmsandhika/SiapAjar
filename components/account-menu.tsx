@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { supabaseConfig } from "@/lib/supabase/config";
-import { signInWithGoogle, signOut, useAuth } from "@/lib/supabase/auth-store";
+import { signOut, useAuth } from "@/lib/supabase/auth-store";
 
 /**
  * Tombol masuk / menu akun. Tidak tampil jika Supabase belum dikonfigurasi,
@@ -9,18 +11,18 @@ import { signInWithGoogle, signOut, useAuth } from "@/lib/supabase/auth-store";
  */
 export function AccountMenu({ compact = false }: { compact?: boolean }) {
   const auth = useAuth();
+  const pathname = usePathname();
   if (!supabaseConfig() || auth.status === "loading") return null;
 
   if (auth.status === "out") {
     return (
       <div className={compact ? "ml-auto" : "flex flex-col gap-2"}>
-        <button
-          type="button"
-          onClick={() => void signInWithGoogle(window.location.pathname)}
-          className="h-10 cursor-pointer border-[1.5px] border-ink bg-paper px-3 text-sm font-bold text-ink hover:bg-pen-tint"
+        <Link
+          href={`/masuk?next=${encodeURIComponent(pathname)}`}
+          className="flex h-10 items-center border-[1.5px] border-ink bg-paper px-3 text-sm font-bold text-ink hover:bg-pen-tint hover:text-ink"
         >
-          Masuk dengan Google
-        </button>
+          Masuk atau daftar
+        </Link>
         {!compact && (
           <p className="text-[12.5px] leading-snug text-muted">
             Opsional. Simpan kop sekolah di akun Anda.

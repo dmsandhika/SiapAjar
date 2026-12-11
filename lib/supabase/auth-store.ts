@@ -73,3 +73,78 @@ export async function signInWithGoogle(next: string) {
 export async function signOut() {
   await getBrowserClient()?.auth.signOut();
 }
+
+// ---- Email + password --------------------------------------------------------
+
+export type AuthResult = { ok: true; needsConfirm?: boolean } | { ok: false; error: string };
+
+const TIDAK_TERSEDIA: AuthResult = { ok: false, error: "Fitur akun belum aktif." };
+
+/** Terjemahkan galat Supabase Auth ke pesan untuk guru. */
+function pesanGalat(err: { message?: string; code?: string }): string {
+  const code = err.code ?? "";
+  const msg = (err.message ?? "").toLowerCase();
+  if (code === "invalid_credentials" || msg.includes("invalid login credentials"))
+    return "Email atau password salah.";
+  if (code === "email_not_confirmed" || msg.includes("email not confirmed"))
+    return "Email belum dikonfirmasi. Cek kotak masuk (dan folder spam) untuk tautan konfirmasi.";
+  if (code === "over_email_send_rate_limit" || msg.includes("email rate limit"))
+    return "Terlalu banyak email terkirim. Tunggu beberapa menit lalu coba lagi.";
+  if (code === "over_request_rate_limit" || msg.includes("rate limit"))
+    return "Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.";
+  if (code === "weak_password" || msg.includes("password"))
+    return "Password terlalu lemah. Gunakan minimal 8 karakter.";
+  if (code === "same_password") return "Password baru harus berbeda dari yang lama.";
+  if (code === "signup_disabled") return "Pendaftaran sedang ditutup.";
+  return "Terjadi masalah. Coba lagi sebentar lagi.";
+}
+
+const callbackUrl = (next: string) =>
+  `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
+
+export async function signUpWithEmail(input: {
+  email: string;
+  password: string;
+  nama: string;
+  next: string;
+}): Promise<AuthResult> {
+  const supabase = getBrowserClient();
+  if (!supabase) return TIDAK_TERSEDIA;
+  const { data, error } = await supabase.auth.signUp({
+    email: input.email,
+    password: input.password,
+    options: {
+      data: input.nama ? { full_name: input.nama } : undefined,
+      emailRedirectTo: callbackUrl(input.next),
+    },
+  });
+  if (error) return { ok: false, error: pesanGalat(error) };
+  // Tanpa sesi = Supabase menunggu konfirmasi email.
+  return { ok: true, needsConfirm: !data.session };
+}
+
+export async function signInWithEmail(email: string, password: string): Promise<AuthResult> {
+  const supabase = getBrowserClient();
+  if (!supabase) return TIDAK_TERSEDIA;
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  return error ? { ok: false, error: pesanGalat(error) } : { ok: true };
+}
+
+/** Kirim tautan atur ulang password. Selalu "berhasil" dari sisi pengguna agar email tidak bisa ditebak. */
+export async function sendPasswordReset(email: string): Promise<AuthResult> {
+  const supabase = getBrowserClient();
+  if (!supabase) return TIDAK_TERSEDIA;
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: callbackUrl("/atur-password"),
+  });
+  if (error && (error.code === "over_email_send_rate_limit" || /rate limit/i.test(error.message)))
+    return { ok: false, error: pesanGalat(error) };
+  return { ok: true };
+}
+
+export async function updatePassword(password: string): Promise<AuthResult> {
+  const supabase = getBrowserClient();
+  if (!supabase) return TIDAK_TERSEDIA;
+  const { error } = await supabase.auth.updateUser({ password });
+  return error ? { ok: false, error: pesanGalat(error) } : { ok: true };
+}
