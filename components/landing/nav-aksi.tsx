@@ -14,7 +14,7 @@ export function NavAksi() {
     <div className="flex items-center gap-1.5">
       {masukAktif && !sudahMasuk && (
         <Link
-          href="/masuk?next=/soal"
+          href="/masuk?next=/beranda"
           className="px-3 py-2.5 text-sm font-semibold text-ink hover:text-pen md:px-3.5 md:py-3 md:text-[15px]"
         >
           Masuk

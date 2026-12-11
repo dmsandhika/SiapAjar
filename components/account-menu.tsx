@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { emailAuthEnabled, supabaseConfig } from "@/lib/supabase/config";
 import { konfirmasi, notif } from "@/lib/notif";
 import { useIsAdmin } from "@/lib/supabase/admin-flag";
@@ -14,7 +13,6 @@ import { GoogleLogo } from "./auth/google-logo";
  */
 export function AccountMenu({ compact = false }: { compact?: boolean }) {
   const auth = useAuth();
-  const pathname = usePathname();
   const isAdmin = useIsAdmin();
   if (!supabaseConfig() || auth.status === "loading") return null;
 
@@ -34,7 +32,7 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
       <div className={compact ? "ml-auto" : "flex flex-col gap-2"}>
         {emailAuthEnabled() ? (
           <Link
-            href={`/masuk?next=${encodeURIComponent(pathname)}`}
+            href="/masuk?next=/beranda"
             className="flex h-10 items-center border-[1.5px] border-ink bg-paper px-3 text-sm font-bold text-ink hover:bg-pen-tint hover:text-ink"
           >
             Masuk atau daftar
@@ -42,7 +40,7 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
         ) : (
           <button
             type="button"
-            onClick={() => void signInWithGoogle(pathname)}
+            onClick={() => void signInWithGoogle("/beranda")}
             className="flex h-10 cursor-pointer items-center gap-2 border-[1.5px] border-ink bg-white px-3 text-sm font-bold text-ink hover:bg-pen-tint"
           >
             <GoogleLogo size={16} />
