@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/logo";
+import { DaftarTunggu } from "@/components/landing/daftar-tunggu";
 import { Gerak, LandingMotion, Melayang } from "@/components/landing/gerak";
 import { NavAksi } from "@/components/landing/nav-aksi";
 import { Pengumuman } from "@/components/pengumuman";
@@ -19,13 +20,13 @@ const MANFAAT = [
   ["Level soal terukur", "Setiap soal diberi label C1–C6. Anda atur sendiri berapa persen soal HOTS."],
 ] as const;
 
-const FITUR: { judul: string; isi: string; segera?: boolean }[] = [
+const FITUR: { judul: string; isi: string }[] = [
   { judul: "Pilihan ganda, isian, esai", isi: "Campur jenis soal dalam satu dokumen, dengan pengecoh yang masuk akal." },
   { judul: "Kunci jawaban dan pembahasan", isi: "Dibuat bersamaan dengan soal, siap dibagikan setelah ujian." },
   { judul: "Kisi-kisi otomatis", isi: "Tabel level kognitif dan nomor soal tersusun sendiri dari soal yang dibuat." },
-  { judul: "RPM Pembelajaran Mendalam", isi: "Tujuan, kegiatan awal–inti–penutup, dan asesmen dalam format yang bisa disesuaikan.", segera: true },
-  { judul: "Bank soal pribadi", isi: "Simpan, cari, dan pakai ulang soal untuk semester berikutnya.", segera: true },
-  { judul: "Paket soal A/B", isi: "Urutan soal dan opsi diacak, supaya siswa tidak saling menyontek.", segera: true },
+  { judul: "Ganti dan edit tiap soal", isi: "Kurang cocok? Minta soal pengganti dengan arahan Anda, atau ubah teksnya sendiri." },
+  { judul: "Riwayat di akun Anda", isi: "Soal yang sudah dibuat tersimpan di akun, siap dibuka dan diunduh lagi kapan saja." },
+  { judul: "Mapel apa pun, SD sampai SMK", isi: "Pilih dari daftar, atau tulis sendiri mapel kejuruan, muatan lokal, dan madrasah." },
 ];
 
 const FAQ = [
@@ -33,7 +34,7 @@ const FAQ = [
   ["Apakah saya harus membuat akun?", "Tidak untuk mencoba. Tanpa akun Anda tetap bisa membuat soal dengan batas mingguan yang lebih kecil. Masuk dengan Google atau email untuk batas yang lebih besar dan untuk menyimpan data kop sekolah."],
   ["Mata pelajaran apa saja yang bisa dibuat?", "Jenjang SD, SMP, SMA, dan SMK. Pilih dari daftar mata pelajaran, atau ketik sendiri bila mapel Anda tidak ada, misalnya mapel kejuruan."],
   ["Bagaimana kalau batas mingguan habis?", "Batas terisi lagi 7 hari setelah pemakaian pertama. Dokumen yang sudah diunduh tetap milik Anda."],
-  ["Kapan RPM dan bank soal tersedia?", "Keduanya sedang disiapkan. Saat ini yang sudah bisa dipakai adalah pembuatan soal ujian lengkap dengan kunci dan kisi-kisi."],
+  ["Kapan RPM dan fitur lainnya tersedia?", "Semuanya sedang disiapkan. Saat ini yang sudah bisa dipakai adalah pembuatan soal ujian lengkap dengan kunci dan kisi-kisi. Pilih fitur yang Anda tunggu di bagian Segera hadir, dan kami kabari lewat email saat siap."],
 ] as const;
 
 function Centang({ c = "#fff", s = 18 }: { c?: string; s?: number }) {
@@ -67,6 +68,7 @@ export default function Landing() {
           <nav aria-label="Menu" className="hidden gap-7 text-[15px] font-semibold md:flex">
             <a href="#fitur" className="text-ink-soft hover:text-pen">Fitur</a>
             <a href="#cara" className="text-ink-soft hover:text-pen">Cara kerja</a>
+            <a href="#segera" className="text-ink-soft hover:text-pen">Segera hadir</a>
             <a href="#harga" className="text-ink-soft hover:text-pen">Harga</a>
             <a href="#faq" className="text-ink-soft hover:text-pen">Tanya jawab</a>
           </nav>
@@ -85,7 +87,7 @@ export default function Landing() {
           </Gerak>
           <Gerak saatMuat delay={0.1}>
             <h1 className="text-[clamp(34px,5vw,62px)] leading-[1.05] font-extrabold tracking-[-0.04em] text-balance">
-              Soal ujian dan RPM, siap cetak dalam hitungan menit.
+              Soal ujian siap cetak dalam hitungan menit.
             </h1>
           </Gerak>
           <Gerak saatMuat delay={0.22}>
@@ -214,15 +216,26 @@ export default function Landing() {
               <Gerak key={f.judul} delay={(i % 3) * 0.08} className="bg-[#0F1A4A] px-5 py-4 md:p-[30px]">
                 <h3 className="mb-1 flex flex-wrap items-center gap-2 text-[17px] leading-tight font-bold md:mb-2 md:gap-2.5 md:text-xl">
                   {f.judul}
-                  {f.segera && (
-                    <span className="rounded-full bg-[#F7D774] px-2.5 py-[3px] text-xs font-bold text-ink">Segera hadir</span>
-                  )}
                 </h3>
                 <p className="text-[14.5px] leading-[1.55] text-[#C4CCEB] md:text-[15.5px] md:leading-[1.6]">{f.isi}</p>
               </Gerak>
             ))}
           </div>
         </div>
+      </section>
+
+      {/* SEGERA HADIR + daftar tunggu */}
+      <section id="segera" className={`${wrap} scroll-mt-4 py-14 md:py-24`}>
+        <Gerak>
+          <p className="mb-3 inline-block rounded-full bg-[#F7D774] px-3 py-1 text-[12.5px] font-bold text-ink">Segera hadir</p>
+          <h2 className={`${h2} max-w-[720px]`}>Yang sedang kami siapkan. Pilih yang Anda tunggu.</h2>
+          <p className="mt-3 max-w-[640px] text-[15px] leading-[1.55] text-ink-soft md:mt-4 md:text-[17px] md:leading-[1.6]">
+            Fitur-fitur ini belum bisa dipakai hari ini. Pilihan Anda membantu kami menentukan mana yang dikerjakan lebih dulu, dan Anda dikabari saat siap.
+          </p>
+        </Gerak>
+        <Gerak delay={0.1} className="mt-6 md:mt-9">
+          <DaftarTunggu />
+        </Gerak>
       </section>
 
       {/* HARGA: hanya catatan, harga belum ditetapkan */}

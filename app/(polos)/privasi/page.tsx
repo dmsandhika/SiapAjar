@@ -61,6 +61,14 @@ export default function PrivasiPage() {
           </li>
         </ul>
 
+        <h2 className="mt-6 mb-2 text-lg font-bold text-ink">Daftar tunggu fitur baru (opsional)</h2>
+        <p>
+          Jika Anda mengisi formulir &ldquo;Segera hadir&rdquo; di halaman depan, kami menyimpan email
+          dan fitur yang Anda pilih. Data ini hanya dipakai untuk mengabari Anda saat fitur tersebut
+          siap, dan untuk membantu kami menentukan fitur mana yang dikerjakan lebih dulu. Minta
+          penghapusan kapan saja lewat kontak di bawah.
+        </p>
+
         <h2 className="mt-6 mb-2 text-lg font-bold text-ink">Pihak ketiga</h2>
         <p>
           Aplikasi berjalan di Vercel, login dan penyimpanan akun memakai Supabase, dan soal

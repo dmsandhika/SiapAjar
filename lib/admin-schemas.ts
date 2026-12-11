@@ -102,6 +102,8 @@ export type RingkasanAdmin = {
   /** Dihitung dari soal yang masih tersimpan di Riwayat (tiap akun menyimpan 30 terakhir). */
   soal: { tersimpan: number; dibuat7: number };
   referral: { undangan: number; aktif: number };
+  /** Jumlah email di daftar tunggu fitur baru. */
+  daftarTunggu: number;
   status: Pick<Pengaturan, "kuotaTamu" | "kuotaLogin" | "pendaftaranDibuka" | "referralAktif" | "bannerAktif">;
   pendaftarTerbaru: { id: string; nama: string; email: string; dibuat: string }[];
   logTerbaru: LogAudit[];
@@ -121,4 +123,11 @@ export type ReferralAdmin = {
   aktif: number;
   teratas: { email: string; nama: string; aktif: number; total: number }[];
   terbaru: BarisReferral[];
+};
+
+export type TungguAdmin = {
+  total: number;
+  /** Jumlah peminat per kunci fitur (lihat lib/daftar-tunggu.ts). */
+  perMinat: Record<string, number>;
+  daftar: { id: string; email: string; minat: string[]; dibuat: string }[];
 };

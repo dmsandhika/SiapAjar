@@ -15,7 +15,7 @@ export async function GET(request: Request) {
   if (!db) return Response.json({ ok: false, error: "Supabase belum dikonfigurasi." }, { status: 503 });
 
   const sejak7 = new Date(Date.now() - HARI7_MS).toISOString();
-  const [daftar, profil, pengaturan, ref, soalSemua, soal7, log] = await Promise.all([
+  const [daftar, profil, pengaturan, ref, soalSemua, soal7, log, tunggu] = await Promise.all([
     db.auth.admin.listUsers({ page: 1, perPage: AMBIL_MAKS }),
     db.from("profiles").select("id,is_admin,diblokir").range(0, AMBIL_MAKS - 1),
     getPengaturan(),
@@ -23,6 +23,7 @@ export async function GET(request: Request) {
     db.from("soal_tersimpan").select("id", { count: "exact", head: true }),
     db.from("soal_tersimpan").select("id", { count: "exact", head: true }).gte("created_at", sejak7),
     db.from("admin_audit").select("id,waktu,admin_email,aksi,target_email,detail").order("waktu", { ascending: false }).limit(5),
+    db.from("daftar_tunggu").select("id", { count: "exact", head: true }),
   ]);
   if (daftar.error || profil.error) {
     return Response.json({ ok: false, error: "Gagal membaca data pengguna." }, { status: 500 });
@@ -46,6 +47,8 @@ export async function GET(request: Request) {
     },
     // Tabel soal_tersimpan belum dibuat = 0 (jangan menggagalkan halaman).
     soal: { tersimpan: soalSemua.count ?? 0, dibuat7: soal7.count ?? 0 },
+    // Tabel daftar_tunggu belum dibuat = 0.
+    daftarTunggu: tunggu.error ? 0 : (tunggu.count ?? 0),
     referral: { undangan: refRows.length, aktif: refRows.filter((r) => r.diberi_at).length },
     status: {
       kuotaTamu: pengaturan.kuotaTamu,

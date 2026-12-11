@@ -78,6 +78,7 @@ export function Ringkasan() {
               bahaya={!d.status.pendaftaranDibuka}
             />
             <Status href="/admin/pengaturan" nama="Kuota per 7 hari" nilai={`Tamu ${d.status.kuotaTamu} · Login ${d.status.kuotaLogin}`} />
+            <Status href="/admin/tunggu" nama="Daftar tunggu fitur baru" nilai={`${d.daftarTunggu} email`} />
             <Status href="/admin/referral" nama="Referral" nilai={d.status.referralAktif ? "Nyala" : "Mati"} />
             <Status href="/admin/pengaturan" nama="Banner pengumuman" nilai={d.status.bannerAktif ? "Tampil" : "Mati"} />
             <Status

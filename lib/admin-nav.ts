@@ -3,6 +3,7 @@ export const ADMIN_NAV = [
   { href: "/admin", label: "Ringkasan" },
   { href: "/admin/pengguna", label: "Pengguna" },
   { href: "/admin/referral", label: "Referral" },
+  { href: "/admin/tunggu", label: "Daftar tunggu" },
   { href: "/admin/pengaturan", label: "Pengaturan" },
   { href: "/admin/log", label: "Log" },
 ] as const;
