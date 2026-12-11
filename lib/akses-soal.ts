@@ -3,9 +3,10 @@ import { ambilPenanda, identifikasi, type Identitas } from "@/lib/admin";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { getPengaturan } from "@/lib/settings";
 
-const HARI_MS = 24 * 60 * 60 * 1000;
+/** Jendela kuota: 7 hari bergulir sejak pemakaian pertama. Tamu dan pengguna login memakai jendela yang sama. */
+export const JENDELA_KUOTA_MS = 7 * 24 * 60 * 60 * 1000;
 
-/** Mengganti satu soal jauh lebih murah daripada membuat satu dokumen: kuotanya sendiri, kelipatan kuota harian. */
+/** Mengganti satu soal jauh lebih murah daripada membuat satu dokumen: kuotanya sendiri, kelipatan kuota mingguan. */
 export const PENGALI_GANTI = 5;
 
 export function gagal(status: number, error: string, headers?: HeadersInit) {
@@ -30,7 +31,7 @@ export async function gerbangKuota(
   const kunci = user ? `${jenis}:u:${user.id}` : `${jenis}:${ip}`;
   const dasar = user ? (penanda?.kuotaHarian ?? pengaturan.kuotaLogin) : pengaturan.kuotaTamu;
   const batas = jenis === "ganti" ? dasar * PENGALI_GANTI : dasar;
-  const limit = await checkRateLimit(kunci, batas, HARI_MS);
+  const limit = await checkRateLimit(kunci, batas, JENDELA_KUOTA_MS);
   if (!limit.ok) {
     const ajakMasuk = !user && pengaturan.kuotaLogin > pengaturan.kuotaTamu;
     const apa = jenis === "ganti" ? "ganti soal" : "pemakaian";
@@ -38,8 +39,8 @@ export async function gerbangKuota(
       response: gagal(
         429,
         ajakMasuk
-          ? `Batas ${apa} harian tamu tercapai. Masuk dengan akun untuk kuota lebih banyak, atau coba lagi besok.`
-          : `Batas ${apa} harian tercapai. Coba lagi besok.`,
+          ? `Batas ${apa} mingguan tamu tercapai. Masuk dengan akun untuk kuota lebih banyak, atau coba lagi nanti.`
+          : `Batas ${apa} mingguan tercapai. Coba lagi nanti.`,
         { "Retry-After": String(limit.retryAfterSec) },
       ),
     };

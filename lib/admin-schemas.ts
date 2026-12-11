@@ -20,7 +20,7 @@ export type Pengaturan = z.infer<typeof pengaturanSchema>;
 
 export const DEFAULT_PENGATURAN: Pengaturan = {
   kuotaTamu: 3,
-  kuotaLogin: 10,
+  kuotaLogin: 15,
   bannerAktif: false,
   bannerTeks: "",
   pendaftaranDibuka: true,

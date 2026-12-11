@@ -3,6 +3,7 @@ import { getAdminClient } from "@/lib/supabase/admin";
 import { getServerClient } from "@/lib/supabase/server";
 
 export type Identitas = { id: string; email: string };
+// Catatan: nama `kuotaHarian` / kolom `kuota_harian` dipertahankan; artinya kini kuota per 7 hari.
 export type Penanda = { isAdmin: boolean; kuotaHarian: number | null; diblokir: boolean };
 
 const PENANDA_BAWAAN: Penanda = { isAdmin: false, kuotaHarian: null, diblokir: false };

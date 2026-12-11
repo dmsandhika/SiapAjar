@@ -80,7 +80,7 @@ export function Dashboard() {
             </span>
           )}
           <span className="text-[13.5px] text-ink-soft">
-            Satu kali buat soal memakai 1 kuota, berapa pun jumlah soalnya. Kuota terisi lagi 24 jam setelah pemakaian pertama.
+            Satu kali buat soal memakai 1 kuota, berapa pun jumlah soalnya. Kuota terisi lagi 7 hari setelah pemakaian pertama.
           </span>
         </Sel>
 
@@ -100,7 +100,7 @@ export function Dashboard() {
         ) : (
           <Sel label="Simpan hasil kerja Anda" className="col-span-2">
             <p className="max-w-[520px] text-[14.5px] leading-snug text-ink-soft">
-              Dengan akun, soal tersimpan otomatis di Riwayat, kop sekolah terisi sendiri, dan kuota harian lebih banyak.
+              Dengan akun, soal tersimpan otomatis di Riwayat, kop sekolah terisi sendiri, dan kuota mingguan lebih banyak.
             </p>
             {auth.status !== "loading" && (
               <div>

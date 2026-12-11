@@ -30,9 +30,9 @@ const FITUR: { judul: string; isi: string; segera?: boolean }[] = [
 
 const FAQ = [
   ["Apakah soal buatan AI pasti benar?", "Tidak selalu. Karena itu setiap hasil tampil dulu untuk diperiksa, lengkap dengan kunci dan pembahasannya. Baca dulu sebelum dipakai di kelas."],
-  ["Apakah saya harus membuat akun?", "Tidak untuk mencoba. Tanpa akun Anda tetap bisa membuat soal dengan batas harian yang lebih kecil. Masuk dengan Google atau email untuk batas yang lebih besar dan untuk menyimpan data kop sekolah."],
+  ["Apakah saya harus membuat akun?", "Tidak untuk mencoba. Tanpa akun Anda tetap bisa membuat soal dengan batas mingguan yang lebih kecil. Masuk dengan Google atau email untuk batas yang lebih besar dan untuk menyimpan data kop sekolah."],
   ["Mata pelajaran apa saja yang bisa dibuat?", "Jenjang SD, SMP, SMA, dan SMK. Pilih dari daftar mata pelajaran, atau ketik sendiri bila mapel Anda tidak ada, misalnya mapel kejuruan."],
-  ["Bagaimana kalau batas harian habis?", "Batas terisi lagi dalam 24 jam. Dokumen yang sudah diunduh tetap milik Anda."],
+  ["Bagaimana kalau batas mingguan habis?", "Batas terisi lagi 7 hari setelah pemakaian pertama. Dokumen yang sudah diunduh tetap milik Anda."],
   ["Kapan RPM dan bank soal tersedia?", "Keduanya sedang disiapkan. Saat ini yang sudah bisa dipakai adalah pembuatan soal ujian lengkap dengan kunci dan kisi-kisi."],
 ] as const;
 
@@ -233,7 +233,7 @@ export default function Landing() {
             <p className="mb-3 inline-block rounded-full bg-pen px-3 py-1 text-[12.5px] font-bold text-white">Masih pengembangan</p>
             <p className="text-[22px] leading-snug font-extrabold tracking-[-0.02em]">Harga belum ditetapkan.</p>
             <p className="mt-2 text-[15px] leading-[1.55] text-ink-soft md:text-[17px] md:leading-[1.6]">
-              SiapAjar masih dalam tahap pengembangan, jadi untuk sekarang gratis dipakai dengan batas harian. Rincian paket dan harganya akan kami umumkan di sini begitu sudah siap.
+              SiapAjar masih dalam tahap pengembangan, jadi untuk sekarang gratis dipakai dengan batas mingguan. Rincian paket dan harganya akan kami umumkan di sini begitu sudah siap.
             </p>
           </div>
           <Link href="/soal" className={tombolUtama}>Coba gratis sekarang</Link>

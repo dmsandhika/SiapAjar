@@ -7,7 +7,7 @@ import type { Komposisi, SoalInput, SoalOutput } from "@/lib/schemas";
  * Jumlah tiap jenis soal persis seperti diminta guru (`input.komposisi`).
  *
  * - Default (`paralel: false`): SATU unit berisi semua jenis soal. Paling hemat
- *   kuota — penting di tier gratis yang dibatasi per hari.
+ *   kuota — penting di tier gratis yang dibatasi per hari (kuota pengguna sendiri per minggu).
  * - `paralel: true`: satu unit per jenis soal (dibagi lagi jika > 8 soal),
  *   dipanggil bersamaan. Waktu total ≈ unit terbesar, tapi memakai 2–7 permintaan
  *   per dokumen. Pembagian per jenis agar antar-unit tidak menduplikasi soal.

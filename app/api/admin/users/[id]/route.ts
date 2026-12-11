@@ -77,7 +77,7 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
         break;
       case "kuota":
         await ubahProfil({ kuota_harian: aksi.kuota });
-        detail = aksi.kuota === null ? "ikuti kuota umum" : `${aksi.kuota} per hari`;
+        detail = aksi.kuota === null ? "ikuti kuota umum" : `${aksi.kuota} per minggu`;
         break;
       case "reset_pemakaian":
         await resetUsage(`soal:u:${id}`);

@@ -76,9 +76,9 @@ export function PengaturanTab({ awal }: { awal: Pengaturan }) {
     >
       <h2 className="mb-1 text-2xl font-black font-stretch-[70%] uppercase">Kuota pemakaian</h2>
       <p className="mb-2 text-sm text-muted">
-        Jumlah permintaan buat soal per 24 jam. Isi 0 untuk menutup. Tamu dihitung per alamat IP, pengguna login per akun.
+        Jumlah permintaan buat soal per 7 hari. Isi 0 untuk menutup. Tamu dihitung per alamat IP, pengguna login per akun.
       </p>
-      <Field id="kuotaTamu" label="Tamu (tanpa login)" hint="per 24 jam">
+      <Field id="kuotaTamu" label="Tamu (tanpa login)" hint="per 7 hari">
         <input
           id="kuotaTamu"
           inputMode="numeric"
@@ -88,7 +88,7 @@ export function PengaturanTab({ awal }: { awal: Pengaturan }) {
           className={inputCls}
         />
       </Field>
-      <Field id="kuotaLogin" label="Pengguna login" hint="per 24 jam, bisa ditimpa per akun">
+      <Field id="kuotaLogin" label="Pengguna login" hint="per 7 hari, bisa ditimpa per akun">
         <input
           id="kuotaLogin"
           inputMode="numeric"

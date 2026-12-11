@@ -76,7 +76,7 @@ function Kelola({
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1">
           <label htmlFor={`kuota-${u.id}`} className="font-mono text-xs font-semibold uppercase">
-            Kuota khusus per 24 jam
+            Kuota khusus per 7 hari
           </label>
           <input
             id={`kuota-${u.id}`}
@@ -284,7 +284,7 @@ export function PenggunaTab() {
       {data && (
         <>
           <p className="font-mono text-xs text-muted uppercase">
-            {data.total} {peran === "admin" ? "admin" : "pengguna"} · kuota umum login {data.kuotaLogin}/24 jam
+            {data.total} {peran === "admin" ? "admin" : "pengguna"} · kuota umum login {data.kuotaLogin}/7 hari
           </p>
           {peran === "admin" && (
             <p className="max-w-[640px] text-sm text-ink-soft">

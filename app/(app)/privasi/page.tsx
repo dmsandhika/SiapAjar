@@ -26,8 +26,8 @@ export default function PrivasiPage() {
             topik dan catatan.
           </li>
           <li>
-            Alamat IP dicatat sementara (maksimal 24 jam) hanya untuk membatasi jumlah
-            pemakaian per hari.
+            Alamat IP dicatat sementara (maksimal 7 hari) hanya untuk membatasi jumlah
+            pemakaian per minggu.
           </li>
           <li>
             Soal yang dihasilkan tidak kami simpan di server. Data kop (nama sekolah, guru)
@@ -41,7 +41,7 @@ export default function PrivasiPage() {
           <li>Kami menerima nama dan alamat email dari akun Google Anda. Kata sandi Google tidak pernah kami lihat.</li>
           <li>
             Admin SiapAjar dapat melihat nama, email, sekolah (jika Anda simpan), waktu daftar
-            dan masuk, serta jumlah pemakaian harian akun Anda untuk mengatur kuota dan
+            dan masuk, serta jumlah pemakaian mingguan akun Anda untuk mengatur kuota dan
             menjaga layanan. Admin tidak melihat isi soal yang Anda buat (soal tidak disimpan).
           </li>
           <li>
