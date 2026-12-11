@@ -8,3 +8,10 @@ export function supabaseConfig(): { url: string; key: string } | null {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   return url && key ? { url, key } : null;
 }
+
+/**
+ * Daftar/masuk dengan email + password hanya diaktifkan jika SMTP sudah dipasang di
+ * Supabase (email konfirmasi dan reset password tidak terkirim tanpa itu).
+ * Aktifkan dengan NEXT_PUBLIC_AUTH_EMAIL=1.
+ */
+export const emailAuthEnabled = () => process.env.NEXT_PUBLIC_AUTH_EMAIL === "1";

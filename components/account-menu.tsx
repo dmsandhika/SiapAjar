@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { supabaseConfig } from "@/lib/supabase/config";
-import { signOut, useAuth } from "@/lib/supabase/auth-store";
+import { emailAuthEnabled, supabaseConfig } from "@/lib/supabase/config";
+import { signInWithGoogle, signOut, useAuth } from "@/lib/supabase/auth-store";
+import { GoogleLogo } from "./auth/google-logo";
 
 /**
  * Tombol masuk / menu akun. Tidak tampil jika Supabase belum dikonfigurasi,
@@ -17,12 +18,23 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
   if (auth.status === "out") {
     return (
       <div className={compact ? "ml-auto" : "flex flex-col gap-2"}>
-        <Link
-          href={`/masuk?next=${encodeURIComponent(pathname)}`}
-          className="flex h-10 items-center border-[1.5px] border-ink bg-paper px-3 text-sm font-bold text-ink hover:bg-pen-tint hover:text-ink"
-        >
-          Masuk atau daftar
-        </Link>
+        {emailAuthEnabled() ? (
+          <Link
+            href={`/masuk?next=${encodeURIComponent(pathname)}`}
+            className="flex h-10 items-center border-[1.5px] border-ink bg-paper px-3 text-sm font-bold text-ink hover:bg-pen-tint hover:text-ink"
+          >
+            Masuk atau daftar
+          </Link>
+        ) : (
+          <button
+            type="button"
+            onClick={() => void signInWithGoogle(pathname)}
+            className="flex h-10 cursor-pointer items-center gap-2 border-[1.5px] border-ink bg-white px-3 text-sm font-bold text-ink hover:bg-pen-tint"
+          >
+            <GoogleLogo size={16} />
+            Masuk dengan Google
+          </button>
+        )}
         {!compact && (
           <p className="text-[12.5px] leading-snug text-muted">
             Opsional. Simpan kop sekolah di akun Anda.

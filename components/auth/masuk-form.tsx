@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { supabaseConfig } from "@/lib/supabase/config";
+import { emailAuthEnabled, supabaseConfig } from "@/lib/supabase/config";
 import {
   sendPasswordReset,
   signInWithEmail,
@@ -40,6 +40,31 @@ export function MasukForm() {
 
   if (!supabaseConfig()) {
     return <p className="text-muted">Fitur akun belum aktif di situs ini.</p>;
+  }
+
+  // Tanpa SMTP: hanya Google. Form email disembunyikan sampai NEXT_PUBLIC_AUTH_EMAIL=1.
+  if (!emailAuthEnabled()) {
+    return (
+      <div className="flex flex-col gap-4">
+        {info && (
+          <p role="status" className="border-[1.5px] border-ink bg-pen-tint p-3 text-sm leading-snug">
+            {info}
+          </p>
+        )}
+        <button
+          type="button"
+          onClick={() => void signInWithGoogle(next)}
+          className="flex h-[52px] w-full cursor-pointer items-center justify-center gap-3 border-[1.5px] border-ink bg-white text-base font-bold text-ink hover:bg-pen-tint"
+        >
+          <GoogleLogo />
+          Masuk dengan Google
+        </button>
+        <p className="text-[13px] leading-snug text-muted">
+          Akun bersifat opsional. Tanpa akun pun Anda tetap bisa membuat soal.{" "}
+          <Link href="/privasi">Privasi</Link>
+        </p>
+      </div>
+    );
   }
 
   function pindah(m: Mode) {
