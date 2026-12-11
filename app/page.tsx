@@ -71,11 +71,6 @@ export default function Home() {
           </span>
         </Link>
       </nav>
-
-      <p className="px-5 py-5 text-[13px] leading-snug text-muted lg:px-10 lg:py-6 lg:text-sm">
-        SiapAjar masih dalam tahap pengembangan, jadi sesekali mungkin ada yang
-        belum berjalan semestinya. Periksa kembali hasilnya sebelum dipakai di kelas.
-      </p>
     </main>
   );
 }
