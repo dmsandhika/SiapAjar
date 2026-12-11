@@ -65,7 +65,7 @@ export async function signInWithGoogle(next: string) {
   await supabase.auth.signInWithOAuth({
     provider: "google",
     options: {
-      redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`,
+      redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}&notif=masuk`,
     },
   });
 }
@@ -100,8 +100,8 @@ function pesanGalat(err: { message?: string; code?: string }): string {
   return "Terjadi masalah. Coba lagi sebentar lagi.";
 }
 
-const callbackUrl = (next: string) =>
-  `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
+const callbackUrl = (next: string, notif: "terkonfirmasi" | "reset") =>
+  `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}&notif=${notif}`;
 
 export async function signUpWithEmail(input: {
   email: string;
@@ -116,7 +116,7 @@ export async function signUpWithEmail(input: {
     password: input.password,
     options: {
       data: input.nama ? { full_name: input.nama } : undefined,
-      emailRedirectTo: callbackUrl(input.next),
+      emailRedirectTo: callbackUrl(input.next, "terkonfirmasi"),
     },
   });
   if (error) return { ok: false, error: pesanGalat(error) };
@@ -136,7 +136,7 @@ export async function sendPasswordReset(email: string): Promise<AuthResult> {
   const supabase = getBrowserClient();
   if (!supabase) return TIDAK_TERSEDIA;
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: callbackUrl("/atur-password"),
+    redirectTo: callbackUrl("/atur-password", "reset"),
   });
   if (error && (error.code === "over_email_send_rate_limit" || /rate limit/i.test(error.message)))
     return { ok: false, error: pesanGalat(error) };

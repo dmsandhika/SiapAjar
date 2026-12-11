@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { notif } from "@/lib/notif";
 import { getBrowserClient } from "@/lib/supabase/client";
 import { useAuth } from "@/lib/supabase/auth-store";
 import { kopSchema, type SoalInput, type SoalOutput } from "@/lib/schemas";
@@ -80,6 +81,7 @@ export function SoalUnduh({
       // Library docx baru dimuat saat dibutuhkan agar halaman awal tetap ringan.
       const { downloadSoalDocx } = await import("@/lib/docx/soal-docx");
       await downloadSoalDocx({ kop: parsed.data, input, hasil });
+      let akunTersimpan: boolean | null = null; // null = tidak mencoba menyimpan ke akun
       try {
         if (simpan) localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed.data));
         else localStorage.removeItem(STORAGE_KEY);
@@ -89,13 +91,24 @@ export function SoalUnduh({
       // Sudah masuk: simpan juga ke akun (gagal pun tidak mengganggu unduhan).
       const supabase = getBrowserClient();
       if (simpan && userId && supabase) {
-        await supabase
-          .from("profiles")
-          .upsert({ id: userId, ...parsed.data, updated_at: new Date().toISOString() })
-          .then(() => undefined, () => undefined);
+        try {
+          const { error } = await supabase
+            .from("profiles")
+            .upsert({ id: userId, ...parsed.data, updated_at: new Date().toISOString() });
+          akunTersimpan = !error;
+        } catch {
+          akunTersimpan = false;
+        }
       }
+      notif.sukses(
+        akunTersimpan === true
+          ? "File Word sudah diunduh dan kop disimpan di akun Anda."
+          : "File Word sudah diunduh.",
+      );
+      if (akunTersimpan === false) notif.info("Kop belum tersimpan di akun. Coba unduh lagi nanti.");
     } catch {
       setError("Gagal membuat dokumen Word. Coba lagi.");
+      notif.galat("Gagal membuat dokumen Word. Coba lagi.");
     } finally {
       setBusy(false);
     }

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { emailAuthEnabled, supabaseConfig } from "@/lib/supabase/config";
+import { konfirmasi, notif } from "@/lib/notif";
 import { useIsAdmin } from "@/lib/supabase/admin-flag";
 import { signInWithGoogle, signOut, useAuth } from "@/lib/supabase/auth-store";
 import { GoogleLogo } from "./auth/google-logo";
@@ -16,6 +17,17 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
   const pathname = usePathname();
   const isAdmin = useIsAdmin();
   if (!supabaseConfig() || auth.status === "loading") return null;
+
+  async function keluar() {
+    const ya = await konfirmasi({
+      judul: "Keluar dari akun?",
+      isi: "Kop yang tersimpan di akun tetap aman dan terisi lagi saat Anda masuk.",
+      ya: "Ya, keluar",
+    });
+    if (!ya) return;
+    await signOut();
+    notif.sukses("Anda sudah keluar.");
+  }
 
   if (auth.status === "out") {
     return (
@@ -61,7 +73,7 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
         )}
         <button
           type="button"
-          onClick={() => void signOut()}
+          onClick={() => void keluar()}
           className="h-10 shrink-0 cursor-pointer self-start px-0 text-sm font-semibold text-pen underline hover:text-pen-dark"
         >
           Keluar

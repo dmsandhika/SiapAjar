@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { notif } from "@/lib/notif";
 import { usePengaturanPublik } from "@/lib/pengaturan-client";
 import { emailAuthEnabled, supabaseConfig } from "@/lib/supabase/config";
 import {
@@ -94,19 +95,23 @@ export function MasukForm() {
       if (modeAktif === "lupa") {
         const r = await sendPasswordReset(em);
         if (!r.ok) return setError(r.error);
+        notif.info("Permintaan diterima. Cek kotak masuk dan folder spam.");
         return setInfo("Jika email itu terdaftar, tautan untuk mengatur ulang password sudah dikirim. Cek kotak masuk dan folder spam.");
       }
       if (modeAktif === "daftar") {
         const r = await signUpWithEmail({ email: em, password, nama: nama.trim(), next });
         if (!r.ok) return setError(r.error);
         if (r.needsConfirm) {
+          notif.info("Email konfirmasi terkirim. Cek kotak masuk dan folder spam.");
           setInfo(`Kami mengirim tautan konfirmasi ke ${em}. Buka emailnya (cek juga folder spam), lalu klik tautan itu untuk mengaktifkan akun.`);
           return;
         }
+        notif.sukses("Akun berhasil dibuat.");
         return router.replace(next);
       }
       const r = await signInWithEmail(em, password);
       if (!r.ok) return setError(r.error);
+      notif.sukses("Berhasil masuk.");
       router.replace(next);
     } finally {
       setBusy(false);

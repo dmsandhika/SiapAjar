@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Archivo, IBM_Plex_Mono, Plus_Jakarta_Sans, Tinos } from "next/font/google";
 import { AppShell } from "@/components/app-shell";
+import { NotifHost } from "@/components/notif-host";
 import "./globals.css";
 
 // Archivo variable: sumbu wdth (62–125) dipakai untuk judul sempit (font-stretch).
@@ -48,6 +49,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full bg-paper text-ink font-sans flex flex-col">
         <AppShell>{children}</AppShell>
+        <NotifHost />
       </body>
     </html>
   );

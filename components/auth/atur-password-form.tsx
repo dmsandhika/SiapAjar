@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { notif } from "@/lib/notif";
 import { supabaseConfig } from "@/lib/supabase/config";
 import { updatePassword, useAuth } from "@/lib/supabase/auth-store";
 import { Field, inputCls, primaryBtn } from "./field";
@@ -53,6 +54,7 @@ export function AturPasswordForm() {
     const r = await updatePassword(password);
     setBusy(false);
     if (!r.ok) return setError(r.error);
+    notif.sukses("Password berhasil diubah.");
     setSelesai(true);
   }
 

@@ -72,3 +72,20 @@
     color: var(--color-pen-dark);
   }
 }
+
+/* Toast: muncul halus, dimatikan bagi yang meminta gerakan dikurangi. */
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .toast-in {
+    animation: toast-in 160ms ease-out;
+  }
+}

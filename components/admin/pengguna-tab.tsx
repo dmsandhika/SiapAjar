@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { KUOTA_MAX, type AksiPengguna, type DaftarPengguna, type PenggunaAdmin } from "@/lib/admin-schemas";
+import { konfirmasi, notif } from "@/lib/notif";
 import { useAuth } from "@/lib/supabase/auth-store";
 import { adminFetch, tanggal, type ApiResult } from "./admin-api";
 
@@ -22,6 +23,16 @@ function Lencana({ children, bahaya }: { children: React.ReactNode; bahaya?: boo
   );
 }
 
+const PESAN_SUKSES: Record<AksiPengguna["aksi"], string> = {
+  blokir: "Akun diblokir.",
+  buka_blokir: "Blokir dibuka.",
+  jadikan_admin: "Akun dijadikan admin.",
+  cabut_admin: "Status admin dicabut.",
+  kuota: "Kuota tersimpan.",
+  reset_pemakaian: "Pemakaian direset.",
+  hapus: "Akun dihapus.",
+};
+
 function Kelola({
   u,
   kuotaUmum,
@@ -36,7 +47,6 @@ function Kelola({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [kuota, setKuota] = useState(u.kuotaHarian === null ? "" : String(u.kuotaHarian));
-  const [hapus, setHapus] = useState(false);
 
   async function jalankan(aksi: AksiPengguna) {
     setBusy(true);
@@ -44,7 +54,13 @@ function Kelola({
     const r = await adminFetch(`/api/admin/users/${u.id}`, { method: "POST", body: JSON.stringify(aksi) });
     setBusy(false);
     if (!r.ok) return setError(r.error);
+    notif.sukses(PESAN_SUKSES[aksi.aksi]);
     onSelesai();
+  }
+
+  /** Tindakan berisiko: minta konfirmasi dulu. */
+  async function minta(aksi: AksiPengguna, opsi: Parameters<typeof konfirmasi>[0]) {
+    if (await konfirmasi(opsi)) void jalankan(aksi);
   }
 
   function simpanKuota() {
@@ -85,33 +101,76 @@ function Kelola({
             Buka blokir
           </button>
         ) : (
-          <button type="button" disabled={busy || sendiri || u.isAdmin} onClick={() => void jalankan({ aksi: "blokir" })} className={btnBahaya}>
+          <button
+            type="button"
+            disabled={busy || sendiri || u.isAdmin}
+            onClick={() =>
+              void minta(
+                { aksi: "blokir" },
+                {
+                  judul: "Blokir akun?",
+                  isi: `${u.email} tidak akan bisa masuk maupun membuat soal sampai blokirnya dibuka.`,
+                  ya: "Ya, blokir",
+                  bahaya: true,
+                },
+              )
+            }
+            className={btnBahaya}
+          >
             Blokir
           </button>
         )}
         {u.isAdmin ? (
-          <button type="button" disabled={busy || sendiri} onClick={() => void jalankan({ aksi: "cabut_admin" })} className={btn}>
+          <button
+            type="button"
+            disabled={busy || sendiri}
+            onClick={() =>
+              void minta(
+                { aksi: "cabut_admin" },
+                { judul: "Cabut status admin?", isi: `${u.email} tidak bisa lagi membuka panel admin.`, ya: "Ya, cabut" },
+              )
+            }
+            className={btn}
+          >
             Cabut admin
           </button>
         ) : (
-          <button type="button" disabled={busy} onClick={() => void jalankan({ aksi: "jadikan_admin" })} className={btn}>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() =>
+              void minta(
+                { aksi: "jadikan_admin" },
+                {
+                  judul: "Jadikan admin?",
+                  isi: `${u.email} akan bisa mengubah pengaturan, memblokir, dan menghapus akun pengguna.`,
+                  ya: "Ya, jadikan admin",
+                },
+              )
+            }
+            className={btn}
+          >
             Jadikan admin
           </button>
         )}
-        {hapus ? (
-          <>
-            <button type="button" disabled={busy} onClick={() => void jalankan({ aksi: "hapus" })} className={btnBahaya}>
-              Ya, hapus akun
-            </button>
-            <button type="button" onClick={() => setHapus(false)} className={btn}>
-              Batal
-            </button>
-          </>
-        ) : (
-          <button type="button" disabled={busy || sendiri || u.isAdmin} onClick={() => setHapus(true)} className={btnBahaya}>
-            Hapus akun
-          </button>
-        )}
+        <button
+          type="button"
+          disabled={busy || sendiri || u.isAdmin}
+          onClick={() =>
+            void minta(
+              { aksi: "hapus" },
+              {
+                judul: "Hapus akun?",
+                isi: `Akun ${u.email} dan data kop-nya dihapus permanen. Tidak bisa dibatalkan.`,
+                ya: "Ya, hapus akun",
+                bahaya: true,
+              },
+            )
+          }
+          className={btnBahaya}
+        >
+          Hapus akun
+        </button>
       </div>
       {(sendiri || u.isAdmin) && (
         <p className="text-xs text-muted">
@@ -120,7 +179,6 @@ function Kelola({
             : "Cabut status admin dulu sebelum memblokir atau menghapus akun ini."}
         </p>
       )}
-      {hapus && <p className="text-sm text-redpen-text">Akun dan data kop-nya dihapus permanen. Tidak bisa dibatalkan.</p>}
       {error && (
         <p role="alert" className="flex gap-2 text-sm text-redpen-text">
           <span className="font-mono font-semibold">!</span>

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { BANNER_MAX, KUOTA_MAX, pengaturanSchema, type Pengaturan } from "@/lib/admin-schemas";
 import { Field, inputCls, labelCls, primaryBtn } from "@/components/auth/field";
+import { notif } from "@/lib/notif";
 import { adminFetch } from "./admin-api";
 
 function Saklar({
@@ -46,17 +47,14 @@ export function PengaturanTab({ awal }: { awal: Pengaturan }) {
   const [p, setP] = useState<Pengaturan>(awal);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [info, setInfo] = useState<string | null>(null);
 
   const angka = (v: string) => (v === "" ? 0 : Number(v.replace(/\D/g, "")) || 0);
   const ubah = (patch: Partial<Pengaturan>) => {
     setP((x) => ({ ...x, ...patch }));
-    setInfo(null);
   };
 
   async function simpan() {
     setError(null);
-    setInfo(null);
     const cek = pengaturanSchema.safeParse(p);
     if (!cek.success) return setError(cek.error.issues[0]?.message ?? "Isian tidak valid.");
     setBusy(true);
@@ -64,7 +62,7 @@ export function PengaturanTab({ awal }: { awal: Pengaturan }) {
     setBusy(false);
     if (!r.ok) return setError(r.error);
     setP(r.data);
-    setInfo("Tersimpan. Perubahan berlaku dalam sekitar 30 detik di semua pengguna.");
+    notif.sukses("Pengaturan tersimpan. Berlaku dalam sekitar 30 detik di semua pengguna.");
   }
 
   return (
@@ -133,11 +131,6 @@ export function PengaturanTab({ awal }: { awal: Pengaturan }) {
         <p role="alert" className="mt-4 flex gap-2 text-sm text-redpen-text">
           <span className="font-mono font-semibold">!</span>
           {error}
-        </p>
-      )}
-      {info && (
-        <p role="status" className="mt-4 border-[1.5px] border-ink bg-pen-tint p-3 text-sm leading-snug">
-          {info}
         </p>
       )}
       <button type="submit" disabled={busy} aria-busy={busy} className={`${primaryBtn} mt-5 max-w-[320px]`}>

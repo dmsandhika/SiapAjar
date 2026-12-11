@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { MAPEL_LAIN, WAKTU_DEFAULT } from "@/lib/data/mapel";
+import { notif } from "@/lib/notif";
 import { soalInputSchema, type SoalInput, type SoalOutput } from "@/lib/schemas";
 import { simpanMapel } from "./mapel-tersimpan";
 import { INITIAL_FORM, SoalForm, type FormState } from "./soal-form";
@@ -57,15 +58,19 @@ export function SoalWizard() {
       });
       const json = await res.json().catch(() => null);
       if (!res.ok || !json?.ok) {
-        setError(json?.error ?? "Gagal membuat soal. Coba lagi.");
+        const pesan = json?.error ?? "Gagal membuat soal. Coba lagi.";
+        setError(pesan);
+        notif.galat(pesan);
         setStep(1);
         return;
       }
       setResult(json.data as SoalOutput);
       setUsedInput(input);
       if (form.mapel === MAPEL_LAIN) simpanMapel(input.mapel);
+      notif.sukses(`${input.jumlah} soal siap. Periksa dulu sebelum dipakai di kelas.`);
     } catch {
       setError("Koneksi bermasalah atau terlalu lama. Coba lagi.");
+      notif.galat("Koneksi bermasalah atau terlalu lama. Coba lagi.");
       setStep(1);
     } finally {
       setLoading(false);
