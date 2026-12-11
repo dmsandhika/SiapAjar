@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { AccountMenu } from "@/components/account-menu";
 import { BetaTag, Logo } from "@/components/logo";
+import { TerakhirDibuat } from "@/components/riwayat/terakhir-dibuat";
 
 // Beranda. Rujukan: design/screens/Main.dc.html (HP) dan DesktopBeranda.dc.html (desktop).
-// Bagian "Terakhir dibuat" menyusul bersama penyimpanan dokumen.
+// "Terakhir dibuat" hanya muncul untuk guru yang login dan sudah punya riwayat.
 export default function Home() {
   return (
     <main className="flex flex-1 flex-col">
@@ -73,6 +74,8 @@ export default function Home() {
           </span>
         </Link>
       </nav>
+
+      <TerakhirDibuat />
     </main>
   );
 }

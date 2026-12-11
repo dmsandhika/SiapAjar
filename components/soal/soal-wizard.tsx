@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { MAPEL_LAIN, WAKTU_DEFAULT } from "@/lib/data/mapel";
+import { MAPEL_LAIN, MAPEL_PER_JENJANG, WAKTU_DEFAULT } from "@/lib/data/mapel";
 import { notif } from "@/lib/notif";
 import { soalInputSchema, type SoalInput, type SoalOutput } from "@/lib/schemas";
 import { simpanMapel } from "./mapel-tersimpan";
@@ -12,16 +12,34 @@ import { SoalUnduh } from "./soal-unduh";
 
 type Step = 1 | 2 | 3;
 
+/** Soal yang dibuka dari riwayat: langsung tampil di pratinjau, form terisi seperti saat dibuat. */
+export type SoalAwal = { input: SoalInput; hasil: SoalOutput };
+
+function formDariInput(i: SoalInput): FormState {
+  const mapelDaftar = MAPEL_PER_JENJANG[i.jenjang].includes(i.mapel);
+  return {
+    jenjang: i.jenjang,
+    kelas: i.kelas,
+    mapel: mapelDaftar ? i.mapel : MAPEL_LAIN,
+    mapelLain: mapelDaftar ? "" : i.mapel,
+    topik: i.topik,
+    catatan: i.catatan,
+    komposisi: { ...i.komposisi },
+    hotsPersen: i.hotsPersen,
+    waktu: String(i.waktu),
+  };
+}
+
 /**
  * HP: tiga langkah (form → pratinjau → kop dan unduh). Desktop (≥ lg): form di
  * kiri, panel kanan berganti antara pratinjau dan kop/unduh, memenuhi layar.
  */
-export function SoalWizard() {
-  const [form, setForm] = useState<FormState>(INITIAL_FORM);
-  const [result, setResult] = useState<SoalOutput | null>(null);
+export function SoalWizard({ awal }: { awal?: SoalAwal }) {
+  const [form, setForm] = useState<FormState>(() => (awal ? formDariInput(awal.input) : INITIAL_FORM));
+  const [result, setResult] = useState<SoalOutput | null>(awal?.hasil ?? null);
   // Input yang dipakai untuk `result` (form bisa berubah setelah hasil keluar).
-  const [usedInput, setUsedInput] = useState<SoalInput | null>(null);
-  const [step, setStep] = useState<Step>(1);
+  const [usedInput, setUsedInput] = useState<SoalInput | null>(awal?.input ?? null);
+  const [step, setStep] = useState<Step>(awal ? 2 : 1);
   const [loading, setLoading] = useState(false);
   const [loadingInfo, setLoadingInfo] = useState<LoadingInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -67,7 +85,11 @@ export function SoalWizard() {
       setResult(json.data as SoalOutput);
       setUsedInput(input);
       if (form.mapel === MAPEL_LAIN) simpanMapel(input.mapel);
-      notif.sukses(`${input.jumlah} soal siap. Periksa dulu sebelum dipakai di kelas.`);
+      notif.sukses(
+        json.tersimpan
+          ? `${input.jumlah} soal siap dan tersimpan di Riwayat. Periksa dulu sebelum dipakai di kelas.`
+          : `${input.jumlah} soal siap. Periksa dulu sebelum dipakai di kelas.`,
+      );
     } catch {
       setError("Koneksi bermasalah atau terlalu lama. Coba lagi.");
       notif.galat("Koneksi bermasalah atau terlalu lama. Coba lagi.");

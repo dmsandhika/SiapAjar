@@ -5,11 +5,12 @@ import { usePathname } from "next/navigation";
 import { AccountMenu } from "./account-menu";
 import { BetaTag, Logo } from "./logo";
 
-// Menu MVP (P1). Bank soal, Profil, dan Paket menyusul di P2/fase 3.
+// Menu MVP. Profil dan Paket menyusul di fase berikutnya.
 const NAV = [
   { href: "/beranda", label: "Beranda" },
   { href: "/soal", label: "Buat soal" },
   { href: "/rpm", label: "Buat RPM" },
+  { href: "/riwayat", label: "Riwayat" },
 ] as const;
 
 /** Sidebar desktop (≥ lg). Di HP navigasi lewat header tiap halaman. */

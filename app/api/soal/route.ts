@@ -2,6 +2,7 @@ import { ambilPenanda, identifikasi } from "@/lib/admin";
 import { AiError, generateJson } from "@/lib/ai";
 import { buildUnitPrompt } from "@/lib/prompts/soal";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { simpanRiwayat } from "@/lib/riwayat";
 import { getPengaturan } from "@/lib/settings";
 import { komposisiUnit, mergeResults, planUnits } from "@/lib/soal-plan";
 import {
@@ -74,7 +75,10 @@ export async function POST(request: Request) {
         });
       }),
     );
-    return Response.json({ ok: true, data: mergeResults(hasil) });
+    const data = mergeResults(hasil);
+    // Guru yang login: simpan otomatis ke riwayat akunnya.
+    const idRiwayat = user ? await simpanRiwayat(user.id, input, data) : null;
+    return Response.json({ ok: true, data, tersimpan: idRiwayat !== null });
   } catch (err) {
     if (err instanceof AiError) {
       const status =
