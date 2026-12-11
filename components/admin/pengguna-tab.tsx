@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { KUOTA_MAX, type AksiPengguna, type DaftarPengguna, type PenggunaAdmin } from "@/lib/admin-schemas";
+import { KUOTA_MAX, type AksiPengguna, type DaftarPengguna, type PenggunaAdmin, type PeranDaftar } from "@/lib/admin-schemas";
 import { konfirmasi, notif } from "@/lib/notif";
 import { useAuth } from "@/lib/supabase/auth-store";
 import { adminFetch, tanggal, type ApiResult } from "./admin-api";
@@ -195,27 +195,58 @@ export function PenggunaTab() {
   const [qInput, setQInput] = useState("");
   const [q, setQ] = useState("");
   const [halaman, setHalaman] = useState(1);
+  const [peran, setPeran] = useState<PeranDaftar>("pengguna");
   const [rev, setRev] = useState(0);
   const [terbuka, setTerbuka] = useState<string | null>(null);
-  const kunci = `${q}|${halaman}|${rev}`;
+  const kunci = `${peran}|${q}|${halaman}|${rev}`;
   const [hasil, setHasil] = useState<{ kunci: string; r: ApiResult<DaftarPengguna> } | null>(null);
 
   useEffect(() => {
     let batal = false;
-    void adminFetch<DaftarPengguna>(`/api/admin/users?q=${encodeURIComponent(q)}&halaman=${halaman}`).then((r) => {
+    void adminFetch<DaftarPengguna>(`/api/admin/users?peran=${peran}&q=${encodeURIComponent(q)}&halaman=${halaman}`).then((r) => {
       if (!batal) setHasil({ kunci, r });
     });
     return () => {
       batal = true;
     };
-  }, [q, halaman, kunci]);
+  }, [peran, q, halaman, kunci]);
 
   const memuat = hasil?.kunci !== kunci;
   const data = hasil?.r.ok ? hasil.r.data : null;
   const jumlahHalaman = data ? Math.max(1, Math.ceil(data.total / data.perHalaman)) : 1;
 
+  const TAB_PERAN: { id: PeranDaftar; label: string; jumlah: number | undefined }[] = [
+    { id: "pengguna", label: "Pengguna", jumlah: data?.jumlahPengguna },
+    { id: "admin", label: "Admin", jumlah: data?.jumlahAdmin },
+  ];
+
   return (
     <div className="flex flex-col gap-4">
+      <div role="tablist" aria-label="Jenis akun" className="flex w-fit border-[1.5px] border-ink">
+        {TAB_PERAN.map((t, i) => {
+          const on = peran === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={on}
+              onClick={() => {
+                setPeran(t.id);
+                setHalaman(1);
+                setTerbuka(null);
+              }}
+              className={`h-10 cursor-pointer px-4 text-sm font-bold ${i ? "border-l-[1.5px] border-ink" : ""} ${
+                on ? "bg-ink text-white" : "bg-paper text-ink hover:bg-pen-tint"
+              }`}
+            >
+              {t.label}
+              {t.jumlah !== undefined && <span className="ml-1.5 font-mono text-xs font-semibold">{t.jumlah}</span>}
+            </button>
+          );
+        })}
+      </div>
+
       <form
         className="flex max-w-[560px] gap-2"
         onSubmit={(e) => {
@@ -225,7 +256,7 @@ export function PenggunaTab() {
         }}
       >
         <label htmlFor="cari" className="sr-only">
-          Cari pengguna
+          Cari akun
         </label>
         <input
           id="cari"
@@ -253,10 +284,19 @@ export function PenggunaTab() {
       {data && (
         <>
           <p className="font-mono text-xs text-muted uppercase">
-            {data.total} pengguna · kuota umum login {data.kuotaLogin}/24 jam
+            {data.total} {peran === "admin" ? "admin" : "pengguna"} · kuota umum login {data.kuotaLogin}/24 jam
           </p>
+          {peran === "admin" && (
+            <p className="max-w-[640px] text-sm text-ink-soft">
+              Admin juga memakai kuota seperti pengguna lain. Kuota khusus dan reset pemakaian tetap bisa diatur lewat Kelola.
+            </p>
+          )}
           <ul className={`flex flex-col border-[1.5px] border-ink bg-white ${memuat ? "opacity-60" : ""}`}>
-            {data.pengguna.length === 0 && <li className="p-4 text-sm text-muted">Tidak ada pengguna yang cocok.</li>}
+            {data.pengguna.length === 0 && (
+              <li className="p-4 text-sm text-muted">
+                {q ? "Tidak ada akun yang cocok." : peran === "admin" ? "Belum ada admin." : "Belum ada pengguna lain yang mendaftar."}
+              </li>
+            )}
             {data.pengguna.map((u) => {
               const batas = u.kuotaHarian ?? data.kuotaLogin;
               const buka = terbuka === u.id;

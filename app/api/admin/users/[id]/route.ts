@@ -81,6 +81,7 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
         break;
       case "reset_pemakaian":
         await resetUsage(`soal:u:${id}`);
+        await resetUsage(`ganti:u:${id}`);
         break;
       case "hapus": {
         const r = await db.auth.admin.deleteUser(id);

@@ -57,7 +57,14 @@ export type PenggunaAdmin = {
   pemakaian: number;
 };
 
+export type PeranDaftar = "pengguna" | "admin";
+
 export type DaftarPengguna = {
+  peran: PeranDaftar;
+  /** Jumlah seluruh akun per peran (tidak terpengaruh pencarian), untuk label tab. */
+  jumlahPengguna: number;
+  jumlahAdmin: number;
+  /** Jumlah hasil untuk peran dan pencarian yang sedang dipakai. */
   total: number;
   halaman: number;
   perHalaman: number;

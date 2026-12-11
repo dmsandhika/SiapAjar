@@ -1,5 +1,5 @@
 import { wajibAdmin } from "@/lib/admin";
-import type { DaftarPengguna, PenggunaAdmin } from "@/lib/admin-schemas";
+import type { DaftarPengguna, PenggunaAdmin, PeranDaftar } from "@/lib/admin-schemas";
 import { peekUsage } from "@/lib/rate-limit";
 import { getPengaturan } from "@/lib/settings";
 import { getAdminClient } from "@/lib/supabase/admin";
@@ -24,6 +24,7 @@ export async function GET(request: Request) {
 
   const url = new URL(request.url);
   const q = (url.searchParams.get("q") ?? "").trim().toLowerCase().slice(0, 100);
+  const peran: PeranDaftar = url.searchParams.get("peran") === "admin" ? "admin" : "pengguna";
   const halaman = Math.max(1, Number.parseInt(url.searchParams.get("halaman") ?? "1", 10) || 1);
 
   const [daftar, profil, pengaturan] = await Promise.all([
@@ -44,7 +45,7 @@ export async function GET(request: Request) {
   }
 
   const profilById = new Map((profil.data as unknown as ProfilRow[]).map((p) => [p.id, p]));
-  const semua = daftar.data.users
+  const akun = daftar.data.users
     .map((u) => {
       const p = profilById.get(u.id);
       const meta = (u.user_metadata ?? {}) as Record<string, unknown>;
@@ -69,6 +70,12 @@ export async function GET(request: Request) {
         pemakaian: 0,
       } satisfies PenggunaAdmin;
     })
+    .sort((a, b) => b.dibuat.localeCompare(a.dibuat));
+
+  // Admin dan pengguna biasa ditampilkan di tab terpisah.
+  const jumlahAdmin = akun.filter((u) => u.isAdmin).length;
+  const semua = akun
+    .filter((u) => u.isAdmin === (peran === "admin"))
     .filter((u) => !q || u.email.toLowerCase().includes(q) || u.nama.toLowerCase().includes(q) || u.sekolah.toLowerCase().includes(q))
     .sort((a, b) => b.dibuat.localeCompare(a.dibuat));
 
@@ -77,6 +84,9 @@ export async function GET(request: Request) {
   for (const u of potong) u.pemakaian = pakai[`soal:u:${u.id}`] ?? 0;
 
   const data: DaftarPengguna = {
+    peran,
+    jumlahPengguna: akun.length - jumlahAdmin,
+    jumlahAdmin,
     total: semua.length,
     halaman,
     perHalaman: PER_HALAMAN,
