@@ -283,6 +283,8 @@ Paket prabayar (QRIS tidak mendukung tagihan berulang): bayar satu bulan atau sa
 | Soal dari PDF, diagram, ekspor Google Form, ilustrasi AI (kredit gambar terpisah) | tidak ada | tidak ada | ya |
 | Sekolah (nanti) | | | sekitar Rp35.000/guru/bulan, minimal 10 guru, invoice, kop seragam, laporan BOS |
 
+**Tanda di dokumen gratis (diputuskan 12 Des 2026).** Dokumen Word paket Gratis diberi tulisan kecil "Dibuat dengan SiapAjar" di footer, bukan watermark besar: kertas ujian tetap layak pakai dan guru tidak berhenti memakainya, tetapi tetap jadi pemasaran bagi guru lain. Basic dan Pro tanpa tulisan itu. Catatan: di Word tulisan ini bisa dihapus guru; kalau nanti perlu pembatas yang lebih kuat, taruh tanda di file PDF (hanya Basic ke atas yang boleh PDF tanpa tanda). Dikerjakan bersama billing, lewat `lib/docx/soal-docx.ts` dan penanda paket di akun; selama beta semua dokumen bersih.
+
 Tamu tanpa akun mendapat 0 generate. Referral nantinya menambah hari Basic (misalnya +7 hari per teman aktif, dengan batas), bukan lagi tambahan kuota generate.
 
 **Dasar harga.** Biaya satu paket soal ±Rp530 (tarif Gemini berbayar mulai 1 Jan 2027). Basic pada pemakaian penuh (15 soal) ±Rp8.000 dari Rp19.000. Pro pada pemakaian penuh (40 soal ditambah 8 RPM, RPM ditaksir Rp1.500–2.000) ±Rp34.000 dari Rp49.000. Gratis maksimal ±Rp1.600 per akun per bulan. Daya beli: MagicSchool Plus ±US$100 per tahun (https://www.magicschool.ai/pricing), sedangkan guru honorer/swasta di Indonesia bergaji jauh lebih rendah. Harga semester Basic Rp99.000 sengaja di bawah Rp100.000 agar tetap bebas MDR QRIS. Pencarian harga produk sejenis di Indonesia belum menemukan pembanding lokal.
