@@ -1,6 +1,7 @@
 import "server-only";
 import { ambilPenanda, identifikasi, type Identitas } from "@/lib/admin";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { bonusUntuk } from "@/lib/referral";
 import { getPengaturan } from "@/lib/settings";
 
 /** Jendela kuota: 7 hari bergulir sejak pemakaian pertama. Tamu dan pengguna login memakai jendela yang sama. */
@@ -29,7 +30,9 @@ export async function gerbangKuota(
   }
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "anon";
   const kunci = user ? `${jenis}:u:${user.id}` : `${jenis}:${ip}`;
-  const dasar = user ? (penanda?.kuotaHarian ?? pengaturan.kuotaLogin) : pengaturan.kuotaTamu;
+  // Akun login: kuota dasar (umum atau khusus dari admin) ditambah bonus referral.
+  const bonus = user ? (await bonusUntuk(user.id, pengaturan)).total : 0;
+  const dasar = (user ? (penanda?.kuotaHarian ?? pengaturan.kuotaLogin) : pengaturan.kuotaTamu) + bonus;
   const batas = jenis === "ganti" ? dasar * PENGALI_GANTI : dasar;
   const limit = await checkRateLimit(kunci, batas, JENDELA_KUOTA_MS);
   if (!limit.ok) {

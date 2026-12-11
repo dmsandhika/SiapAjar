@@ -1,10 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 import { TombolMasuk } from "@/components/auth/tombol-masuk";
 import { BarisRiwayat } from "@/components/riwayat/baris-riwayat";
+import { UndangTeman } from "@/components/referral/undang-teman";
 import { useKuota } from "@/lib/kuota-client";
 import { useRiwayat } from "@/lib/riwayat-client";
+import { useAdminStatus } from "@/lib/supabase/admin-flag";
 import { useAuth } from "@/lib/supabase/auth-store";
 
 const labelCls = "font-mono text-xs font-semibold tracking-[0.5px] text-muted uppercase";
@@ -40,10 +44,20 @@ const SEGERA = [
 /** Isi dashboard. Semua data khusus pengguna dimuat di browser, jadi halamannya tetap statis. */
 export function Dashboard() {
   const auth = useAuth();
+  const router = useRouter();
+  const statusAdmin = useAdminStatus();
   const kuota = useKuota();
   const { state: riwayat } = useRiwayat(30);
 
   const masuk = auth.status === "in";
+
+  // Admin punya dashboard sendiri (panel admin), bukan dashboard guru.
+  useEffect(() => {
+    if (statusAdmin === "admin") router.replace("/admin");
+  }, [statusAdmin, router]);
+  // Tahan tampilan sampai status admin diketahui, supaya admin tidak melihat dashboard guru sekilas.
+  if (masuk && statusAdmin !== "bukan") return <p role="status" className="px-5 py-8 text-sm text-muted lg:px-10">Memuat…</p>;
+
   const items = riwayat.status === "ok" ? riwayat.items : null;
   const sisa = kuota ? Math.max(0, kuota.batas - kuota.terpakai) : null;
   // Salam memakai jam di browser; baru dihitung setelah status login pasti (bukan saat prerender).
@@ -81,6 +95,7 @@ export function Dashboard() {
           )}
           <span className="text-[13.5px] text-ink-soft">
             Satu kali buat soal memakai 1 kuota, berapa pun jumlah soalnya. Kuota terisi lagi 7 hari setelah pemakaian pertama.
+            {kuota && kuota.bonus > 0 ? ` Sudah termasuk bonus undangan +${kuota.bonus}.` : ""}
           </span>
         </Sel>
 
@@ -163,6 +178,8 @@ export function Dashboard() {
           )}
         </section>
       )}
+
+      <UndangTeman />
 
       {/* Segera hadir */}
       <section aria-labelledby="segera-judul" className="px-5 py-5 lg:px-10 lg:py-8">

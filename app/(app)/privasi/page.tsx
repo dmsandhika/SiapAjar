@@ -30,7 +30,7 @@ export default function PrivasiPage() {
             pemakaian per minggu.
           </li>
           <li>
-            Soal yang dihasilkan tidak kami simpan di server. Data kop (nama sekolah, guru)
+            Tanpa login, soal yang dihasilkan tidak kami simpan di server. Data kop (nama sekolah, guru)
             hanya tersimpan di browser Anda jika Anda mencentang &ldquo;Simpan untuk dokumen
             berikutnya&rdquo;.
           </li>
@@ -41,8 +41,18 @@ export default function PrivasiPage() {
           <li>Kami menerima nama dan alamat email dari akun Google Anda. Kata sandi Google tidak pernah kami lihat.</li>
           <li>
             Admin SiapAjar dapat melihat nama, email, sekolah (jika Anda simpan), waktu daftar
-            dan masuk, serta jumlah pemakaian mingguan akun Anda untuk mengatur kuota dan
-            menjaga layanan. Admin tidak melihat isi soal yang Anda buat (soal tidak disimpan).
+            dan masuk, jumlah pemakaian mingguan akun Anda, serta siapa mengundang siapa lewat
+            kode undangan, untuk mengatur kuota dan menjaga layanan. Panel admin tidak
+            menampilkan isi soal yang Anda buat.
+          </li>
+          <li>
+            Soal yang Anda buat saat login disimpan di akun Anda sebagai Riwayat (30 soal
+            terakhir; yang lebih lama dihapus otomatis) supaya bisa dibuka dan diunduh lagi.
+            Riwayat hanya bisa dibaca dan dihapus oleh akun Anda sendiri.
+          </li>
+          <li>
+            Kode undangan: setiap akun punya kode untuk mengajak teman. Kami mencatat akun
+            mana yang memakai kode siapa, dan kapan, hanya untuk menghitung bonus kuota.
           </li>
           <li>
             Jika Anda mencentang &ldquo;Simpan untuk dokumen berikutnya&rdquo;, data kop (sekolah, nama

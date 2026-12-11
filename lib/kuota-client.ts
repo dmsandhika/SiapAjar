@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/supabase/auth-store";
 
-export type Kuota = { terpakai: number; batas: number };
+export type Kuota = { terpakai: number; batas: number; bonus: number };
 
 /** Sisa kuota pembuatan soal. `null` selama memuat atau bila gagal diambil. */
 export function useKuota(): Kuota | null {
@@ -16,10 +16,10 @@ export function useKuota(): Kuota | null {
     let batal = false;
     fetch("/api/kuota", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((d: { terpakai?: unknown; batas?: unknown } | null) => {
+      .then((d: { terpakai?: unknown; batas?: unknown; bonus?: unknown } | null) => {
         if (batal || !d) return;
         if (typeof d.terpakai === "number" && typeof d.batas === "number") {
-          setKuota({ terpakai: d.terpakai, batas: d.batas });
+          setKuota({ terpakai: d.terpakai, batas: d.batas, bonus: typeof d.bonus === "number" ? d.bonus : 0 });
         }
       })
       .catch(() => {});

@@ -1,6 +1,7 @@
 import { wajibAdmin } from "@/lib/admin";
 import type { DaftarPengguna, PenggunaAdmin, PeranDaftar } from "@/lib/admin-schemas";
 import { peekUsage } from "@/lib/rate-limit";
+import { hitungBonus } from "@/lib/referral-hitung";
 import { getPengaturan } from "@/lib/settings";
 import { getAdminClient } from "@/lib/supabase/admin";
 
@@ -44,6 +45,20 @@ export async function GET(request: Request) {
     );
   }
 
+  // Referral: siapa mengundang siapa (tabel baru; kosong bila migrasinya belum dijalankan).
+  const ref = await db.from("referral").select("pengundang_id,diundang_id,diberi_at").limit(5000);
+  const refRows = ref.error ? [] : (ref.data as { pengundang_id: string; diundang_id: string; diberi_at: string | null }[]);
+  const emailById = new Map(daftar.data.users.map((u) => [u.id, u.email ?? ""]));
+  const undangan = new Map<string, { semua: number; aktif: number }>();
+  const diundangMap = new Map<string, { oleh: string; aktif: boolean }>();
+  for (const r of refRows) {
+    const c = undangan.get(r.pengundang_id) ?? { semua: 0, aktif: 0 };
+    c.semua += 1;
+    if (r.diberi_at) c.aktif += 1;
+    undangan.set(r.pengundang_id, c);
+    diundangMap.set(r.diundang_id, { oleh: emailById.get(r.pengundang_id) ?? "", aktif: !!r.diberi_at });
+  }
+
   const profilById = new Map((profil.data as unknown as ProfilRow[]).map((p) => [p.id, p]));
   const akun = daftar.data.users
     .map((u) => {
@@ -68,6 +83,9 @@ export async function GET(request: Request) {
         kuotaHarian: typeof p?.kuota_harian === "number" ? p.kuota_harian : null,
         sekolah: p?.sekolah ?? "",
         pemakaian: 0,
+        bonus: hitungBonus(undangan.get(u.id)?.aktif ?? 0, diundangMap.get(u.id)?.aktif ?? false, pengaturan).total,
+        diundangOleh: diundangMap.get(u.id)?.oleh || null,
+        jumlahUndangan: undangan.get(u.id)?.semua ?? 0,
       } satisfies PenggunaAdmin;
     })
     .sort((a, b) => b.dibuat.localeCompare(a.dibuat));

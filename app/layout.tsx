@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Archivo, IBM_Plex_Mono, Plus_Jakarta_Sans, Tinos } from "next/font/google";
+import { ReferralHost } from "@/components/referral/referral-host";
 import { NotifHost } from "@/components/notif-host";
 import "./globals.css";
 
@@ -49,6 +50,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full bg-paper text-ink font-sans flex flex-col">
         {children}
         <NotifHost />
+        <ReferralHost />
       </body>
     </html>
   );

@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 import type { LogAudit } from "@/lib/admin-schemas";
 import { adminFetch, tanggal, type ApiResult } from "./admin-api";
+import { JudulHalaman } from "./halaman";
 
-const NAMA_AKSI: Record<string, string> = {
+export const NAMA_AKSI: Record<string, string> = {
   ubah_pengaturan: "Ubah pengaturan",
   blokir: "Blokir",
   buka_blokir: "Buka blokir",
@@ -16,6 +17,15 @@ const NAMA_AKSI: Record<string, string> = {
 };
 
 export function LogTab() {
+  return (
+    <>
+      <JudulHalaman judul="Log" pengantar="Riwayat tindakan admin: perubahan pengaturan, blokir, kuota, dan penghapusan akun." />
+      <LogDaftar />
+    </>
+  );
+}
+
+function LogDaftar() {
   const [hasil, setHasil] = useState<ApiResult<LogAudit[]> | null>(null);
 
   useEffect(() => {

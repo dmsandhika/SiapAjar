@@ -5,6 +5,7 @@ import { KUOTA_MAX, type AksiPengguna, type DaftarPengguna, type PenggunaAdmin, 
 import { konfirmasi, notif } from "@/lib/notif";
 import { useAuth } from "@/lib/supabase/auth-store";
 import { adminFetch, tanggal, type ApiResult } from "./admin-api";
+import { JudulHalaman } from "./halaman";
 
 const btn =
   "h-9 cursor-pointer border-[1.5px] border-ink bg-paper px-3 text-sm font-bold text-ink hover:bg-pen-tint disabled:cursor-wait disabled:opacity-60";
@@ -172,6 +173,13 @@ function Kelola({
           Hapus akun
         </button>
       </div>
+      {(u.diundangOleh || u.jumlahUndangan > 0) && (
+        <p className="text-xs text-ink-soft">
+          Referral:{u.diundangOleh ? ` diundang oleh ${u.diundangOleh}` : ""}
+          {u.diundangOleh && u.jumlahUndangan > 0 ? " ·" : ""}
+          {u.jumlahUndangan > 0 ? ` mengundang ${u.jumlahUndangan} akun` : ""}.
+        </p>
+      )}
       {(sendiri || u.isAdmin) && (
         <p className="text-xs text-muted">
           {sendiri
@@ -222,6 +230,7 @@ export function PenggunaTab() {
 
   return (
     <div className="flex flex-col gap-4">
+      <JudulHalaman judul="Pengguna" pengantar="Kelola akun guru: kuota khusus, blokir, jadikan admin, atau hapus akun." />
       <div role="tablist" aria-label="Jenis akun" className="flex w-fit border-[1.5px] border-ink">
         {TAB_PERAN.map((t, i) => {
           const on = peran === t.id;
@@ -284,7 +293,7 @@ export function PenggunaTab() {
       {data && (
         <>
           <p className="font-mono text-xs text-muted uppercase">
-            {data.total} {peran === "admin" ? "admin" : "pengguna"} · kuota umum login {data.kuotaLogin}/7 hari
+            {data.total} {peran === "admin" ? "admin" : "pengguna"} · kuota umum login {data.kuotaLogin} per 7 hari
           </p>
           {peran === "admin" && (
             <p className="max-w-[640px] text-sm text-ink-soft">
@@ -298,7 +307,7 @@ export function PenggunaTab() {
               </li>
             )}
             {data.pengguna.map((u) => {
-              const batas = u.kuotaHarian ?? data.kuotaLogin;
+              const batas = (u.kuotaHarian ?? data.kuotaLogin) + u.bonus;
               const buka = terbuka === u.id;
               return (
                 <li key={u.id} className="border-b border-line last:border-b-0">
@@ -323,6 +332,7 @@ export function PenggunaTab() {
                       {u.pemakaian}/{batas}
                       <div className="text-[11px] text-muted uppercase">
                         {u.kuotaHarian === null ? "kuota umum" : "kuota khusus"}
+                        {u.bonus > 0 ? ` +${u.bonus} bonus` : ""}
                       </div>
                     </div>
                     <button

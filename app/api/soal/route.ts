@@ -1,6 +1,7 @@
 import { gagal as fail, gerbangKuota } from "@/lib/akses-soal";
 import { AiError, generateJson } from "@/lib/ai";
 import { buildUnitPrompt } from "@/lib/prompts/soal";
+import { aktifkanReferralBila } from "@/lib/referral";
 import { simpanRiwayat } from "@/lib/riwayat";
 import { komposisiUnit, mergeResults, planUnits } from "@/lib/soal-plan";
 import {
@@ -52,6 +53,8 @@ export async function POST(request: Request) {
     const data = mergeResults(hasil);
     // Guru yang login: simpan otomatis ke riwayat akunnya.
     const idRiwayat = user ? await simpanRiwayat(user.id, input, data) : null;
+    // Soal pertama akun yang diundang membuka bonus referral untuk dia dan pengundangnya.
+    if (user) await aktifkanReferralBila(user.id);
     return Response.json({ ok: true, data, tersimpan: idRiwayat !== null, id: idRiwayat });
   } catch (err) {
     if (err instanceof AiError) {

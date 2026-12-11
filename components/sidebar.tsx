@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { ADMIN_NAV, navAktif } from "@/lib/admin-nav";
+import { useIsAdmin } from "@/lib/supabase/admin-flag";
 import { AccountMenu } from "./account-menu";
 import { BetaTag, Logo } from "./logo";
 
@@ -16,11 +18,20 @@ const NAV = [
 /** Sidebar desktop (≥ lg). Di HP navigasi lewat header tiap halaman. */
 export function Sidebar() {
   const pathname = usePathname();
+  const isAdmin = useIsAdmin();
+  // Di area /admin menunya khusus admin; selain itu menu guru (admin punya jalan pintas kembali ke panel).
+  const modeAdmin = pathname.startsWith("/admin");
+  const menu = modeAdmin
+    ? ADMIN_NAV.map(({ href, label }) => ({ href, label, active: navAktif(pathname, href) }))
+    : [
+        ...(isAdmin ? [{ href: "/admin", label: "← Panel admin", active: false }] : []),
+        ...NAV.map(({ href, label }) => ({ href, label, active: pathname.startsWith(href) })),
+      ];
 
   return (
     <aside className="hidden shrink-0 flex-col border-r-[1.5px] border-ink lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-62">
       <div className="flex items-center gap-2 border-b-[1.5px] border-ink px-6 py-[22px]">
-        <Link href="/beranda" aria-label="SiapAjar, ke beranda" className="inline-flex text-ink hover:text-ink">
+        <Link href={modeAdmin ? "/admin" : "/beranda"} aria-label="SiapAjar, ke beranda" className="inline-flex text-ink hover:text-ink">
           <Logo size={32} />
         </Link>
         <BetaTag />
@@ -29,8 +40,7 @@ export function Sidebar() {
         aria-label="Navigasi utama"
         className="flex flex-col py-3 text-[15px] font-semibold"
       >
-        {NAV.map(({ href, label }) => {
-          const active = pathname.startsWith(href);
+        {menu.map(({ href, label, active }) => {
           return (
             <Link
               key={href}
@@ -50,6 +60,11 @@ export function Sidebar() {
           );
         })}
       </nav>
+      {modeAdmin && (
+        <Link href="/soal" className="px-6 pt-1 pb-3 text-[13px] font-semibold text-muted underline hover:text-ink">
+          Coba sebagai guru →
+        </Link>
+      )}
       <div className="mt-auto border-t-[1.5px] border-ink px-6 py-4">
         <AccountMenu />
       </div>

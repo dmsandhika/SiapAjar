@@ -8,7 +8,14 @@ import { useAuth } from "./auth-store";
  * Apakah akun yang login adalah admin? Hanya untuk menampilkan/menyembunyikan tautan menu;
  * keamanan sebenarnya ada di server (setiap endpoint admin memeriksa ulang).
  */
+export type StatusAdmin = "memuat" | "admin" | "bukan";
+
 export function useIsAdmin(): boolean {
+  return useAdminStatus() === "admin";
+}
+
+/** Sama seperti useIsAdmin, tapi membedakan "belum diketahui" dari "bukan admin". */
+export function useAdminStatus(): StatusAdmin {
   const auth = useAuth();
   const userId = auth.status === "in" ? auth.user.id : null;
   const [hasil, setHasil] = useState<{ id: string; admin: boolean } | null>(null);
@@ -30,5 +37,6 @@ export function useIsAdmin(): boolean {
     };
   }, [userId]);
 
-  return !!userId && hasil?.id === userId && hasil.admin;
+  if (!userId || hasil?.id !== userId) return "memuat";
+  return hasil.admin ? "admin" : "bukan";
 }

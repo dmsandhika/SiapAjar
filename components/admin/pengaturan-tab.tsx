@@ -43,7 +43,11 @@ function Saklar({
   );
 }
 
-export function PengaturanTab({ awal }: { awal: Pengaturan }) {
+/**
+ * Form pengaturan aplikasi. Dibagi dua halaman (`umum` dan `referral`); keduanya menyimpan
+ * seluruh pengaturan, jadi bagian yang tidak tampil tetap memakai nilai terakhir dari server.
+ */
+export function PengaturanTab({ awal, bagian }: { awal: Pengaturan; bagian: "umum" | "referral" }) {
   const [p, setP] = useState<Pengaturan>(awal);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -74,6 +78,8 @@ export function PengaturanTab({ awal }: { awal: Pengaturan }) {
       }}
       className="flex max-w-[640px] flex-col"
     >
+      {bagian === "umum" && (
+        <>
       <h2 className="mb-1 text-2xl font-black font-stretch-[70%] uppercase">Kuota pemakaian</h2>
       <p className="mb-2 text-sm text-muted">
         Jumlah permintaan buat soal per 7 hari. Isi 0 untuk menutup. Tamu dihitung per alamat IP, pengguna login per akun.
@@ -126,6 +132,52 @@ export function PengaturanTab({ awal }: { awal: Pengaturan }) {
         nyala={p.pendaftaranDibuka}
         onChange={(v) => ubah({ pendaftaranDibuka: v })}
       />
+
+        </>
+      )}
+      {bagian === "referral" && (
+        <>
+      <h2 className="mb-1 text-2xl font-black font-stretch-[70%] uppercase">Pengaturan referral</h2>
+      <Saklar
+        id="referralAktif"
+        label="Referral aktif"
+        deskripsi="Pengguna login mendapat tautan undangan. Bonus kuota berlaku setelah teman yang diundang membuat soal pertamanya. Bila mati, tautan tidak dipakai dan bonus tidak dihitung (data undangan tetap tersimpan)."
+        nyala={p.referralAktif}
+        onChange={(v) => ubah({ referralAktif: v })}
+      />
+      <Field id="bonusPengundang" label="Bonus untuk pengundang" hint="kuota tambahan per minggu, tiap teman aktif">
+        <input
+          id="bonusPengundang"
+          inputMode="numeric"
+          value={p.bonusPengundang}
+          onChange={(e) => ubah({ bonusPengundang: Math.min(KUOTA_MAX, angka(e.target.value)) })}
+          onFocus={(e) => e.currentTarget.select()}
+          className={inputCls}
+        />
+      </Field>
+      <Field id="bonusMaks" label="Batas total bonus pengundang" hint="kuota tambahan maksimal per minggu">
+        <input
+          id="bonusMaks"
+          inputMode="numeric"
+          value={p.bonusMaks}
+          onChange={(e) => ubah({ bonusMaks: Math.min(KUOTA_MAX, angka(e.target.value)) })}
+          onFocus={(e) => e.currentTarget.select()}
+          className={inputCls}
+        />
+      </Field>
+      <Field id="bonusDiundang" label="Bonus untuk teman yang diundang" hint="kuota tambahan per minggu, sekali per akun">
+        <input
+          id="bonusDiundang"
+          inputMode="numeric"
+          value={p.bonusDiundang}
+          onChange={(e) => ubah({ bonusDiundang: Math.min(KUOTA_MAX, angka(e.target.value)) })}
+          onFocus={(e) => e.currentTarget.select()}
+          className={inputCls}
+        />
+      </Field>
+
+        </>
+      )}
 
       {error && (
         <p role="alert" className="mt-4 flex gap-2 text-sm text-redpen-text">

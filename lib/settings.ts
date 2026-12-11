@@ -18,6 +18,11 @@ type Row = {
   banner_aktif: boolean;
   banner_teks: string;
   pendaftaran_dibuka: boolean;
+  // Kolom referral ada setelah migrasi 20261214; sebelum itu pakai bawaan.
+  referral_aktif?: boolean;
+  bonus_pengundang?: number;
+  bonus_diundang?: number;
+  bonus_maks?: number;
 };
 
 const fromRow = (r: Row): Pengaturan => ({
@@ -26,6 +31,10 @@ const fromRow = (r: Row): Pengaturan => ({
   bannerAktif: r.banner_aktif,
   bannerTeks: r.banner_teks,
   pendaftaranDibuka: r.pendaftaran_dibuka,
+  referralAktif: r.referral_aktif ?? DEFAULT_PENGATURAN.referralAktif,
+  bonusPengundang: r.bonus_pengundang ?? DEFAULT_PENGATURAN.bonusPengundang,
+  bonusDiundang: r.bonus_diundang ?? DEFAULT_PENGATURAN.bonusDiundang,
+  bonusMaks: r.bonus_maks ?? DEFAULT_PENGATURAN.bonusMaks,
 });
 
 /** Pengaturan aktif. Bila database tidak terjangkau, pakai cache terakhir atau bawaan. */
@@ -34,7 +43,7 @@ export async function getPengaturan(): Promise<Pengaturan> {
   const admin = getAdminClient();
   // Belum ada secret key (panel admin belum dipasang): pertahankan batas lama 10 per IP,
   // karena tamu belum punya jalan untuk login demi kuota lebih besar.
-  if (!admin) return { ...DEFAULT_PENGATURAN, kuotaTamu: 10 };
+  if (!admin) return { ...DEFAULT_PENGATURAN, kuotaTamu: 10, referralAktif: false };
   try {
     const { data, error } = await admin.from("app_settings").select("*").eq("id", 1).maybeSingle();
     if (error) throw new Error(error.message);
@@ -57,6 +66,10 @@ export async function simpanPengaturan(p: Pengaturan, adminId: string): Promise<
     banner_aktif: p.bannerAktif,
     banner_teks: p.bannerTeks,
     pendaftaran_dibuka: p.pendaftaranDibuka,
+    referral_aktif: p.referralAktif,
+    bonus_pengundang: p.bonusPengundang,
+    bonus_diundang: p.bonusDiundang,
+    bonus_maks: p.bonusMaks,
     updated_at: new Date().toISOString(),
     updated_by: adminId,
   });

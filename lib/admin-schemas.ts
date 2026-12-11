@@ -11,6 +11,11 @@ export const pengaturanSchema = z
     bannerAktif: z.boolean(),
     bannerTeks: z.string().trim().max(BANNER_MAX, `Teks banner maksimal ${BANNER_MAX} huruf`),
     pendaftaranDibuka: z.boolean(),
+    // Referral: kuota bertambah saat teman yang diundang selesai membuat soal pertamanya.
+    referralAktif: z.boolean(),
+    bonusPengundang: z.number().int("Harus bilangan bulat").min(0).max(KUOTA_MAX),
+    bonusDiundang: z.number().int("Harus bilangan bulat").min(0).max(KUOTA_MAX),
+    bonusMaks: z.number().int("Harus bilangan bulat").min(0).max(KUOTA_MAX),
   })
   .refine((s) => !s.bannerAktif || s.bannerTeks.length > 0, {
     message: "Isi teks banner dulu sebelum menyalakannya.",
@@ -24,6 +29,10 @@ export const DEFAULT_PENGATURAN: Pengaturan = {
   bannerAktif: false,
   bannerTeks: "",
   pendaftaranDibuka: true,
+  referralAktif: true,
+  bonusPengundang: 3,
+  bonusDiundang: 2,
+  bonusMaks: 15,
 };
 
 /** Aksi admin terhadap satu pengguna. */
@@ -55,6 +64,12 @@ export type PenggunaAdmin = {
   kuotaHarian: number | null;
   sekolah: string;
   pemakaian: number;
+  /** Tambahan kuota dari referral (sudah termasuk di batas yang berlaku). */
+  bonus: number;
+  /** Email pengundang, bila akun ini daftar lewat undangan. */
+  diundangOleh: string | null;
+  /** Jumlah akun yang diundang akun ini. */
+  jumlahUndangan: number;
 };
 
 export type PeranDaftar = "pengguna" | "admin";
@@ -79,4 +94,31 @@ export type LogAudit = {
   aksi: string;
   targetEmail: string;
   detail: string;
+};
+
+/** Ringkasan untuk halaman utama panel admin. */
+export type RingkasanAdmin = {
+  pengguna: { total: number; admin: number; baru7: number; aktif7: number; belumKonfirmasi: number; diblokir: number };
+  /** Dihitung dari soal yang masih tersimpan di Riwayat (tiap akun menyimpan 30 terakhir). */
+  soal: { tersimpan: number; dibuat7: number };
+  referral: { undangan: number; aktif: number };
+  status: Pick<Pengaturan, "kuotaTamu" | "kuotaLogin" | "pendaftaranDibuka" | "referralAktif" | "bannerAktif">;
+  pendaftarTerbaru: { id: string; nama: string; email: string; dibuat: string }[];
+  logTerbaru: LogAudit[];
+};
+
+export type BarisReferral = {
+  id: string;
+  pengundang: string;
+  diundang: string;
+  dibuat: string;
+  /** Terisi saat teman membuat soal pertamanya (bonus aktif). */
+  aktifSejak: string | null;
+};
+
+export type ReferralAdmin = {
+  total: number;
+  aktif: number;
+  teratas: { email: string; nama: string; aktif: number; total: number }[];
+  terbaru: BarisReferral[];
 };
