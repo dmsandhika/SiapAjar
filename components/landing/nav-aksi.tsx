@@ -15,14 +15,14 @@ export function NavAksi() {
       {masukAktif && !sudahMasuk && (
         <Link
           href="/masuk?next=/soal"
-          className="px-3.5 py-3 text-[15px] font-semibold text-ink hover:text-pen"
+          className="px-3 py-2.5 text-sm font-semibold text-ink hover:text-pen md:px-3.5 md:py-3 md:text-[15px]"
         >
           Masuk
         </Link>
       )}
       <Link
         href={sudahMasuk ? "/beranda" : "/soal"}
-        className="rounded-full bg-pen px-5 py-3 text-[15px] font-bold text-white hover:bg-pen-dark hover:text-white"
+        className="rounded-full bg-pen px-4 py-2.5 text-sm font-bold text-white hover:bg-pen-dark hover:text-white md:px-5 md:py-3 md:text-[15px]"
       >
         {sudahMasuk ? "Buka aplikasi" : "Coba gratis"}
       </Link>

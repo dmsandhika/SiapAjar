@@ -7,11 +7,11 @@ import { Pengumuman } from "@/components/pengumuman";
 // Landing page. Rujukan: canvas "SiapAjar UI", halaman "Landing page".
 // Bagian harga sengaja hanya berisi catatan: harga belum ditetapkan (masih tahap pengembangan).
 
-const wrap = "mx-auto w-full max-w-[1200px] px-6";
+const wrap = "mx-auto w-full max-w-[1200px] px-5 md:px-6";
 const h2 =
-  "text-[clamp(32px,4vw,44px)] leading-[1.1] font-extrabold tracking-[-0.035em] text-balance";
+  "text-[clamp(27px,4vw,44px)] leading-[1.1] font-extrabold tracking-[-0.035em] text-balance";
 const tombolUtama =
-  "inline-flex items-center justify-center gap-2.5 rounded-full bg-pen px-7 py-[17px] text-[17px] font-bold text-white transition-[translate,background-color] duration-200 hover:-translate-y-0.5 hover:bg-pen-dark hover:text-white";
+  "inline-flex items-center justify-center gap-2.5 rounded-full bg-pen px-6 py-3.5 text-base font-bold text-white transition-[translate,background-color] duration-200 hover:-translate-y-0.5 hover:bg-pen-dark hover:text-white md:px-7 md:py-[17px] md:text-[17px]";
 
 const MANFAAT = [
   ["Tanpa menulis prompt", "Cukup pilih jenjang, kelas, mata pelajaran, dan topik dari menu. Sisanya disusun SiapAjar."],
@@ -60,9 +60,9 @@ export default function Landing() {
 
       {/* NAV */}
       <header className="border-b border-[#ECEEF2]">
-        <div className={`${wrap} flex flex-wrap items-center justify-between gap-4 py-[18px]`}>
+        <div className={`${wrap} flex items-center justify-between gap-3 py-3 md:flex-wrap md:gap-4 md:py-[18px]`}>
           <Link href="/" aria-label="SiapAjar, beranda" className="flex text-ink hover:text-ink">
-            <Logo size={32} />
+            <Logo size={30} />
           </Link>
           <nav aria-label="Menu" className="hidden gap-7 text-[15px] font-semibold md:flex">
             <a href="#fitur" className="text-ink-soft hover:text-pen">Fitur</a>
@@ -75,42 +75,42 @@ export default function Landing() {
       </header>
 
       {/* HERO */}
-      <section className={`${wrap} flex flex-wrap items-center gap-14 pt-16 pb-20 lg:pt-[72px]`}>
+      <section className={`${wrap} flex flex-wrap items-center gap-9 pt-7 pb-12 md:gap-14 md:pt-16 md:pb-20 lg:pt-[72px]`}>
         <div className="min-w-0 flex-[1_1_460px]">
           <Gerak saatMuat>
-            <p className="mb-5 inline-flex items-center gap-2 rounded-full bg-[#E8ECFB] px-3.5 py-[7px] text-sm font-semibold text-pen">
+            <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-[#E8ECFB] px-3.5 py-[7px] text-sm font-semibold text-pen">
               <span aria-hidden="true" className="size-2 rounded-full bg-pen" />
               Untuk guru SD, SMP, SMA, dan SMK
             </p>
           </Gerak>
           <Gerak saatMuat delay={0.1}>
-            <h1 className="text-[clamp(40px,5vw,62px)] leading-[1.05] font-extrabold tracking-[-0.04em] text-balance">
+            <h1 className="text-[clamp(34px,5vw,62px)] leading-[1.05] font-extrabold tracking-[-0.04em] text-balance">
               Soal ujian dan RPM, siap cetak dalam hitungan menit.
             </h1>
           </Gerak>
           <Gerak saatMuat delay={0.22}>
-            <p className="mt-[22px] max-w-[540px] text-[19px] leading-[1.55] text-ink-soft">
+            <p className="mt-4 max-w-[540px] text-base leading-[1.55] text-ink-soft md:mt-[22px] md:text-[19px]">
               Pilih kelas dan topik, periksa hasilnya, lalu unduh dokumen Word lengkap dengan kunci jawaban, kisi-kisi, dan kop sekolah.
             </p>
           </Gerak>
-          <Gerak saatMuat delay={0.34} className="mt-8 flex flex-wrap gap-3">
+          <Gerak saatMuat delay={0.34} className="mt-6 flex flex-wrap gap-3 md:mt-8">
             <Link href="/soal" className={tombolUtama}>
               Coba gratis sekarang
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
             </Link>
-            <a href="#cara" className="inline-flex items-center rounded-full bg-[#F3F4F7] px-[26px] py-[17px] text-[17px] font-bold text-ink hover:bg-[#E8EAEF] hover:text-ink">
+            <a href="#cara" className="hidden items-center rounded-full bg-[#F3F4F7] px-[26px] py-[17px] text-[17px] font-bold text-ink hover:bg-[#E8EAEF] hover:text-ink sm:inline-flex">
               Lihat cara kerjanya
             </a>
           </Gerak>
           <Gerak saatMuat delay={0.45}>
-            <p className="mt-[18px] text-[14.5px] text-muted">Gratis selama masa pengembangan. Tanpa kartu kredit, tanpa akun untuk mencoba.</p>
+            <p className="mt-3 text-sm text-muted md:mt-[18px] md:text-[14.5px]">Gratis selama masa pengembangan. Tanpa kartu kredit, tanpa akun untuk mencoba.</p>
           </Gerak>
         </div>
 
         {/* Ilustrasi dokumen */}
         <Gerak saatMuat dari="kanan" delay={0.15} durasi={0.9} className="min-w-0 flex-[1_1_460px]">
-        <div aria-hidden="true" className="relative box-border min-h-[480px] rounded-[28px] bg-pen px-9 pt-11 pb-[100px]">
-          <Gerak saatMuat dari="skala" delay={0.5} className="relative -rotate-2 rounded-[14px] bg-white py-[26px] pr-7 pl-[46px] shadow-[0_24px_48px_rgba(10,20,70,0.28)]">
+        <div aria-hidden="true" className="relative box-border rounded-[28px] bg-pen px-4 pt-6 pb-20 md:min-h-[480px] md:px-9 md:pt-11 md:pb-[100px]">
+          <Gerak saatMuat dari="skala" delay={0.5} className="relative -rotate-2 rounded-[14px] bg-white py-5 pr-4 pl-[46px] md:py-[26px] md:pr-7 shadow-[0_24px_48px_rgba(10,20,70,0.28)]">
             <div className="text-center text-[13px] font-extrabold tracking-[0.02em]">SMP NEGERI 2 SLEMAN</div>
             <div className="mt-0.5 text-center text-[11.5px] text-muted">Ulangan Harian · IPA Kelas 8 · Fotosintesis</div>
             <div className="mt-3 mb-4 h-0.5 bg-ink" />
@@ -133,7 +133,7 @@ export default function Landing() {
                   <span className="flex items-center gap-1.5 font-bold"><Bulatan on />Klorofil tidak terbentuk tanpa cahaya</span>
                 </div>
               </Gerak>
-              <Gerak saatMuat delay={1.55} className="relative">
+              <Gerak saatMuat delay={1.55} className="relative hidden md:block">
                 <span className="absolute top-px -left-[38px] rounded-[5px] bg-[#E8ECFB] px-[5px] py-0.5 text-[10.5px] font-bold text-pen">C2</span>
                 3. Hasil dari proses fotosintesis adalah…
                 <div className="mt-2 flex flex-col gap-1.5">
@@ -161,20 +161,20 @@ export default function Landing() {
 
       {/* MANFAAT */}
       <section className="bg-[#F6F7FA]">
-        <div className={`${wrap} grid gap-9 py-14 md:grid-cols-3`}>
+        <div className={`${wrap} grid gap-5 py-9 md:grid-cols-3 md:gap-9 md:py-14`}>
           {MANFAAT.map(([judul, isi], i) => (
             <Gerak key={judul} delay={i * 0.1}>
-              <h2 className="mb-2 text-xl font-extrabold tracking-[-0.02em]">{judul}</h2>
-              <p className="text-base leading-[1.6] text-ink-soft">{isi}</p>
+              <h2 className="mb-1 text-lg font-extrabold tracking-[-0.02em] md:mb-2 md:text-xl">{judul}</h2>
+              <p className="text-[15px] leading-[1.55] text-ink-soft md:text-base md:leading-[1.6]">{isi}</p>
             </Gerak>
           ))}
         </div>
       </section>
 
       {/* CARA KERJA */}
-      <section id="cara" className={`${wrap} scroll-mt-4 pt-24 pb-[72px]`}>
+      <section id="cara" className={`${wrap} scroll-mt-4 pt-14 pb-10 md:pt-24 md:pb-[72px]`}>
         <Gerak><h2 className={`${h2} max-w-[640px]`}>Tiga langkah, dari topik sampai kertas ujian.</h2></Gerak>
-        <div className="mt-11 grid gap-5 md:grid-cols-3">
+        <div className="mt-7 grid gap-3 md:mt-11 md:grid-cols-3 md:gap-5">
           {[
             { n: 1, judul: "Isi form singkat", isi: "Pilih kelas, mapel, topik, jenis dan jumlah soal.", contoh: (
               <div className="flex flex-col gap-2.5 text-sm">
@@ -193,11 +193,13 @@ export default function Landing() {
                 <span className="flex flex-col"><b>UH Fotosintesis.docx</b><span className="text-muted">Soal · Kunci · Kisi-kisi</span></span>
               </div>) },
           ].map((l, i) => (
-            <Gerak key={l.n} delay={i * 0.12} className="rounded-[22px] border border-[#E3E5EA] p-7 transition-[translate,border-color] duration-200 hover:-translate-y-1 hover:border-pen">
-              <span className="inline-flex size-10 items-center justify-center rounded-full bg-pen font-extrabold text-white">{l.n}</span>
-              <h3 className="mt-[18px] mb-2 text-[21px] font-extrabold tracking-[-0.02em]">{l.judul}</h3>
-              <p className="mb-5 text-base leading-[1.6] text-ink-soft">{l.isi}</p>
-              <div aria-hidden="true" className="rounded-[14px] bg-[#F6F7FA] p-4">{l.contoh}</div>
+            <Gerak key={l.n} delay={i * 0.12} className="rounded-[22px] border border-[#E3E5EA] p-5 transition-[translate,border-color] duration-200 hover:-translate-y-1 flex gap-3.5 hover:border-pen md:block md:p-7">
+              <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-pen text-sm font-extrabold text-white md:size-10 md:text-base">{l.n}</span>
+              <div className="min-w-0 md:contents">
+              <h3 className="mb-1 text-xl font-extrabold tracking-[-0.02em] md:mt-[18px] md:mb-2 md:text-[21px]">{l.judul}</h3>
+              <p className="text-[15px] leading-[1.55] text-ink-soft md:mb-5 md:text-base md:leading-[1.6]">{l.isi}</p>
+              </div>
+              <div aria-hidden="true" className="hidden rounded-[14px] bg-[#F6F7FA] p-4 md:block">{l.contoh}</div>
             </Gerak>
           ))}
         </div>
@@ -205,18 +207,18 @@ export default function Landing() {
 
       {/* FITUR */}
       <section id="fitur" className="scroll-mt-4 bg-[#0F1A4A] text-white">
-        <div className={`${wrap} py-24`}>
+        <div className={`${wrap} py-14 md:py-24`}>
           <Gerak><h2 className={`${h2} max-w-[680px]`}>Semua perangkat ujian, bukan hanya soal.</h2></Gerak>
-          <div className="mt-11 grid gap-px overflow-hidden rounded-[22px] bg-[#26336B] md:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-7 grid gap-px overflow-hidden md:mt-11 rounded-[22px] bg-[#26336B] md:grid-cols-2 lg:grid-cols-3">
             {FITUR.map((f, i) => (
-              <Gerak key={f.judul} delay={(i % 3) * 0.08} className="bg-[#0F1A4A] p-[30px]">
-                <h3 className="mb-2 flex flex-wrap items-center gap-2.5 text-xl leading-tight font-bold">
+              <Gerak key={f.judul} delay={(i % 3) * 0.08} className="bg-[#0F1A4A] px-5 py-4 md:p-[30px]">
+                <h3 className="mb-1 flex flex-wrap items-center gap-2 text-[17px] leading-tight font-bold md:mb-2 md:gap-2.5 md:text-xl">
                   {f.judul}
                   {f.segera && (
                     <span className="rounded-full bg-[#F7D774] px-2.5 py-[3px] text-xs font-bold text-ink">Segera hadir</span>
                   )}
                 </h3>
-                <p className="text-[15.5px] leading-[1.6] text-[#C4CCEB]">{f.isi}</p>
+                <p className="text-[14.5px] leading-[1.55] text-[#C4CCEB] md:text-[15.5px] md:leading-[1.6]">{f.isi}</p>
               </Gerak>
             ))}
           </div>
@@ -224,13 +226,13 @@ export default function Landing() {
       </section>
 
       {/* HARGA: hanya catatan, harga belum ditetapkan */}
-      <section id="harga" className={`${wrap} scroll-mt-4 py-24`}>
+      <section id="harga" className={`${wrap} scroll-mt-4 py-14 md:py-24`}>
         <Gerak><h2 className={h2}>Harga</h2></Gerak>
-        <Gerak delay={0.1} className="mt-8 flex flex-wrap items-center justify-between gap-6 rounded-[22px] border-2 border-pen bg-[#F5F7FE] p-8">
+        <Gerak delay={0.1} className="mt-5 flex flex-wrap items-center justify-between gap-5 rounded-[22px] border-2 border-pen bg-[#F5F7FE] p-5 md:mt-8 md:gap-6 md:p-8">
           <div className="max-w-[640px]">
             <p className="mb-3 inline-block rounded-full bg-pen px-3 py-1 text-[12.5px] font-bold text-white">Masih pengembangan</p>
             <p className="text-[22px] leading-snug font-extrabold tracking-[-0.02em]">Harga belum ditetapkan.</p>
-            <p className="mt-2 text-[17px] leading-[1.6] text-ink-soft">
+            <p className="mt-2 text-[15px] leading-[1.55] text-ink-soft md:text-[17px] md:leading-[1.6]">
               SiapAjar masih dalam tahap pengembangan, jadi untuk sekarang gratis dipakai dengan batas harian. Rincian paket dan harganya akan kami umumkan di sini begitu sudah siap.
             </p>
           </div>
@@ -240,17 +242,17 @@ export default function Landing() {
 
       {/* FAQ */}
       <section id="faq" className="scroll-mt-4 bg-[#F6F7FA]">
-        <div className="mx-auto w-full max-w-[820px] px-6 py-[88px]">
-          <Gerak><h2 className={`${h2} mb-8`}>Tanya jawab</h2></Gerak>
-          <div className="flex flex-col gap-3">
+        <div className="mx-auto w-full max-w-[820px] px-5 py-14 md:px-6 md:py-[88px]">
+          <Gerak><h2 className={`${h2} mb-5 md:mb-8`}>Tanya jawab</h2></Gerak>
+          <div className="flex flex-col gap-2.5 md:gap-3">
             {FAQ.map(([tanya, jawab], i) => (
               <Gerak key={tanya} delay={i * 0.07}>
-              <details open={i === 0} className="group rounded-[18px] bg-white px-[26px] py-[22px]">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-bold [&::-webkit-details-marker]:hidden">
+              <details className="group rounded-[18px] bg-white px-5 py-4 md:px-[26px] md:py-[22px]">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-base font-bold md:text-lg [&::-webkit-details-marker]:hidden">
                   {tanya}
                   <span aria-hidden="true" className="text-[26px] leading-none font-normal text-pen transition-transform group-open:rotate-45">+</span>
                 </summary>
-                <p className="faq-isi mt-3 text-base leading-[1.65] text-ink-soft">{jawab}</p>
+                <p className="faq-isi mt-2.5 text-[15px] leading-[1.6] text-ink-soft md:mt-3 md:text-base md:leading-[1.65]">{jawab}</p>
               </details>
               </Gerak>
             ))}
@@ -259,15 +261,15 @@ export default function Landing() {
       </section>
 
       {/* CTA */}
-      <section className={`${wrap} py-[88px]`}>
-        <Gerak dari="skala" durasi={0.7} className="relative flex flex-wrap items-center justify-between gap-8 overflow-hidden rounded-[32px] bg-pen p-[clamp(40px,6vw,72px)]">
+      <section className={`${wrap} py-10 md:py-[88px]`}>
+        <Gerak dari="skala" durasi={0.7} className="relative flex flex-wrap items-center justify-between gap-8 overflow-hidden rounded-[32px] bg-pen p-[clamp(26px,6vw,72px)]">
           <svg width="260" height="260" viewBox="0 0 100 100" aria-hidden="true" className="absolute -top-[50px] -right-10 opacity-[0.12]">
             <path d="M50 94 L20 52 C20 30 33 10 50 10 C67 10 80 30 80 52 Z" fill="#fff" />
           </svg>
-          <h2 className="relative max-w-[620px] text-[clamp(30px,4vw,46px)] leading-[1.1] font-extrabold tracking-[-0.035em] text-white">
+          <h2 className="relative max-w-[620px] text-[clamp(25px,4vw,46px)] leading-[1.1] font-extrabold tracking-[-0.035em] text-white">
             Ulangan besok pagi? Biar soalnya beres malam ini.
           </h2>
-          <Link href="/soal" className="relative rounded-full bg-[#F7D774] px-[30px] py-[18px] text-[17px] font-extrabold text-ink hover:bg-[#F2CB57] hover:text-ink">
+          <Link href="/soal" className="relative rounded-full bg-[#F7D774] px-6 py-3.5 text-base font-extrabold text-ink md:px-[30px] md:py-[18px] md:text-[17px] hover:bg-[#F2CB57] hover:text-ink">
             Coba gratis sekarang
           </Link>
         </Gerak>
@@ -275,7 +277,7 @@ export default function Landing() {
 
       {/* FOOTER */}
       <footer className="border-t border-[#ECEEF2]">
-        <div className={`${wrap} flex flex-wrap items-center justify-between gap-5 pt-9 pb-11`}>
+        <div className={`${wrap} flex flex-wrap items-center justify-between gap-3 pt-6 pb-8 md:gap-5 md:pt-9 md:pb-11`}>
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
             <Logo size={26} />
             <span className="ml-2.5 text-sm text-muted">Dibuat di Indonesia untuk guru Indonesia.</span>
