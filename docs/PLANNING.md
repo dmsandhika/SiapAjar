@@ -223,6 +223,9 @@ Tabel paket di bawah adalah draf awal. Arah yang sekarang dipilih menggantikan a
 | Tamu (tanpa akun) | 0 | Hanya melihat contoh hasil di landing; "Coba gratis" mengarah ke login |
 | Akun gratis (login) | 3 per bulan | Uji coba yang berarti, bukan pemakaian rutin |
 | Basic (berbayar) | sekitar 15, angka final menunggu harga | Harga dan isi lain belum ditentukan |
+| Paket di atas Basic (nama belum ditentukan) | menunggu harga | Berisi fitur **RPM**; RPM tidak ada di Basic |
+
+RPM (Rencana Pembelajaran Mendalam) hanya masuk paket yang lebih tinggi dari Basic, karena pembuatannya lebih kompleks dan keluarannya jauh lebih panjang (biaya model per dokumen lebih besar dari soal). Basic dan akun gratis hanya mendapat generator soal. Kuota RPM dihitung terpisah dari kuota soal.
 
 Alasan: kuota gratis 15 per minggu membuat guru tidak perlu bayar; kuota tamu per IP merugikan sekolah yang berbagi Wi-Fi; akun memberi email untuk penawaran upgrade.
 
