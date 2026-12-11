@@ -3,19 +3,23 @@
 import Link from "next/link";
 import { useState } from "react";
 import { WAKTU_DEFAULT } from "@/lib/data/mapel";
-import { soalInputSchema, type SoalOutput } from "@/lib/schemas";
+import { soalInputSchema, type SoalInput, type SoalOutput } from "@/lib/schemas";
 import { INITIAL_FORM, SoalForm, type FormState } from "./soal-form";
 import { SoalPreview, type LoadingInfo } from "./soal-preview";
+import { SoalUnduh } from "./soal-unduh";
+
+type Step = 1 | 2 | 3;
 
 /**
- * HP: dua langkah (form → pratinjau). Desktop (≥ lg): form dan pratinjau
- * berdampingan memenuhi lebar layar.
+ * HP: tiga langkah (form → pratinjau → kop dan unduh). Desktop (≥ lg): form di
+ * kiri, panel kanan berganti antara pratinjau dan kop/unduh, memenuhi layar.
  */
 export function SoalWizard() {
   const [form, setForm] = useState<FormState>(INITIAL_FORM);
   const [result, setResult] = useState<SoalOutput | null>(null);
-  const [meta, setMeta] = useState("");
-  const [step, setStep] = useState<1 | 2>(1);
+  // Input yang dipakai untuk `result` (form bisa berubah setelah hasil keluar).
+  const [usedInput, setUsedInput] = useState<SoalInput | null>(null);
+  const [step, setStep] = useState<Step>(1);
   const [loading, setLoading] = useState(false);
   const [loadingInfo, setLoadingInfo] = useState<LoadingInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -56,10 +60,7 @@ export function SoalWizard() {
         return;
       }
       setResult(json.data as SoalOutput);
-      setMeta(
-        `${input.mapel} · ${input.jenjang} ${input.kelas} · ${input.jumlah} soal · HOTS ${input.hotsPersen}%`,
-      );
-      setStep(2);
+      setUsedInput(input);
     } catch {
       setError("Koneksi bermasalah atau terlalu lama. Coba lagi.");
       setStep(1);
@@ -68,6 +69,21 @@ export function SoalWizard() {
       setLoadingInfo(null);
     }
   }
+
+  const meta = usedInput
+    ? `${usedInput.mapel} · ${usedInput.jenjang} ${usedInput.kelas} · ${usedInput.jumlah} soal · HOTS ${usedInput.hotsPersen}%`
+    : "";
+
+  const judulHp =
+    step === 1
+      ? "Buat soal ujian"
+      : loading
+        ? "Membuat soal…"
+        : step === 3
+          ? "Kop dan unduh"
+          : (result?.judul ?? "Pratinjau");
+
+  const back = () => setStep((s) => (s === 3 ? 2 : 1));
 
   return (
     <main className="flex flex-1 flex-col">
@@ -84,19 +100,17 @@ export function SoalWizard() {
         ) : (
           <button
             type="button"
-            aria-label="Kembali ke form"
-            onClick={() => setStep(1)}
+            aria-label={step === 3 ? "Kembali ke pratinjau" : "Kembali ke form"}
+            onClick={back}
             className="flex size-11 cursor-pointer items-center justify-center text-xl"
           >
             ←
           </button>
         )}
-        <h1 className="flex-1 text-xl font-extrabold font-stretch-[75%] uppercase">
-          {step === 1 ? "Buat soal ujian" : loading ? "Membuat soal…" : (result?.judul ?? "Pratinjau")}
+        <h1 className="flex-1 truncate text-xl font-extrabold font-stretch-[75%] uppercase">
+          {judulHp}
         </h1>
-        <span className="font-mono text-xs font-semibold text-muted">
-          {step}/2
-        </span>
+        <span className="font-mono text-xs font-semibold text-muted">{step}/3</span>
       </header>
 
       <div className="flex flex-1 flex-col lg:flex-row">
@@ -118,10 +132,19 @@ export function SoalWizard() {
         </section>
 
         <section
-          aria-label="Pratinjau dokumen"
-          className={`${step === 2 ? "flex" : "hidden"} min-w-0 flex-1 flex-col lg:flex lg:bg-desk`}
+          aria-label={step === 3 ? "Kop dan unduh" : "Pratinjau dokumen"}
+          className={`${step >= 2 ? "flex" : "hidden"} min-w-0 flex-1 flex-col lg:flex lg:bg-desk`}
         >
-          <SoalPreview result={result} meta={meta} loading={loadingInfo} />
+          {step === 3 && result && usedInput && !loading ? (
+            <SoalUnduh input={usedInput} hasil={result} onBack={() => setStep(2)} />
+          ) : (
+            <SoalPreview
+              result={result}
+              meta={meta}
+              loading={loadingInfo}
+              onNext={() => setStep(3)}
+            />
+          )}
         </section>
       </div>
     </main>

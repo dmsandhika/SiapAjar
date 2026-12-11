@@ -138,9 +138,12 @@ export function SoalPreview({
   result,
   meta,
   loading,
+  onNext,
 }: {
   result: SoalOutput | null;
   meta: string;
+  /** Lanjut ke langkah kop dan unduh. */
+  onNext: () => void;
   /** Diisi selama soal dibuat: menggantikan pratinjau dengan animasi memuat. */
   loading: LoadingInfo | null;
 }) {
@@ -207,6 +210,17 @@ export function SoalPreview({
           <span className="font-mono font-semibold">!</span>
           Periksa kembali sebelum dipakai di kelas.
         </p>
+      </div>
+
+      <div className="fixed inset-x-0 bottom-0 z-10 border-t-[1.5px] border-ink bg-paper px-5 pt-3 pb-5 lg:static lg:mx-7 lg:mb-8 lg:max-w-[760px] lg:border-0 lg:bg-transparent lg:p-0">
+        <button
+          type="button"
+          onClick={onNext}
+          className="flex h-[54px] w-full cursor-pointer items-center justify-between bg-pen px-[18px] text-[19px] font-extrabold font-stretch-[75%] tracking-[0.3px] text-white uppercase hover:bg-pen-dark lg:h-[52px] lg:text-lg"
+        >
+          Lanjut ke unduh
+          <span aria-hidden="true">→</span>
+        </button>
       </div>
     </div>
   );

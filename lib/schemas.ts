@@ -139,3 +139,12 @@ export const soalResponseSchema = {
   },
   required: ["judul", "soal"],
 } as const;
+
+/** Data kop dokumen (disimpan di localStorage di browser guru, bukan di server). */
+export const kopSchema = z.object({
+  sekolah: z.string().trim().min(3, "Nama sekolah wajib diisi").max(100),
+  guru: z.string().trim().min(2, "Nama guru wajib diisi").max(80),
+  nip: z.string().trim().max(30).default(""),
+  kepsek: z.string().trim().max(80).default(""),
+});
+export type Kop = z.infer<typeof kopSchema>;
