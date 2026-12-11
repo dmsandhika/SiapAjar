@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 /** Footer di semua halaman. Di /soal (HP) ada bar tombol tetap di bawah, jadi diberi ruang ekstra. */
@@ -13,7 +14,10 @@ export function Footer() {
         adaBarTetap ? "pb-32" : "pb-4"
       }`}
     >
-      © 2026 Dimas Andhika. Hak cipta dilindungi.
+      © 2026 Dimas Andhika. Hak cipta dilindungi.{" "}
+      <Link href="/privasi" className="whitespace-nowrap">
+        Privasi
+      </Link>
     </footer>
   );
 }

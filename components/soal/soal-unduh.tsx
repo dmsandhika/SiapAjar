@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { getBrowserClient } from "@/lib/supabase/client";
+import { useAuth } from "@/lib/supabase/auth-store";
 import { kopSchema, type SoalInput, type SoalOutput } from "@/lib/schemas";
 
 // Data kop hanya disimpan di browser guru (localStorage), tidak dikirim ke server.
@@ -37,9 +39,30 @@ export function SoalUnduh({
 }) {
   // Panel ini hanya dirender di klien setelah guru menekan "Lanjut ke unduh".
   const [kop, setKop] = useState<KopForm>(muatKop);
+  const auth = useAuth();
+  const userId = auth.status === "in" ? auth.user.id : null;
   const [simpan, setSimpan] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Sudah masuk: kop dari akun mengisi form (hanya jika guru belum mengetik sekolah).
+  useEffect(() => {
+    const supabase = getBrowserClient();
+    if (!userId || !supabase) return;
+    let batal = false;
+    void supabase
+      .from("profiles")
+      .select("sekolah, guru, nip, kepsek")
+      .eq("id", userId)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (batal || !data) return;
+        setKop((p) => (p.sekolah.trim() ? p : { ...KOSONG, ...data }));
+      });
+    return () => {
+      batal = true;
+    };
+  }, [userId]);
+
   const set = (k: keyof KopForm, v: string) => {
     setKop((p) => ({ ...p, [k]: v }));
     setError(null); // pesan lama tidak relevan lagi setelah guru mengetik
@@ -62,6 +85,14 @@ export function SoalUnduh({
         else localStorage.removeItem(STORAGE_KEY);
       } catch {
         /* penyimpanan penuh / diblokir: abaikan, unduhan sudah berhasil */
+      }
+      // Sudah masuk: simpan juga ke akun (gagal pun tidak mengganggu unduhan).
+      const supabase = getBrowserClient();
+      if (simpan && userId && supabase) {
+        await supabase
+          .from("profiles")
+          .upsert({ id: userId, ...parsed.data, updated_at: new Date().toISOString() })
+          .then(() => undefined, () => undefined);
       }
     } catch {
       setError("Gagal membuat dokumen Word. Coba lagi.");
@@ -180,7 +211,9 @@ export function SoalUnduh({
             Simpan untuk dokumen berikutnya
           </label>
           <p className="text-[12.5px] leading-snug text-muted">
-            Disimpan hanya di browser ini, tidak dikirim ke server kami.
+            {userId
+              ? "Disimpan di akun Anda dan di browser ini."
+              : "Disimpan hanya di browser ini, tidak dikirim ke server kami."}
           </p>
 
           {error && (

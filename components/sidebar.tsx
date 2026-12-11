@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { AccountMenu } from "./account-menu";
 import { BetaTag, Logo } from "./logo";
 
 // Menu MVP (P1). Bank soal, Profil, dan Paket menyusul di P2/fase 3.
@@ -48,6 +49,9 @@ export function Sidebar() {
           );
         })}
       </nav>
+      <div className="mt-auto border-t-[1.5px] border-ink px-6 py-4">
+        <AccountMenu />
+      </div>
     </aside>
   );
 }

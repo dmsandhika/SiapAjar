@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AccountMenu } from "@/components/account-menu";
 import { BetaTag, Logo } from "@/components/logo";
 
 // Beranda. Rujukan: design/screens/Main.dc.html (HP) dan DesktopBeranda.dc.html (desktop).
@@ -10,6 +11,7 @@ export default function Home() {
       <header className="flex items-center gap-2 border-b-[1.5px] border-ink px-5 py-3.5 lg:hidden">
         <Logo size={28} />
         <BetaTag />
+        <AccountMenu compact />
       </header>
 
       <section className="ruled relative py-5 pr-5 pl-14 lg:border-b-[1.5px] lg:border-ink lg:pt-11 lg:pr-10 lg:pb-10 lg:pl-24">
