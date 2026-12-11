@@ -59,13 +59,13 @@ export const soalInputSchema = z
   }));
 export type SoalInput = z.infer<typeof soalInputSchema>;
 
-const LEVEL = ["C1", "C2", "C3", "C4", "C5", "C6"] as const;
+export const LEVEL = ["C1", "C2", "C3", "C4", "C5", "C6"] as const;
 export type Level = (typeof LEVEL)[number];
 
 /** Hapus awalan "A. " / "B) " kalau model tetap menambahkannya. */
 const stripOpsiPrefix = (s: string) => s.replace(/^\s*[A-Da-d][.)]\s+/, "").trim();
 
-const soalItemSchema = z.object({
+export const soalItemSchema = z.object({
   nomor: z.number().int().min(1),
   jenis: z.enum(["pilihan_ganda", "isian", "esai"]),
   pertanyaan: z.string().trim().min(5),
@@ -136,6 +136,16 @@ export function makeSoalOutputSchema(input: SoalInput) {
     }));
 }
 export type SoalOutput = z.output<ReturnType<typeof makeSoalOutputSchema>>;
+
+/** Permintaan mengganti satu soal: soal lain dikirim agar penggantinya tidak kembar. */
+export const gantiInputSchema = z.object({
+  input: soalInputSchema,
+  jenis: z.enum(JENIS_URUT),
+  level: z.enum(LEVEL),
+  hindari: z.array(z.string().max(1500)).max(100),
+  arahan: z.string().trim().max(200, "Arahan maksimal 200 huruf").default(""),
+});
+export type GantiInput = z.output<typeof gantiInputSchema>;
 
 /** JSON Schema standar; adapter tiap provider menyesuaikan formatnya. */
 export const soalResponseSchema = {

@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { MAPEL_LAIN, MAPEL_PER_JENJANG, WAKTU_DEFAULT } from "@/lib/data/mapel";
 import { notif } from "@/lib/notif";
-import { soalInputSchema, type SoalInput, type SoalOutput } from "@/lib/schemas";
+import { perbaruiRiwayat } from "@/lib/riwayat-client";
+import { soalInputSchema, type SoalInput, type SoalItem, type SoalOutput } from "@/lib/schemas";
 import { simpanMapel } from "./mapel-tersimpan";
 import { INITIAL_FORM, SoalForm, type FormState } from "./soal-form";
 import { SoalPreview, type LoadingInfo } from "./soal-preview";
@@ -13,7 +14,7 @@ import { SoalUnduh } from "./soal-unduh";
 type Step = 1 | 2 | 3;
 
 /** Soal yang dibuka dari riwayat: langsung tampil di pratinjau, form terisi seperti saat dibuat. */
-export type SoalAwal = { input: SoalInput; hasil: SoalOutput };
+export type SoalAwal = { id: string; input: SoalInput; hasil: SoalOutput };
 
 function formDariInput(i: SoalInput): FormState {
   const mapelDaftar = MAPEL_PER_JENJANG[i.jenjang].includes(i.mapel);
@@ -39,6 +40,12 @@ export function SoalWizard({ awal }: { awal?: SoalAwal }) {
   const [result, setResult] = useState<SoalOutput | null>(awal?.hasil ?? null);
   // Input yang dipakai untuk `result` (form bisa berubah setelah hasil keluar).
   const [usedInput, setUsedInput] = useState<SoalInput | null>(awal?.input ?? null);
+  // Baris di Riwayat untuk hasil ini (null untuk tamu atau bila gagal tersimpan).
+  const [riwayatId, setRiwayatId] = useState<string | null>(awal?.id ?? null);
+  // Penyimpanan perubahan diurutkan agar edit beruntun tidak saling menimpa.
+  const antrianSimpan = useRef<Promise<unknown>>(Promise.resolve());
+  // Naik tiap dokumen baru, supaya keadaan pratinjau (tab, urungkan) tidak terbawa ke dokumen lain.
+  const [generasi, setGenerasi] = useState(0);
   const [step, setStep] = useState<Step>(awal ? 2 : 1);
   const [loading, setLoading] = useState(false);
   const [loadingInfo, setLoadingInfo] = useState<LoadingInfo | null>(null);
@@ -83,6 +90,8 @@ export function SoalWizard({ awal }: { awal?: SoalAwal }) {
         return;
       }
       setResult(json.data as SoalOutput);
+      setRiwayatId(typeof json.id === "string" ? json.id : null);
+      setGenerasi((g) => g + 1);
       setUsedInput(input);
       if (form.mapel === MAPEL_LAIN) simpanMapel(input.mapel);
       notif.sukses(
@@ -98,6 +107,48 @@ export function SoalWizard({ awal }: { awal?: SoalAwal }) {
       setLoading(false);
       setLoadingInfo(null);
     }
+  }
+
+  /** Minta AI membuat ulang satu soal. Gagal = pesan ke guru dan null. */
+  async function gantiSoal(s: SoalItem, arahan: string): Promise<SoalItem | null> {
+    if (!usedInput || !result) return null;
+    try {
+      const res = await fetch("/api/soal/ganti", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          input: usedInput,
+          jenis: s.jenis,
+          level: s.level,
+          hindari: result.soal.filter((x) => x.nomor !== s.nomor).map((x) => x.pertanyaan),
+          arahan,
+        }),
+        signal: AbortSignal.timeout(60_000),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.ok) {
+        notif.galat(json?.error ?? "Gagal mengganti soal. Coba lagi.");
+        return null;
+      }
+      return { ...(json.soal as SoalItem), nomor: s.nomor };
+    } catch {
+      notif.galat("Koneksi bermasalah atau terlalu lama. Coba lagi.");
+      return null;
+    }
+  }
+
+  /** Terapkan soal baru (hasil edit atau ganti) ke dokumen dan ke Riwayat. */
+  function ubahSoal(baru: SoalItem) {
+    if (!result) return;
+    const hasil: SoalOutput = { ...result, soal: result.soal.map((x) => (x.nomor === baru.nomor ? baru : x)) };
+    setResult(hasil);
+    if (!riwayatId) return;
+    const id = riwayatId;
+    antrianSimpan.current = antrianSimpan.current.then(async () => {
+      if (!(await perbaruiRiwayat(id, hasil))) {
+        notif.galat("Perubahan belum tersimpan di Riwayat. File yang Anda unduh tetap memakai versi terbaru.");
+      }
+    });
   }
 
   const meta = usedInput
@@ -172,10 +223,13 @@ export function SoalWizard({ awal }: { awal?: SoalAwal }) {
             <SoalUnduh input={usedInput} hasil={result} onBack={() => setStep(2)} />
           ) : (
             <SoalPreview
+              key={generasi}
               result={result}
               meta={meta}
               loading={loadingInfo}
               onNext={() => setStep(3)}
+              onGanti={gantiSoal}
+              onUbah={ubahSoal}
             />
           )}
         </section>

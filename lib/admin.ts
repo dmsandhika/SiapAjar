@@ -43,7 +43,7 @@ export async function ambilPenanda(userId: string): Promise<Penanda> {
 const tolak = (status: number, error: string) => Response.json({ ok: false, error }, { status });
 
 /** Permintaan tulis harus berasal dari situs ini sendiri (lapisan tambahan di atas SameSite). */
-function asalSama(request: Request) {
+export function asalSama(request: Request) {
   const origin = request.headers.get("origin");
   if (!origin) return false;
   const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");

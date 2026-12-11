@@ -25,7 +25,7 @@ export function RiwayatBuka() {
     };
   }, [masuk, id]);
 
-  if (hasil?.status === "ok") return <SoalWizard awal={{ input: hasil.input, hasil: hasil.hasil }} />;
+  if (hasil?.status === "ok") return <SoalWizard awal={{ id, input: hasil.input, hasil: hasil.hasil }} />;
 
   let pesan = "Memuat soal…";
   if (!id) pesan = "Soal ini tidak ditemukan.";

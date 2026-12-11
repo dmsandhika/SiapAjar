@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { buildKisiKisi, isHots, NAMA_LEVEL } from "@/lib/kisi-kisi";
+import { notif } from "@/lib/notif";
+import { SoalEdit } from "./soal-edit";
 import { SoalLoading } from "./soal-loading";
 import type { SoalItem, SoalOutput } from "@/lib/schemas";
 
@@ -26,9 +28,54 @@ function LevelBadge({ level }: { level: SoalItem["level"] }) {
   );
 }
 
-function SoalCard({ s }: { s: SoalItem }) {
+const aksiCls =
+  "h-9 cursor-pointer border-[1.5px] border-ink bg-paper px-3 font-mono text-xs font-semibold uppercase hover:bg-pen-tint disabled:cursor-not-allowed disabled:opacity-50";
+
+type Aksi = {
+  /** Ganti dengan soal baru dari AI; null bila gagal. */
+  ganti: (s: SoalItem, arahan: string) => Promise<SoalItem | null>;
+  /** Terapkan soal hasil ganti/edit. */
+  ubah: (lama: SoalItem, baru: SoalItem) => void;
+  /** Ada soal yang sedang diganti: tombol lain dinonaktifkan. */
+  sibuk: boolean;
+  setSibuk: (b: boolean) => void;
+  /** Tersedia bila nomor ini baru saja diubah. */
+  urungkan: (() => void) | null;
+};
+
+function SoalCard({ s, aksi }: { s: SoalItem; aksi: Aksi }) {
+  const [mode, setMode] = useState<"lihat" | "ganti" | "edit">("lihat");
+  const [arahan, setArahan] = useState("");
+  const [mengganti, setMengganti] = useState(false);
+
+  async function jalankanGanti() {
+    setMengganti(true);
+    aksi.setSibuk(true);
+    const baru = await aksi.ganti(s, arahan);
+    setMengganti(false);
+    aksi.setSibuk(false);
+    if (baru) {
+      aksi.ubah(s, baru);
+      setMode("lihat");
+      setArahan("");
+    }
+  }
+
+  if (mode === "edit") {
+    return (
+      <SoalEdit
+        s={s}
+        onSimpan={(baru) => {
+          aksi.ubah(s, baru);
+          setMode("lihat");
+        }}
+        onBatal={() => setMode("lihat")}
+      />
+    );
+  }
+
   return (
-    <article className="border-b border-line pt-4 pb-[18px]">
+    <article className="border-b border-line pt-4 pb-[18px]" aria-busy={mengganti}>
       <div className="mb-2 flex items-center gap-2.5">
         <span className="text-[26px] leading-none font-black font-stretch-[70%]">
           {String(s.nomor).padStart(2, "0")}
@@ -66,6 +113,45 @@ function SoalCard({ s }: { s: SoalItem }) {
         <p className="font-mono text-xs text-muted uppercase">
           {s.jenis === "isian" ? "Isian singkat" : "Esai"}
         </p>
+      )}
+
+      {mode === "ganti" ? (
+        <div className="mt-4 flex flex-col gap-2.5 border-[1.5px] border-ink bg-paper p-3">
+          <label htmlFor={`arahan-${s.nomor}`} className="font-mono text-xs font-semibold uppercase">
+            Arahan untuk soal baru (opsional)
+          </label>
+          <input
+            id={`arahan-${s.nomor}`}
+            value={arahan}
+            maxLength={200}
+            disabled={mengganti}
+            onChange={(e) => setArahan(e.target.value)}
+            placeholder="mis. lebih mudah, pakai contoh sehari-hari"
+            className="h-10 w-full border-[1.5px] border-ink bg-white px-2.5 text-[15px] outline-none focus:border-pen"
+          />
+          <div className="flex gap-2">
+            <button type="button" onClick={() => void jalankanGanti()} disabled={mengganti} className={`${aksiCls} bg-pen text-white hover:bg-pen-dark`}>
+              {mengganti ? "Membuat ulang…" : "Buat ulang soal ini"}
+            </button>
+            <button type="button" onClick={() => setMode("lihat")} disabled={mengganti} className={aksiCls}>
+              Batal
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="mt-3.5 flex flex-wrap items-center gap-2">
+          <button type="button" onClick={() => setMode("ganti")} disabled={aksi.sibuk} className={aksiCls}>
+            Ganti
+          </button>
+          <button type="button" onClick={() => setMode("edit")} disabled={aksi.sibuk} className={aksiCls}>
+            Edit
+          </button>
+          {aksi.urungkan && (
+            <button type="button" onClick={aksi.urungkan} disabled={aksi.sibuk} className="h-9 cursor-pointer px-1 text-sm font-semibold text-pen underline hover:text-pen-dark">
+              Urungkan perubahan
+            </button>
+          )}
+        </div>
       )}
     </article>
   );
@@ -139,15 +225,24 @@ export function SoalPreview({
   meta,
   loading,
   onNext,
+  onGanti,
+  onUbah,
 }: {
   result: SoalOutput | null;
   meta: string;
+  /** Minta AI membuat ulang satu soal. Mengembalikan soal baru, atau null jika gagal (pesan sudah ditampilkan). */
+  onGanti: (s: SoalItem, arahan: string) => Promise<SoalItem | null>;
+  /** Soal nomor tertentu diubah (edit atau ganti); `nomor` tetap. */
+  onUbah: (baru: SoalItem) => void;
   /** Lanjut ke langkah kop dan unduh. */
   onNext: () => void;
   /** Diisi selama soal dibuat: menggantikan pratinjau dengan animasi memuat. */
   loading: LoadingInfo | null;
 }) {
   const [tab, setTab] = useState<TabId>("soal");
+  const [sibuk, setSibuk] = useState(false);
+  // Satu tingkat urungkan: soal sebelum perubahan terakhir.
+  const [lama, setLama] = useState<SoalItem | null>(null);
 
   if (loading) return <SoalLoading {...loading} />;
 
@@ -202,7 +297,30 @@ export function SoalPreview({
         aria-labelledby={`tab-${tab}`}
         className="flex-1 bg-paper px-5 pb-40 lg:mx-7 lg:mb-8 lg:max-w-[760px] lg:bg-white lg:px-10 lg:pt-4 lg:pb-8 lg:ring-1 lg:ring-line"
       >
-        {tab === "soal" && result.soal.map((s) => <SoalCard key={s.nomor} s={s} />)}
+        {tab === "soal" &&
+          result.soal.map((s) => (
+            <SoalCard
+              key={s.nomor}
+              s={s}
+              aksi={{
+                ganti: onGanti,
+                ubah: (sebelum, baru) => {
+                  setLama(sebelum);
+                  onUbah(baru);
+                  notif.sukses(`Soal ${String(baru.nomor).padStart(2, "0")} diperbarui.`);
+                },
+                sibuk,
+                setSibuk,
+                urungkan:
+                  lama?.nomor === s.nomor
+                    ? () => {
+                        onUbah(lama);
+                        setLama(null);
+                      }
+                    : null,
+              }}
+            />
+          ))}
         {tab === "kunci" && <KunciList soal={result.soal} />}
         {tab === "kisi" && <KisiKisiTable soal={result.soal} />}
 

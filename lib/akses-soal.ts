@@ -1,0 +1,48 @@
+import "server-only";
+import { ambilPenanda, identifikasi, type Identitas } from "@/lib/admin";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { getPengaturan } from "@/lib/settings";
+
+const HARI_MS = 24 * 60 * 60 * 1000;
+
+/** Mengganti satu soal jauh lebih murah daripada membuat satu dokumen: kuotanya sendiri, kelipatan kuota harian. */
+export const PENGALI_GANTI = 5;
+
+export function gagal(status: number, error: string, headers?: HeadersInit) {
+  return Response.json({ ok: false, error }, { status, headers });
+}
+
+/**
+ * Gerbang endpoint AI: tolak akun yang diblokir, lalu hitung kuota.
+ * Kuota diatur admin: tamu per IP, pengguna login per akun (boleh punya kuota khusus).
+ * `jenis` memisahkan hitungan membuat dokumen ("soal") dan mengganti satu soal ("ganti").
+ */
+export async function gerbangKuota(
+  request: Request,
+  jenis: "soal" | "ganti",
+): Promise<{ user: Identitas | null } | { response: Response }> {
+  const [pengaturan, user] = await Promise.all([getPengaturan(), identifikasi()]);
+  const penanda = user ? await ambilPenanda(user.id) : null;
+  if (user && penanda?.diblokir) {
+    return { response: gagal(403, "Akun Anda sedang diblokir. Hubungi admin jika ini keliru.") };
+  }
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "anon";
+  const kunci = user ? `${jenis}:u:${user.id}` : `${jenis}:${ip}`;
+  const dasar = user ? (penanda?.kuotaHarian ?? pengaturan.kuotaLogin) : pengaturan.kuotaTamu;
+  const batas = jenis === "ganti" ? dasar * PENGALI_GANTI : dasar;
+  const limit = await checkRateLimit(kunci, batas, HARI_MS);
+  if (!limit.ok) {
+    const ajakMasuk = !user && pengaturan.kuotaLogin > pengaturan.kuotaTamu;
+    const apa = jenis === "ganti" ? "ganti soal" : "pemakaian";
+    return {
+      response: gagal(
+        429,
+        ajakMasuk
+          ? `Batas ${apa} harian tamu tercapai. Masuk dengan akun untuk kuota lebih banyak, atau coba lagi besok.`
+          : `Batas ${apa} harian tercapai. Coba lagi besok.`,
+        { "Retry-After": String(limit.retryAfterSec) },
+      ),
+    };
+  }
+  return { user };
+}

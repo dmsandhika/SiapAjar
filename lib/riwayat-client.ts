@@ -114,3 +114,17 @@ export function formatWaktu(iso: string, sekarang = new Date()): string {
   if (selisih === 1) return `Kemarin ${jam}`;
   return fmtTanggal.format(d);
 }
+
+/** Simpan isi soal yang sudah diedit/diganti ke riwayat. Gagal = false (tampilkan peringatan ke guru). */
+export async function perbaruiRiwayat(id: string, hasil: SoalOutput): Promise<boolean> {
+  try {
+    const res = await fetch(`/api/riwayat/${id}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ hasil }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}

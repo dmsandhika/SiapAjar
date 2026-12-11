@@ -1,9 +1,7 @@
-import { ambilPenanda, identifikasi } from "@/lib/admin";
+import { gagal as fail, gerbangKuota } from "@/lib/akses-soal";
 import { AiError, generateJson } from "@/lib/ai";
 import { buildUnitPrompt } from "@/lib/prompts/soal";
-import { checkRateLimit } from "@/lib/rate-limit";
 import { simpanRiwayat } from "@/lib/riwayat";
-import { getPengaturan } from "@/lib/settings";
 import { komposisiUnit, mergeResults, planUnits } from "@/lib/soal-plan";
 import {
   makeSoalOutputSchema,
@@ -13,34 +11,10 @@ import {
 
 export const maxDuration = 60;
 
-const HARI_MS = 24 * 60 * 60 * 1000;
-
-function fail(status: number, error: string, headers?: HeadersInit) {
-  return Response.json({ ok: false, error }, { status, headers });
-}
-
 export async function POST(request: Request) {
-  // Kuota diatur admin: tamu dihitung per IP, pengguna login per akun
-  // (boleh punya kuota khusus). Akun yang diblokir ditolak.
-  const [pengaturan, user] = await Promise.all([getPengaturan(), identifikasi()]);
-  const penanda = user ? await ambilPenanda(user.id) : null;
-  if (user && penanda?.diblokir) {
-    return fail(403, "Akun Anda sedang diblokir. Hubungi admin jika ini keliru.");
-  }
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "anon";
-  const kunci = user ? `soal:u:${user.id}` : `soal:${ip}`;
-  const batas = user ? (penanda?.kuotaHarian ?? pengaturan.kuotaLogin) : pengaturan.kuotaTamu;
-  const limit = await checkRateLimit(kunci, batas, HARI_MS);
-  if (!limit.ok) {
-    const ajakMasuk = !user && pengaturan.kuotaLogin > pengaturan.kuotaTamu;
-    return fail(
-      429,
-      ajakMasuk
-        ? "Batas pemakaian harian tamu tercapai. Masuk dengan akun untuk kuota lebih banyak, atau coba lagi besok."
-        : "Batas pemakaian harian tercapai. Coba lagi besok.",
-      { "Retry-After": String(limit.retryAfterSec) },
-    );
-  }
+  const gerbang = await gerbangKuota(request, "soal");
+  if ("response" in gerbang) return gerbang.response;
+  const { user } = gerbang;
 
   let body: unknown;
   try {
@@ -78,7 +52,7 @@ export async function POST(request: Request) {
     const data = mergeResults(hasil);
     // Guru yang login: simpan otomatis ke riwayat akunnya.
     const idRiwayat = user ? await simpanRiwayat(user.id, input, data) : null;
-    return Response.json({ ok: true, data, tersimpan: idRiwayat !== null });
+    return Response.json({ ok: true, data, tersimpan: idRiwayat !== null, id: idRiwayat });
   } catch (err) {
     if (err instanceof AiError) {
       const status =
