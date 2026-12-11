@@ -99,7 +99,7 @@ export function SoalWizard() {
       <header className="flex items-center border-b-[1.5px] border-ink py-1.5 pr-3 pl-1.5 lg:hidden">
         {step === 1 ? (
           <Link
-            href="/"
+            href="/beranda"
             aria-label="Kembali ke beranda"
             className="flex size-11 items-center justify-center text-xl text-ink hover:text-ink"
           >

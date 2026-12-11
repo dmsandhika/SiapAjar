@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Archivo, IBM_Plex_Mono, Plus_Jakarta_Sans, Tinos } from "next/font/google";
-import { AppShell } from "@/components/app-shell";
 import { NotifHost } from "@/components/notif-host";
 import "./globals.css";
 
@@ -19,11 +18,11 @@ const plexMono = IBM_Plex_Mono({
   display: "swap",
 });
 
-// Hanya untuk wordmark logo.
+// Wordmark logo dan landing page.
 const jakarta = Plus_Jakarta_Sans({
   variable: "--font-jakarta",
   subsets: ["latin"],
-  weight: ["800"],
+  weight: ["400", "500", "600", "700", "800"],
   display: "swap",
 });
 
@@ -48,7 +47,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${archivo.variable} ${plexMono.variable} ${tinos.variable} ${jakarta.variable} h-full antialiased`}
     >
       <body className="min-h-full bg-paper text-ink font-sans flex flex-col">
-        <AppShell>{children}</AppShell>
+        {children}
         <NotifHost />
       </body>
     </html>

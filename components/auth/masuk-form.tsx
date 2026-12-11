@@ -21,7 +21,7 @@ const TUTUP_INFO = "Pendaftaran akun baru sedang ditutup. Pengguna yang sudah pu
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Hanya path internal agar parameter `next` tidak bisa dipakai untuk membuka situs lain. */
-const amanNext = (raw: string | null) => (raw && raw.startsWith("/") && !raw.startsWith("//") ? raw : "/");
+const amanNext = (raw: string | null) => (raw && raw.startsWith("/") && !raw.startsWith("//") ? raw : "/beranda");
 
 export function MasukForm() {
   const router = useRouter();

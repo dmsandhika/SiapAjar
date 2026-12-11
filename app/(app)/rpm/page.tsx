@@ -6,7 +6,7 @@ export default function RpmPage() {
     <main className="flex flex-1 flex-col">
       <header className="flex items-center border-b-[1.5px] border-ink py-1.5 pr-3 pl-1.5 lg:px-10 lg:py-5">
         <Link
-          href="/"
+          href="/beranda"
           aria-label="Kembali"
           className="flex size-11 items-center justify-center text-ink hover:text-ink lg:hidden"
         >

@@ -7,9 +7,9 @@ export async function GET(request: Request) {
   const code = searchParams.get("code");
 
   // Hanya path internal; tolak "//host" dan URL absolut agar tidak jadi open redirect.
-  const nextRaw = searchParams.get("next") ?? "/";
+  const nextRaw = searchParams.get("next") ?? "/beranda";
   const next =
-    nextRaw.startsWith("/") && !nextRaw.startsWith("//") && !nextRaw.includes("\\") ? nextRaw : "/";
+    nextRaw.startsWith("/") && !nextRaw.startsWith("//") && !nextRaw.includes("\\") ? nextRaw : "/beranda";
   // Pesan untuk ditampilkan di halaman tujuan (toast); hanya nilai yang dikenal.
   const notifRaw = searchParams.get("notif");
   const notif = notifRaw && ["terkonfirmasi", "masuk", "reset"].includes(notifRaw) ? notifRaw : null;
