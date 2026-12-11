@@ -52,6 +52,31 @@ MVP hanya memuat fitur P1. Fitur P2 dan P3 dikerjakan setelah ada masukan dari g
 | Ekspor ke Google Form | P3 | Kuis online langsung jadi. |
 | Bot Telegram | P3 | Buat soal cepat lewat chat. |
 
+### Peta fitur tambahan dan paketnya (usulan 12 Des 2026)
+
+Status: ide dan prioritas, belum dikerjakan kecuali disebut "ada". Urutan pengerjaan mengikuti tabel; semua perlu divalidasi ke 5–10 guru sebelum dibangun.
+
+| Fitur | Kelompok | Paket | Usaha | Biaya model | Catatan |
+| --- | --- | --- | --- | --- | --- |
+| Soal remedial dan pengayaan | Kerjakan dulu | Basic | Kecil | Memakai kuota soal | Dari kisi-kisi yang ada; versi awal tanpa data siswa (guru memilih indikator) |
+| Asesmen diagnostik awal bab | Kerjakan dulu | Basic | Kecil | Memakai kuota soal | Mode baru di generator soal |
+| Versi soal sederhana untuk siswa berkebutuhan khusus | Kerjakan dulu | Basic | Kecil | Memakai kuota soal | Satu opsi "sederhanakan" di form; tujuan pembelajaran tidak berubah |
+| Unduh PDF | Kerjakan dulu | Basic | Kecil | Tanpa model | |
+| Paket soal A/B (urutan diacak) | Kerjakan dulu | Basic | Kecil | Tanpa model | Sudah ada di tabel fitur (P2) |
+| Beberapa profil sekolah/kop | Kerjakan dulu | Basic (3), Pro (10) | Kecil | Tanpa model | Untuk guru yang mengajar di lebih dari satu sekolah |
+| Koreksi LJK lewat kamera HP | Taruhan besar | Basic | Besar | Tanpa model | Pembeda dan pengikat terkuat. Butuh prototipe dan uji dengan lembar sungguhan (cahaya, miring, lecek) sebelum dijanjikan |
+| Analisis butir soal (kesukaran, daya beda, pengecoh) | Taruhan besar | Basic | Sedang | Tanpa model | Paling mudah setelah koreksi LJK, atau dari skor yang diinput manual/CSV |
+| **RPM** | Inti Pro | Pro | Besar | Besar (keluaran panjang) | Tidak ada di Basic; kuota terpisah dari soal |
+| LKPD dari RPM | Setelah RPM | Pro | Kecil | Sedang | |
+| Deskripsi rapor | Taruhan besar | Pro, kredit terpisah | Sedang | Per siswa (±Rp150 per siswa, taksiran) | Musiman (akhir semester), paket semester cocok. Data siswa tidak disimpan; nama hanya di browser |
+| Soal dari PDF materi, diagram otomatis, ekspor Google Form, ilustrasi AI | Fitur Pro lain | Pro | Beragam | Beragam | Lihat tabel fitur dan bagian "Gambar untuk soal" |
+| Koreksi esai dengan rubrik (saran skor AI) | Ditunda | Pro | Besar | Sedang | Sensitif soal keadilan penilaian; setelah produk dasar kuat |
+| Kuis online lewat link/QR | Ditunda | — | Besar | — | Aplikasi siswa tersendiri, beban server, pesaing kuat; ekspor Google Form lebih murah |
+| Bank soal bersama per MGMP/KKG | Ditunda | — | Besar | — | Baru berguna setelah pengguna ribuan; perlu moderasi dan perhatian hak cipta |
+| Slide dari RPM, jurnal mengajar, laporan ke orang tua | Ditunda | — | Sedang | — | Slide ramai pesaing; jurnal kurang pembeda; laporan orang tua berisiko privasi |
+
+**Catatan privasi.** Fitur yang menyangkut data siswa (rapor, LJK, analisis butir) menambah kewajiban privasi. Rancang penyimpanan seminimal mungkin dan perbarui halaman Privasi sebelum fitur diluncurkan, bukan sesudahnya.
+
 ## Alur pengguna dan halaman
 
 Guru harus bisa sampai ke dokumen siap cetak dalam 4 langkah, tanpa wajib login.
@@ -216,7 +241,7 @@ Gratis sampai sekitar 100 guru aktif per bulan; billing dibuka di fase 3 (kira-k
 
 ### Keputusan terbaru (12 Des 2026): tingkat gratis dan Basic
 
-Tabel paket di bawah adalah draf awal. Arah yang sekarang dipilih menggantikan angka kuota di dalamnya:
+Arah kuota yang dipilih (tabel paket lengkap ada di subbagian "Usulan paket dan harga" di bawah):
 
 | Pengguna | Jatah generate | Catatan |
 | --- | --- | --- |
@@ -238,12 +263,38 @@ Yang berubah di kode saat ini dikerjakan (bersamaan dengan billing, bukan sekara
 
 Selama beta, kuota tetap tamu 3 dan login 15 per 7 hari (diatur di Pengaturan admin). Beri label "kuota beta, bisa berubah" supaya penurunan nanti tidak terasa diambil.
 
-| Paket | Harga | Isi |
-| --- | --- | --- |
-| Gratis | Rp0 | 10 dokumen per bulan, unduh Word, kop sekolah |
-| Guru Pro | Rp39.000/bulan atau Rp349.000/tahun (hemat 25%) | 60 dokumen per bulan, PDF, paket soal A/B, bank soal, soal dari PDF materi |
-| Isi ulang | Rp20.000 sekali bayar | 15 dokumen, berlaku 90 hari |
-| Sekolah | Rp25.000/guru/bulan, min. 10 guru, per semester | Kop seragam, invoice untuk laporan BOS |
+### Usulan paket dan harga (12 Des 2026)
+
+Paket prabayar (QRIS tidak mendukung tagihan berulang): bayar satu bulan atau satu semester, tidak ditagih otomatis, pengingat H-3. Angka masih usulan; uji ke guru sebelum ditetapkan.
+
+| | Gratis | Basic | Pro |
+| --- | --- | --- | --- |
+| Harga | Rp0 | Rp19.000/bulan atau Rp99.000/semester | Rp49.000/bulan atau Rp249.000/semester |
+| Generate soal | 3/bulan | 15/bulan | 40/bulan |
+| RPM | tidak ada | tidak ada | 8/bulan (perkiraan; ukur dulu setelah RPM jadi) |
+| Kunci, pembahasan, kisi-kisi, Ganti, Edit | ya | ya | ya |
+| Unduh Word + kop sekolah | ya, dengan tulisan kecil "dibuat dengan SiapAjar" | ya, tanpa tulisan itu | ya, tanpa tulisan itu |
+| Riwayat | 5 terakhir | 30 terakhir | 100 terakhir |
+| Unduh PDF, paket soal A/B | tidak ada | ya | ya |
+| Profil sekolah/kop | 1 | 3 | 10 |
+| Remedial/pengayaan, diagnostik, versi sederhana | tidak ada | ya (memakai kuota soal) | ya |
+| Koreksi LJK kamera + analisis butir | tidak ada | ya | ya |
+| LKPD, deskripsi rapor (kredit terpisah) | tidak ada | tidak ada | ya |
+| Soal dari PDF, diagram, ekspor Google Form, ilustrasi AI (kredit gambar terpisah) | tidak ada | tidak ada | ya |
+| Sekolah (nanti) | | | sekitar Rp35.000/guru/bulan, minimal 10 guru, invoice, kop seragam, laporan BOS |
+
+Tamu tanpa akun mendapat 0 generate. Referral nantinya menambah hari Basic (misalnya +7 hari per teman aktif, dengan batas), bukan lagi tambahan kuota generate.
+
+**Dasar harga.** Biaya satu paket soal ±Rp530 (tarif Gemini berbayar mulai 1 Jan 2027). Basic pada pemakaian penuh (15 soal) ±Rp8.000 dari Rp19.000. Pro pada pemakaian penuh (40 soal ditambah 8 RPM, RPM ditaksir Rp1.500–2.000) ±Rp34.000 dari Rp49.000. Gratis maksimal ±Rp1.600 per akun per bulan. Daya beli: MagicSchool Plus ±US$100 per tahun (https://www.magicschool.ai/pricing), sedangkan guru honorer/swasta di Indonesia bergaji jauh lebih rendah. Harga semester Basic Rp99.000 sengaja di bawah Rp100.000 agar tetap bebas MDR QRIS. Pencarian harga produk sejenis di Indonesia belum menemukan pembanding lokal.
+
+**Urutan peluncuran**
+1. Basic dulu: PDF, paket A/B, beberapa kop (kecil, tanpa biaya model) ditambah billing Midtrans. Fitur "kerjakan dulu" lain menyusul.
+2. Pro setelah RPM jadi dan biayanya terukur. Sebelum itu tampilkan "Pro segera hadir" dengan daftar tunggu; daftar tunggu sekaligus mengukur minat.
+3. LJK, analisis butir, rapor, dan fitur Pro lain ditambahkan bertahap; pelanggan otomatis mendapatkannya. Jangan menjual fitur sebelum jadi.
+
+**Validasi harga.** Tanyakan ke 5–10 guru: dengan fitur ini, apakah Rp19.000 per bulan dibayar, dan di harga berapa terasa terlalu mahal. Ukur juga fitur mana yang paling sering mereka kerjakan atau keluhkan.
+
+**Landing page.** Tambahkan bagian paket/"segera hadir" setelah billing dan harga tervalidasi. Sebelum itu: tampilkan peta fitur "segera hadir" tanpa harga dan tombol daftar tunggu untuk Pro; harga tidak dipasang sebelum divalidasi. Landing juga perlu contoh hasil (paket soal jadi dan cuplikan Word) karena tamu tidak lagi mendapat jatah generate.
 
 ### Gambar untuk soal (rencana, paket Pro)
 
@@ -266,7 +317,7 @@ Status: ide, belum dikerjakan. Dikerjakan setelah login, kuota, dan billing jala
 
 **Risiko:** gambar salah secara ilmiah (misalnya organ atau rantai makanan keliru), gaya antar-gambar tidak konsisten, dan model gambar dihentikan atau diganti. Mitigasi: pratinjau wajib, diagram penting memakai gambar terprogram, model dipilih lewat konfigurasi, bukan ditulis tetap di kode.
 
-**Biaya AI per dokumen.** ±1.500 token input + 4.000 token output. Tarif berbayar Gemini Flash $0,75 / $3,75 per 1 juta token sampai 31 Des 2026, lalu $1,50 / $7,50 mulai 1 Jan 2027 (https://ai.google.dev/gemini-api/docs/pricing). Asumsi kurs Rp16.500/USD → sekitar Rp270–530 per dokumen. Guru Pro yang menghabiskan 60 dokumen ≈ Rp32.000, masih di bawah Rp39.000. Jika biaya pengguna gratis > 30% pendapatan, turunkan kuota gratis ke 5.
+**Biaya AI per dokumen.** ±1.500 token input + 4.000 token output. Tarif berbayar Gemini Flash $0,75 / $3,75 per 1 juta token sampai 31 Des 2026, lalu $1,50 / $7,50 mulai 1 Jan 2027 (https://ai.google.dev/gemini-api/docs/pricing). Asumsi kurs Rp16.500/USD → sekitar Rp270–530 per dokumen. Hitungan per paket ada di "Dasar harga" pada usulan paket. Jika biaya pengguna gratis > 30% pendapatan, turunkan kuota gratis.
 
 **Privasi.** Di tier gratis Gemini API data dipakai Google untuk memperbaiki produk; di tier berbayar tidak. Pindah ke tier berbayar begitu ada pengguna berbayar.
 
