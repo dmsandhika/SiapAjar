@@ -1,15 +1,15 @@
-// Pembatas sederhana per IP, di memori proses.
-// Cukup untuk MVP satu instance; di Vercel (serverless) hitungannya bisa
-// terpecah antar instance, jadi ganti ke Upstash Redis sebelum rilis publik.
+// Pembatas per kunci (mis. per IP).
+// - Jika Upstash Redis dikonfigurasi (UPSTASH_REDIS_REST_URL/TOKEN atau
+//   KV_REST_API_URL/TOKEN dari integrasi Vercel), hitungan dibagi antar instance.
+// - Jika tidak, atau Redis sedang bermasalah, jatuh ke hitungan di memori proses
+//   (cukup untuk pengembangan lokal; di serverless hitungannya terpecah).
+
+type Result = { ok: true } | { ok: false; retryAfterSec: number };
 
 type Bucket = { count: number; resetAt: number };
 const buckets = new Map<string, Bucket>();
 
-export function checkRateLimit(
-  key: string,
-  limit: number,
-  windowMs: number,
-): { ok: true } | { ok: false; retryAfterSec: number } {
+function checkMemory(key: string, limit: number, windowMs: number): Result {
   const now = Date.now();
 
   // Bersihkan entri kedaluwarsa agar Map tidak tumbuh tanpa batas.
@@ -27,4 +27,73 @@ export function checkRateLimit(
   }
   bucket.count += 1;
   return { ok: true };
+}
+
+function redisConfig() {
+  const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
+  return url && token ? { url: url.replace(/\/+$/, ""), token } : null;
+}
+
+type PipelineItem = { result?: unknown; error?: string };
+
+async function pipeline(
+  cfg: { url: string; token: string },
+  commands: (string | number)[][],
+): Promise<PipelineItem[]> {
+  const res = await fetch(`${cfg.url}/pipeline`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${cfg.token}`, "content-type": "application/json" },
+    body: JSON.stringify(commands),
+    signal: AbortSignal.timeout(2500),
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error(`redis http ${res.status}`);
+  const json = (await res.json()) as PipelineItem[];
+  const bad = json.find((r) => r.error);
+  if (bad) throw new Error(`redis: ${bad.error}`);
+  return json;
+}
+
+async function checkRedis(
+  cfg: { url: string; token: string },
+  key: string,
+  limit: number,
+  windowMs: number,
+): Promise<Result> {
+  const redisKey = `siapajar:rl:${key}`;
+  const windowSec = Math.ceil(windowMs / 1000);
+
+  const [incr, ttl] = await pipeline(cfg, [
+    ["INCR", redisKey],
+    ["TTL", redisKey],
+  ]);
+  const count = Number(incr.result);
+  let ttlSec = Number(ttl.result);
+
+  // Kunci baru (atau tanpa kedaluwarsa karena kegagalan sebelumnya): pasang jendela waktunya.
+  if (count === 1 || ttlSec < 0) {
+    await pipeline(cfg, [["EXPIRE", redisKey, windowSec]]);
+    ttlSec = windowSec;
+  }
+
+  if (count > limit) return { ok: false, retryAfterSec: Math.max(1, ttlSec) };
+  return { ok: true };
+}
+
+export async function checkRateLimit(
+  key: string,
+  limit: number,
+  windowMs: number,
+): Promise<Result> {
+  const cfg = redisConfig();
+  if (cfg) {
+    try {
+      return await checkRedis(cfg, key, limit, windowMs);
+    } catch (e) {
+      // Jangan memblokir guru karena masalah penyimpanan: pakai hitungan memori.
+      console.warn("[rate-limit] Redis gagal, pakai memori:", e instanceof Error ? e.message : e);
+    }
+  }
+  return checkMemory(key, limit, windowMs);
 }

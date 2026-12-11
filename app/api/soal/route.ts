@@ -19,7 +19,7 @@ function fail(status: number, error: string, headers?: HeadersInit) {
 
 export async function POST(request: Request) {
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "anon";
-  const limit = checkRateLimit(`soal:${ip}`, LIMIT_PER_HARI, HARI_MS);
+  const limit = await checkRateLimit(`soal:${ip}`, LIMIT_PER_HARI, HARI_MS);
   if (!limit.ok) {
     return fail(
       429,
