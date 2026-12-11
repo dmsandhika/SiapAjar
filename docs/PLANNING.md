@@ -214,6 +214,27 @@ Dengan 1–2 jam per hari, MVP dirilis di akhir minggu ke-4.
 
 Gratis sampai sekitar 100 guru aktif per bulan; billing dibuka di fase 3 (kira-kira bulan ke-3), paket gratis tetap ada.
 
+### Keputusan terbaru (12 Des 2026): tingkat gratis dan Basic
+
+Tabel paket di bawah adalah draf awal. Arah yang sekarang dipilih menggantikan angka kuota di dalamnya:
+
+| Pengguna | Jatah generate | Catatan |
+| --- | --- | --- |
+| Tamu (tanpa akun) | 0 | Hanya melihat contoh hasil di landing; "Coba gratis" mengarah ke login |
+| Akun gratis (login) | 3 per bulan | Uji coba yang berarti, bukan pemakaian rutin |
+| Basic (berbayar) | sekitar 15, angka final menunggu harga | Harga dan isi lain belum ditentukan |
+
+Alasan: kuota gratis 15 per minggu membuat guru tidak perlu bayar; kuota tamu per IP merugikan sekolah yang berbagi Wi-Fi; akun memberi email untuk penawaran upgrade.
+
+Yang berubah di kode saat ini dikerjakan (bersamaan dengan billing, bukan sekarang):
+- Jendela kuota dari 7 hari menjadi bulanan (rekomendasi: reset tiap tanggal 1). Sekarang `JENDELA_KUOTA_MS` di `lib/akses-soal.ts` = 7 hari.
+- Kuota tamu 0, tombol "Coba gratis" di landing menuju login, landing perlu contoh hasil (paket soal jadi dan cuplikan Word).
+- Teks landing, FAQ, dan halaman Privasi disesuaikan.
+- Referral: bonus dikecilkan atau dibatasi per bulan agar tidak menggantikan Basic; nanti bisa menjadi diskon Basic.
+- "Ganti" dan "Edit" per soal tetap tidak memakai jatah generate.
+
+Selama beta, kuota tetap tamu 3 dan login 15 per 7 hari (diatur di Pengaturan admin). Beri label "kuota beta, bisa berubah" supaya penurunan nanti tidak terasa diambil.
+
 | Paket | Harga | Isi |
 | --- | --- | --- |
 | Gratis | Rp0 | 10 dokumen per bulan, unduh Word, kop sekolah |
