@@ -18,8 +18,16 @@ import {
   WidthType,
 } from "docx";
 import { buildKisiKisi, NAMA_LEVEL } from "@/lib/kisi-kisi";
-import type { JenisSoal } from "@/lib/data/mapel";
 import { susunPaket, type ModePaket } from "@/lib/paket-ab";
+import {
+  JUDUL_BAGIAN,
+  HURUF_OPSI,
+  namaBerkas,
+  romawiKelas,
+  teksKunci,
+  unduhBlob,
+  URUTAN_JENIS,
+} from "@/lib/soal-dokumen-umum";
 import type { Kop, SoalInput, SoalItem, SoalOutput } from "@/lib/schemas";
 
 export type SoalDocData = {
@@ -40,16 +48,6 @@ const SIZE_SMALL = 22;
 const PAGE = { width: 11906, height: 16838 };
 const MARGIN = { top: 1134, bottom: 1134, left: 1417, right: 1417 };
 const CONTENT_WIDTH = PAGE.width - MARGIN.left - MARGIN.right; // 9072
-
-const ROMAWI = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
-const HURUF_OPSI = ["a", "b", "c", "d"];
-
-const JUDUL_BAGIAN: Record<JenisSoal, string> = {
-  pilihan_ganda: "Pilihlah jawaban yang paling tepat!",
-  isian: "Isilah titik-titik berikut dengan jawaban yang benar!",
-  esai: "Jawablah pertanyaan berikut dengan jelas dan lengkap!",
-};
-const URUTAN_JENIS: JenisSoal[] = ["pilihan_ganda", "isian", "esai"];
 
 const NO_BORDER = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" } as const;
 const NO_BORDERS = {
@@ -127,7 +125,7 @@ function kopSekolah(d: DocPaket) {
       // Garis kop: tebal di atas, tipis di bawah (gaya surat resmi).
       border: { bottom: { style: BorderStyle.THICK_THIN_SMALL_GAP, size: 18, space: 6, color: "000000" } },
       children: runs(
-        `${hasil.judul} · ${input.mapel} · Kelas ${ROMAWI[Number(input.kelas)] ?? input.kelas}`.toUpperCase(),
+        `${hasil.judul} · ${input.mapel} · Kelas ${romawiKelas(input.kelas)}`.toUpperCase(),
         { size: SIZE_SMALL },
       ),
     }),
@@ -136,7 +134,7 @@ function kopSekolah(d: DocPaket) {
 
 function identitas(d: DocPaket) {
   const { input } = d;
-  const kelas = `${ROMAWI[Number(input.kelas)] ?? input.kelas} (${input.jenjang})`;
+  const kelas = `${romawiKelas(input.kelas)} (${input.jenjang})`;
   const TITIK = ".".repeat(28);
   const kiri: [string, string][] = [
     ["Mata Pelajaran", input.mapel],
@@ -265,9 +263,7 @@ function tabelKunci(d: DocPaket) {
     ),
   });
   const rows = d.hasil.soal.map((s) => {
-    const idx = HURUF_OPSI.indexOf(s.jawaban.toLowerCase());
-    const kunci =
-      s.jenis === "pilihan_ganda" && s.opsi?.[idx] ? `${s.jawaban}. ${s.opsi[idx]}` : s.jawaban;
+    const kunci = teksKunci(s);
     return new TableRow({
       cantSplit: true,
       children: [
@@ -365,24 +361,11 @@ export function buildSoalDocument(d: SoalDocData): Document {
 }
 
 export function soalDocxFilename(d: SoalDocData): string {
-  const slug = d.hasil.judul
-    .normalize("NFKD")
-    .replace(/[^\w\s-]/g, "")
-    .trim()
-    .replace(/\s+/g, "-")
-    .slice(0, 60);
-  return `${slug || "soal"}${d.paket === "ab" ? "-paket-AB" : ""}.docx`;
+  return `${namaBerkas(d)}.docx`;
 }
 
 /** Hanya di browser: buat .docx lalu picu unduhan. */
 export async function downloadSoalDocx(d: SoalDocData): Promise<void> {
   const blob = await Packer.toBlob(buildSoalDocument(d));
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = soalDocxFilename(d);
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  unduhBlob(blob, soalDocxFilename(d));
 }

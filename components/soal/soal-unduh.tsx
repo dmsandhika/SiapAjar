@@ -25,6 +25,9 @@ function muatKop(): KopForm {
   }
 }
 
+type Format = "docx" | "pdf";
+const NAMA_FORMAT: Record<Format, string> = { docx: "Word", pdf: "PDF" };
+
 const labelCls = "font-mono text-[11.5px] font-semibold tracking-[0.5px] uppercase";
 const inputCls =
   "h-10 w-full min-w-0 border-0 bg-transparent p-0 text-[17px] font-semibold text-ink outline-none placeholder:font-normal placeholder:text-bubble focus-visible:bg-pen-tint";
@@ -45,7 +48,7 @@ export function SoalUnduh({
   const userId = auth.status === "in" ? auth.user.id : null;
   const [simpan, setSimpan] = useState(true);
   const [paket, setPaket] = useState<ModePaket>("satu");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<Format | null>(null);
   const [error, setError] = useState<string | null>(null);
   // Sudah masuk: kop dari akun mengisi form (hanya jika guru belum mengetik sekolah).
   useEffect(() => {
@@ -71,18 +74,24 @@ export function SoalUnduh({
     setError(null); // pesan lama tidak relevan lagi setelah guru mengetik
   };
 
-  async function unduh() {
+  async function unduh(format: Format) {
     setError(null);
     const parsed = kopSchema.safeParse(kop);
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? "Data kop belum lengkap.");
       return;
     }
-    setBusy(true);
+    setBusy(format);
     try {
-      // Library docx baru dimuat saat dibutuhkan agar halaman awal tetap ringan.
-      const { downloadSoalDocx } = await import("@/lib/docx/soal-docx");
-      await downloadSoalDocx({ kop: parsed.data, input, hasil, paket });
+      // Library dokumen baru dimuat saat dibutuhkan agar halaman awal tetap ringan.
+      const data = { kop: parsed.data, input, hasil, paket };
+      if (format === "pdf") {
+        const { downloadSoalPdf } = await import("@/lib/pdf/soal-pdf");
+        await downloadSoalPdf(data);
+      } else {
+        const { downloadSoalDocx } = await import("@/lib/docx/soal-docx");
+        await downloadSoalDocx(data);
+      }
       let akunTersimpan: boolean | null = null; // null = tidak mencoba menyimpan ke akun
       try {
         if (simpan) localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed.data));
@@ -104,15 +113,15 @@ export function SoalUnduh({
       }
       notif.sukses(
         akunTersimpan === true
-          ? "File Word sudah diunduh dan kop disimpan di akun Anda."
-          : "File Word sudah diunduh.",
+          ? `File ${NAMA_FORMAT[format]} sudah diunduh dan kop disimpan di akun Anda.`
+          : `File ${NAMA_FORMAT[format]} sudah diunduh.`,
       );
       if (akunTersimpan === false) notif.info("Kop belum tersimpan di akun. Coba unduh lagi nanti.");
     } catch {
-      setError("Gagal membuat dokumen Word. Coba lagi.");
-      notif.galat("Gagal membuat dokumen Word. Coba lagi.");
+      setError(`Gagal membuat dokumen ${NAMA_FORMAT[format]}. Coba lagi.`);
+      notif.galat(`Gagal membuat dokumen ${NAMA_FORMAT[format]}. Coba lagi.`);
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
 
@@ -157,9 +166,9 @@ export function SoalUnduh({
           noValidate
           onSubmit={(e) => {
             e.preventDefault();
-            void unduh();
+            void unduh("docx");
           }}
-          className="flex flex-col px-5 pb-44 lg:pb-5"
+          className="flex flex-col px-5 pb-52 lg:pb-5"
         >
           <div className="flex flex-col gap-1 border-b border-line pt-3.5 pb-3">
             <label htmlFor="sekolah" className={labelCls}>Nama sekolah</label>
@@ -279,13 +288,25 @@ export function SoalUnduh({
           <div className="fixed inset-x-0 bottom-0 z-10 flex flex-col gap-2 border-t-[1.5px] border-ink bg-paper px-5 pt-3 pb-5 lg:static lg:mt-4 lg:border-t-0 lg:bg-transparent lg:p-0">
             <button
               type="submit"
-              disabled={busy}
-              aria-busy={busy}
+              disabled={busy !== null}
+              aria-busy={busy === "docx"}
               className="flex h-[54px] cursor-pointer items-center justify-between bg-pen px-[18px] text-[19px] font-extrabold font-stretch-[75%] tracking-[0.3px] text-white uppercase hover:bg-pen-dark disabled:cursor-wait disabled:opacity-70 lg:h-[52px] lg:text-lg"
             >
-              <span className="whitespace-nowrap">{busy ? "Menyiapkan…" : "Unduh Word"}</span>
+              <span className="whitespace-nowrap">{busy === "docx" ? "Menyiapkan…" : "Unduh Word"}</span>
               <span className="font-mono text-xs font-medium tracking-normal whitespace-nowrap text-[#d9e0fa] normal-case">
                 {paket === "ab" ? ".docx · paket A dan B" : ".docx · 3 bagian"}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void unduh("pdf")}
+              disabled={busy !== null}
+              aria-busy={busy === "pdf"}
+              className="flex h-[46px] cursor-pointer items-center justify-between border-[1.5px] border-ink bg-paper px-[18px] text-base font-extrabold font-stretch-[75%] tracking-[0.3px] text-ink uppercase hover:bg-pen-tint disabled:cursor-wait disabled:opacity-70"
+            >
+              <span className="whitespace-nowrap">{busy === "pdf" ? "Menyiapkan…" : "Unduh PDF"}</span>
+              <span className="font-mono text-xs font-medium tracking-normal whitespace-nowrap text-muted normal-case">
+                {paket === "ab" ? ".pdf · paket A dan B" : ".pdf"}
               </span>
             </button>
           </div>
