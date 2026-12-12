@@ -26,6 +26,9 @@ const FITUR: { judul: string; isi: string }[] = [
   { judul: "Ganti dan edit tiap soal", isi: "Kurang cocok? Minta soal pengganti dengan arahan Anda, atau ubah teksnya sendiri." },
   { judul: "Riwayat di akun Anda", isi: "Soal yang sudah dibuat tersimpan di akun, siap dibuka dan diunduh lagi kapan saja." },
   { judul: "Mapel apa pun, SD sampai SMK", isi: "Pilih dari daftar, atau tulis sendiri mapel kejuruan, muatan lokal, dan madrasah." },
+  { judul: "Paket soal A/B", isi: "Urutan soal dan opsi diacak menjadi Paket B, supaya siswa yang duduk bersebelahan tidak saling menyontek." },
+  { judul: "Unduh Word atau PDF", isi: "Word untuk diedit lagi, PDF untuk langsung dicetak. Isinya sama: kop, soal, kunci, dan kisi-kisi." },
+  { judul: "Kop sekolah tersimpan", isi: "Simpan data sekolah dan tanda tangan sekali, lalu pakai di setiap dokumen. Bisa beberapa profil kop." },
 ];
 
 const SEGERA = [
@@ -35,7 +38,6 @@ const SEGERA = [
   ["Deskripsi rapor", "Kalimat deskripsi per siswa yang personal dan tidak seragam, dari nilai dan catatan singkat."],
   ["LKPD dari RPM", "Lembar kerja siswa lengkap dengan aktivitas dan pertanyaan pemantik."],
   ["Soal remedial dan pengayaan", "Soal baru untuk indikator yang belum tuntas, dan soal HOTS bagi yang sudah tuntas."],
-  ["Paket soal A/B dan unduh PDF", "Urutan soal dan opsi diacak supaya siswa tidak saling menyontek."],
 ] as const;
 
 const FAQ = [
@@ -43,7 +45,7 @@ const FAQ = [
   ["Apakah saya harus membuat akun?", "Tidak untuk mencoba. Tanpa akun Anda tetap bisa membuat soal dengan batas mingguan yang lebih kecil. Masuk dengan Google atau email untuk batas yang lebih besar dan untuk menyimpan data kop sekolah."],
   ["Mata pelajaran apa saja yang bisa dibuat?", "Jenjang SD, SMP, SMA, dan SMK. Pilih dari daftar mata pelajaran, atau ketik sendiri bila mapel Anda tidak ada, misalnya mapel kejuruan."],
   ["Bagaimana kalau batas mingguan habis?", "Batas terisi lagi 7 hari setelah pemakaian pertama. Dokumen yang sudah diunduh tetap milik Anda."],
-  ["Kapan RPM dan fitur lainnya tersedia?", "Semuanya sedang disiapkan. Saat ini yang sudah bisa dipakai adalah pembuatan soal ujian lengkap dengan kunci dan kisi-kisi. Daftar fitur yang sedang disiapkan ada di bagian Segera hadir."],
+  ["Kapan RPM dan fitur lainnya tersedia?", "Semuanya sedang disiapkan. Saat ini yang sudah bisa dipakai adalah pembuatan soal ujian lengkap dengan kunci dan kisi-kisi, Paket A/B, serta unduhan Word dan PDF. Daftar fitur yang sedang disiapkan ada di bagian Segera hadir."],
 ] as const;
 
 function Centang({ c = "#fff", s = 18 }: { c?: string; s?: number }) {

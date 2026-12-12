@@ -38,7 +38,7 @@ function Sel({ label, children, className = "" }: { label: string; children: Rea
 const SEGERA = [
   { judul: "Buat RPM", isi: "Rancangan Pembelajaran Mendalam, siap diserahkan." },
   { judul: "Bank soal pribadi", isi: "Kumpulkan soal terbaik, pakai ulang untuk ujian berikutnya." },
-  { judul: "Paket soal A/B", isi: "Dua versi soal dari materi yang sama untuk mencegah mencontek." },
+  { judul: "Koreksi LJK lewat kamera", isi: "Foto lembar jawaban siswa, nilai keluar otomatis dari kunci soal Anda." },
 ];
 
 /** Isi dashboard. Semua data khusus pengguna dimuat di browser, jadi halamannya tetap statis. */
