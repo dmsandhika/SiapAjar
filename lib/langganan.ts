@@ -105,3 +105,44 @@ export async function paketUntukUser(userId: string): Promise<Paket> {
   const aktif = pilihAktif((data as Row[]).map(dariRow), (id) => paket.find((p) => p.id === id)?.urutan);
   return (aktif && paket.find((p) => p.id === aktif.paketId)) || bawaan;
 }
+
+/** Langganan berbayar dari satu pesanan. Aman dipanggil berulang: pesanan_id unik, jadi tidak pernah ganda. */
+export async function aktifkanDariPesanan(p: { pesananId: string; userId: string; paketId: string; hari: number }): Promise<{ ok: true; baru: boolean } | { ok: false }> {
+  const db = getAdminClient();
+  if (!db) return { ok: false };
+  // Membeli paket yang sama saat masih berlaku = perpanjangan: mulai setelah yang sekarang berakhir.
+  const { data: ada, error: e0 } = await db.from("langganan").select("*").eq("user_id", p.userId).is("dicabut_at", null);
+  if (e0) return { ok: false };
+  const sekarang = Date.now();
+  let mulai = sekarang;
+  for (const r of (ada ?? []) as Row[]) {
+    if (r.paket_id !== p.paketId || r.berakhir === null) continue;
+    mulai = Math.max(mulai, Date.parse(r.berakhir));
+  }
+  const { error } = await db.from("langganan").insert({
+    user_id: p.userId,
+    paket_id: p.paketId,
+    mulai: new Date(mulai).toISOString(),
+    berakhir: new Date(mulai + p.hari * 86_400_000).toISOString(),
+    sumber: "bayar",
+    catatan: `Pesanan ${p.pesananId}`,
+    pesanan_id: p.pesananId,
+  });
+  if (error) {
+    if (error.code === "23505") return { ok: true, baru: false };
+    console.warn("[langganan] gagal mengaktifkan pesanan:", error.message);
+    return { ok: false };
+  }
+  return { ok: true, baru: true };
+}
+
+/** Paket berbayar yang sedang berlaku untuk pengguna (untuk halaman Paket), atau null. */
+export async function langgananAktifUser(userId: string): Promise<{ paketId: string; paketNama: string; berakhir: string | null } | null> {
+  const db = getAdminClient();
+  if (!db) return null;
+  const { paket } = await getPaketLengkap();
+  const { data, error } = await db.from("langganan").select("*").eq("user_id", userId).is("dicabut_at", null);
+  if (error || !data) return null;
+  const a = pilihAktif((data as Row[]).map(dariRow), (id) => paket.find((p) => p.id === id)?.urutan);
+  return a ? { paketId: a.paketId, paketNama: paket.find((p) => p.id === a.paketId)?.nama ?? a.paketId, berakhir: a.berakhir } : null;
+}

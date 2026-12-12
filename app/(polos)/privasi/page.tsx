@@ -66,7 +66,10 @@ export default function PrivasiPage() {
         <p>
           Aplikasi berjalan di Vercel, login dan penyimpanan akun memakai Supabase, dan soal
           disusun oleh layanan AI (misalnya Google Gemini atau penyedia lain yang kami
-          hubungkan). Masing-masing punya kebijakan privasinya sendiri.
+          hubungkan). Pembayaran paket berbayar diproses oleh Midtrans; kami tidak melihat
+          maupun menyimpan nomor kartu, saldo e-wallet, atau data rekening Anda, hanya catatan
+          pesanan (paket, jumlah, status, waktu, dan jenis pembayaran). Masing-masing punya
+          kebijakan privasinya sendiri.
         </p>
 
         <h2 className="mt-6 mb-2 text-lg font-bold text-ink">Permintaan hapus data</h2>

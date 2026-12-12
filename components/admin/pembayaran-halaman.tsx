@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Field, inputCls, labelCls, primaryBtn } from "@/components/auth/field";
 import { konfirmasi, notif } from "@/lib/notif";
 import {
@@ -12,7 +12,9 @@ import {
   type ModeBayar,
   type StatusKunci,
 } from "@/lib/pembayaran-schemas";
-import { adminFetch } from "./admin-api";
+import { rupiah } from "@/lib/paket-schemas";
+import type { PesananAdmin } from "@/lib/pesanan-schemas";
+import { adminFetch, tanggal } from "./admin-api";
 import { Galat, JudulHalaman } from "./halaman";
 import { useMuat } from "./use-muat";
 
@@ -31,9 +33,61 @@ export function PembayaranHalaman() {
       ) : !r.ok ? (
         <Galat>{r.error}</Galat>
       ) : (
-        <FormKunci awal={r.data} />
+        <div className="flex max-w-[720px] flex-col gap-6">
+          <FormKunci awal={r.data} />
+          <AlamatWebhook />
+          <DaftarPesanan />
+        </div>
       )}
     </>
+  );
+}
+
+/** Alamat yang diisi di dashboard Midtrans (Settings > Configuration > Payment Notification URL). */
+function AlamatWebhook() {
+  // Alamat situs hanya diketahui di browser; di server (render awal) kosong.
+  const asal = useSyncExternalStore(() => () => {}, () => window.location.origin, () => "");
+  const alamat = asal ? `${asal}/api/pembayaran/notifikasi` : "";
+  return (
+    <section className="flex flex-col gap-2 border-[1.5px] border-ink bg-white p-4">
+      <h2 className={labelCls}>Alamat notifikasi (webhook)</h2>
+      <p className="text-sm text-muted">
+        Isi alamat ini di dashboard Midtrans, menu Settings, Configuration, Payment Notification URL, untuk Sandbox maupun Production. Dengan itu paket aktif begitu pembayaran masuk, walau pembeli menutup halamannya.
+      </p>
+      <input readOnly value={alamat} aria-label="Alamat notifikasi" onFocus={(e) => e.currentTarget.select()} className={`${inputCls} font-mono text-sm`} />
+    </section>
+  );
+}
+
+const NAMA_STATUS: Record<string, string> = { menunggu: "Menunggu", lunas: "Lunas", gagal: "Gagal", kedaluwarsa: "Kedaluwarsa" };
+
+function DaftarPesanan() {
+  const r = useMuat<{ tabelSiap: boolean; pesanan: PesananAdmin[] }>("/api/admin/pesanan");
+  return (
+    <section className="flex flex-col gap-2">
+      <h2 className={labelCls}>Pesanan terakhir</h2>
+      {!r ? (
+        <p className="text-sm text-muted">Memuat…</p>
+      ) : !r.ok ? (
+        <Galat>{r.error}</Galat>
+      ) : !r.data.tabelSiap ? (
+        <p className="text-sm text-muted">Tabel pesanan belum ada. Jalankan SQL pesanan di Supabase dulu.</p>
+      ) : r.data.pesanan.length === 0 ? (
+        <p className="text-sm text-muted">Belum ada pesanan.</p>
+      ) : (
+        <ul className="border-[1.5px] border-ink bg-white">
+          {r.data.pesanan.map((o) => (
+            <li key={o.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-ink/20 px-4 py-3 text-sm last:border-b-0">
+              <span>
+                <strong>{o.email || o.userId.slice(0, 8)}</strong> · {o.paketNama} {o.periode === "bulan" ? "1 bulan" : "1 semester"} · {rupiah(o.jumlah)}
+                <span className="block font-mono text-xs text-muted">{o.id} · {o.mode}{o.metode ? ` · ${o.metode}` : ""} · {tanggal(o.dibuat)}</span>
+              </span>
+              <span className="font-mono text-xs font-semibold uppercase">{NAMA_STATUS[o.status] ?? o.status}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 

@@ -66,6 +66,13 @@ export async function getKunciAktif(): Promise<KunciAktif> {
   return { mode: b.mode, clientKey: "", serverKey: "", sumber: "kosong" };
 }
 
+/** Server key untuk mode tertentu (pesanan lama tetap diperiksa dengan kunci mode saat dipesan). */
+export async function getServerKeyMode(mode: ModeBayar): Promise<string> {
+  const k = kunciModeDari(await bacaBaris(), mode);
+  if (k.serverKey) return k.serverKey;
+  return modeEnv() === mode ? (process.env.MIDTRANS_SERVER_KEY ?? "") : "";
+}
+
 const statusMode = (k: { clientKey: string; serverKey: string }): StatusKunciMode => ({
   clientKey: k.clientKey,
   serverKeyTerisi: k.serverKey !== "",

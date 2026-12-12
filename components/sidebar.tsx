@@ -7,12 +7,13 @@ import { useIsAdmin } from "@/lib/supabase/admin-flag";
 import { AccountMenu } from "./account-menu";
 import { BetaTag, Logo } from "./logo";
 
-// Menu MVP. Profil dan Paket menyusul di fase berikutnya.
+// Menu MVP. Profil menyusul di fase berikutnya.
 const NAV = [
   { href: "/beranda", label: "Dashboard" },
   { href: "/soal", label: "Buat soal" },
   { href: "/rpm", label: "Buat RPM" },
   { href: "/riwayat", label: "Riwayat" },
+  { href: "/paket", label: "Paket" },
 ] as const;
 
 /** Sidebar desktop (≥ lg). Di HP navigasi lewat header tiap halaman. */

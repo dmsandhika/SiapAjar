@@ -97,6 +97,12 @@ export function Dashboard() {
             Satu kali buat soal memakai 1 kuota, berapa pun jumlah soalnya. Kuota terisi lagi {kuota?.periode === "bulan" ? "30" : "7"} hari setelah pemakaian pertama.
             {kuota && kuota.bonus > 0 ? ` Sudah termasuk bonus undangan +${kuota.bonus}.` : ""}
           </span>
+          {kuota?.paketNama && (
+            <span className="text-[13.5px] text-ink-soft">
+              Paket {kuota.paketNama}.{" "}
+              <Link href="/paket" className="font-semibold text-pen underline hover:text-pen-dark">Lihat paket</Link>
+            </span>
+          )}
         </Sel>
 
         {masuk ? (
