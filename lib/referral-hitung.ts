@@ -4,9 +4,6 @@ import type { Pengaturan } from "@/lib/admin-schemas";
 export const ALFABET_KODE = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 export const POLA_KODE = /^[A-Z2-9]{8}$/;
 
-/** Akun yang lebih tua dari ini tidak bisa lagi "diundang" (mencegah klaim oleh pengguna lama). */
-export const UMUR_KLAIM_MAKS_MS = 7 * 24 * 60 * 60 * 1000;
-
 export type RincianBonus = { dariPengundang: number; total: number };
 
 /**

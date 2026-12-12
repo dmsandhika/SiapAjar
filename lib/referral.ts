@@ -1,7 +1,7 @@
 import "server-only";
 import { randomInt } from "node:crypto";
 import type { Pengaturan } from "@/lib/admin-schemas";
-import { ALFABET_KODE, hitungBonus, POLA_KODE, UMUR_KLAIM_MAKS_MS, type RincianBonus } from "@/lib/referral-hitung";
+import { ALFABET_KODE, hitungBonus, POLA_KODE, type RincianBonus } from "@/lib/referral-hitung";
 import { paketUntukUser } from "@/lib/langganan";
 import { getPengaturan } from "@/lib/settings";
 import { getAdminClient } from "@/lib/supabase/admin";
@@ -34,7 +34,7 @@ export async function ambilAtauBuatKode(userId: string): Promise<string | null> 
   return null;
 }
 
-export type StatusKlaim = "ok" | "tidak_berlaku" | "nonaktif" | "kode_salah" | "diri_sendiri" | "sudah_ada" | "akun_lama" | "galat";
+export type StatusKlaim = "ok" | "tidak_berlaku" | "nonaktif" | "kode_salah" | "diri_sendiri" | "sudah_ada" | "galat";
 
 /** Catat bahwa `userId` mendaftar lewat kode `kode`. Pengundang baru mendapat tambahan jatah setelah teman membuat soal pertamanya. */
 export async function klaimReferral(userId: string, kode: string): Promise<StatusKlaim> {
@@ -49,13 +49,12 @@ export async function klaimReferral(userId: string, kode: string): Promise<Statu
   if (!pemilik.data) return "kode_salah";
   const pengundangId = (pemilik.data as { user_id: string }).user_id;
   if (pengundangId === userId) return "diri_sendiri";
+  // Saling mengundang (A mengundang B, lalu B "mengundang" A) tidak dihitung.
+  const balik = await db.from("referral").select("id").eq("pengundang_id", userId).eq("diundang_id", pengundangId).maybeSingle();
+  if (balik.error) return "galat";
+  if (balik.data) return "diri_sendiri";
   // Penagihan nyala: hanya kode milik pemegang paket yang mengizinkan referral yang berlaku.
   if (p.penagihanAktif && !(await paketUntukUser(pengundangId)).bolehReferral) return "tidak_berlaku";
-
-  const akun = await db.auth.admin.getUserById(userId);
-  const dibuat = akun.data.user?.created_at ? Date.parse(akun.data.user.created_at) : NaN;
-  if (akun.error || Number.isNaN(dibuat)) return "galat";
-  if (Date.now() - dibuat > UMUR_KLAIM_MAKS_MS) return "akun_lama";
 
   const { error } = await db.from("referral").insert({ pengundang_id: pengundangId, diundang_id: userId, kode });
   if (error) return error.code === "23505" ? "sudah_ada" : "galat";
