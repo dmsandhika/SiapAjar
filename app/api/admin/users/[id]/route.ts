@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { catatAudit, wajibAdmin } from "@/lib/admin";
 import { aksiPenggunaSchema } from "@/lib/admin-schemas";
+import { kunciPakai } from "@/lib/hak";
 import { resetUsage } from "@/lib/rate-limit";
 import { getAdminClient } from "@/lib/supabase/admin";
 
@@ -80,8 +81,11 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
         detail = aksi.kuota === null ? "ikuti kuota umum" : `${aksi.kuota} per minggu`;
         break;
       case "reset_pemakaian":
-        await resetUsage(`soal:u:${id}`);
-        await resetUsage(`ganti:u:${id}`);
+        // Hitungan mingguan (beta) dan bulanan (paket) sama-sama dikosongkan.
+        for (const periode of ["minggu", "bulan"] as const) {
+          await resetUsage(kunciPakai("soal", id, "", periode));
+          await resetUsage(kunciPakai("ganti", id, "", periode));
+        }
         break;
       case "hapus": {
         const r = await db.auth.admin.deleteUser(id);

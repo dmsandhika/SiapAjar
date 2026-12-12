@@ -11,6 +11,8 @@ export const pengaturanSchema = z
     bannerAktif: z.boolean(),
     bannerTeks: z.string().trim().max(BANNER_MAX, `Teks banner maksimal ${BANNER_MAX} huruf`),
     pendaftaranDibuka: z.boolean(),
+    // Penagihan: nyala = jatah dan fitur mengikuti paket; mati = kuota beta, semua fitur terbuka.
+    penagihanAktif: z.boolean(),
     // Referral: kuota bertambah saat teman yang diundang selesai membuat soal pertamanya.
     referralAktif: z.boolean(),
     bonusPengundang: z.number().int("Harus bilangan bulat").min(0).max(KUOTA_MAX),
@@ -29,6 +31,7 @@ export const DEFAULT_PENGATURAN: Pengaturan = {
   bannerAktif: false,
   bannerTeks: "",
   pendaftaranDibuka: true,
+  penagihanAktif: false,
   referralAktif: true,
   bonusPengundang: 3,
   bonusDiundang: 2,
@@ -64,6 +67,8 @@ export type PenggunaAdmin = {
   kuotaHarian: number | null;
   sekolah: string;
   pemakaian: number;
+  /** Batas pemakaian yang berlaku sekarang (kuota beta atau jatah paket, sudah termasuk bonus). */
+  batas: number;
   /** Tambahan kuota dari referral (sudah termasuk di batas yang berlaku). */
   bonus: number;
   /** Email pengundang, bila akun ini daftar lewat undangan. */
@@ -86,6 +91,8 @@ export type DaftarPengguna = {
   halaman: number;
   perHalaman: number;
   kuotaLogin: number;
+  /** Penagihan nyala: batas mengikuti paket dan jendelanya sebulan. */
+  penagihanAktif: boolean;
   pengguna: PenggunaAdmin[];
 };
 

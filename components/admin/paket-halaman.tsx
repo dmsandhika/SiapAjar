@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Field, inputCls, labelCls, primaryBtn } from "@/components/auth/field";
+import type { Pengaturan } from "@/lib/admin-schemas";
 import { konfirmasi, notif } from "@/lib/notif";
 import {
   HARGA_MAKS,
@@ -17,7 +18,7 @@ import { Galat, JudulHalaman } from "./halaman";
 import { useMuat } from "./use-muat";
 
 const PENGANTAR =
-  "Paket yang ditawarkan ke guru: harga, jatah bulanan, dan fitur. Perubahan di sini belum membatasi siapa pun: pembatasan per paket dan halaman beli menyusul di tahap berikutnya, jadi selama beta semua pengguna tetap memakai kuota beta.";
+  "Paket yang ditawarkan ke guru: harga, jatah bulanan, dan fitur. Paket baru berlaku bagi pengguna setelah penagihan dinyalakan; selama mati, semua pengguna memakai kuota beta dan semua fitur terbuka.";
 
 const KOSONG: PaketInput = {
   id: "", nama: "", deskripsi: "", urutan: 10, aktif: true, hargaBulan: 0, hargaSemester: 0,
@@ -37,6 +38,62 @@ export function PaketHalaman() {
         <Daftar awal={r.data} />
       )}
     </>
+  );
+}
+
+/** Saklar "Penagihan aktif": nyala = jatah dan fitur mengikuti paket pengguna. */
+function SaklarPenagihan({ tabelSiap }: { tabelSiap: boolean }) {
+  const r = useMuat<Pengaturan>("/api/admin/settings");
+  const [baru, setBaru] = useState<Pengaturan | null>(null);
+  const [busy, setBusy] = useState(false);
+  const p = baru ?? (r?.ok ? r.data : null);
+  if (!r) return null;
+  if (!p) return <Galat>{r.ok ? "" : r.error}</Galat>;
+
+  async function ubah(nyala: boolean) {
+    if (!p) return;
+    const ya = await konfirmasi(
+      nyala
+        ? {
+            judul: "Nyalakan penagihan?",
+            isi: "Jatah soal dan fitur (PDF, Paket A/B, profil kop, footer) langsung mengikuti paket masing-masing pengguna. Akun tanpa paket memakai paket bawaan, dan kuota khusus per akun tidak dipakai lagi. Halaman beli belum tersedia: pengguna hanya bisa naik paket lewat Beri paket dari admin.",
+            ya: "Ya, nyalakan",
+            bahaya: true,
+          }
+        : { judul: "Matikan penagihan?", isi: "Semua pengguna kembali memakai kuota beta dan semua fitur terbuka.", ya: "Ya, matikan" },
+    );
+    if (!ya) return;
+    setBusy(true);
+    const res = await adminFetch<Pengaturan>("/api/admin/settings", { method: "PUT", body: JSON.stringify({ ...p, penagihanAktif: nyala }) });
+    setBusy(false);
+    if (!res.ok) return void notif.galat(res.error);
+    setBaru(res.data);
+    notif.sukses(nyala ? "Penagihan dinyalakan. Berlaku dalam sekitar 30 detik." : "Penagihan dimatikan.");
+  }
+
+  return (
+    <div className="flex items-start justify-between gap-4 border-[1.5px] border-ink bg-white p-4">
+      <div>
+        <label htmlFor="penagihan" className={labelCls}>Penagihan aktif</label>
+        <p className="mt-1 text-sm text-muted">
+          {p.penagihanAktif
+            ? "Nyala: jatah dan fitur mengikuti paket. Kuota beta dan kuota khusus per akun tidak dipakai."
+            : "Mati: semua pengguna memakai kuota beta dan semua fitur terbuka."}
+          {!tabelSiap && " Tabel paket belum ada, jalankan SQL-nya dulu."}
+        </p>
+      </div>
+      <button
+        id="penagihan"
+        type="button"
+        role="switch"
+        aria-checked={p.penagihanAktif}
+        disabled={busy || (!tabelSiap && !p.penagihanAktif)}
+        onClick={() => void ubah(!p.penagihanAktif)}
+        className={`h-9 w-20 shrink-0 cursor-pointer border-[1.5px] border-ink text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50 ${p.penagihanAktif ? "bg-pen text-white" : "bg-paper text-ink"}`}
+      >
+        {p.penagihanAktif ? "NYALA" : "MATI"}
+      </button>
+    </div>
   );
 }
 
@@ -66,6 +123,7 @@ function Daftar({ awal }: { awal: DaftarPaketAdmin }) {
 
   return (
     <div className="flex max-w-[720px] flex-col gap-4">
+      <SaklarPenagihan tabelSiap={data.tabelSiap} />
       {!data.tabelSiap && (
         <p role="alert" className="flex gap-2 border-[1.5px] border-ink bg-pen-tint p-3 text-sm">
           <span className="font-mono font-semibold">!</span>

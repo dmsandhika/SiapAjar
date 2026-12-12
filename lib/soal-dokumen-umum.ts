@@ -44,3 +44,6 @@ export function unduhBlob(blob: Blob, nama: string) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
+
+/** Tulisan kecil di footer dokumen paket gratis. */
+export const TEKS_MEREK = "Dibuat dengan SiapAjar";

@@ -22,6 +22,7 @@ import { susunPaket, type ModePaket } from "@/lib/paket-ab";
 import {
   JUDUL_BAGIAN,
   HURUF_OPSI,
+  TEKS_MEREK,
   namaBerkas,
   romawiKelas,
   teksKunci,
@@ -36,6 +37,8 @@ export type SoalDocData = {
   hasil: SoalOutput;
   /** "ab": dokumen berisi Paket A (asli) dan Paket B (soal diacak). Bawaan: satu paket. */
   paket?: ModePaket;
+  /** Tulisan kecil "Dibuat dengan SiapAjar" di footer (paket gratis). */
+  merek?: boolean;
 };
 
 /** Satu paket di dalam dokumen; `label` null bila hanya ada satu paket. */
@@ -329,6 +332,14 @@ function bagianPaket(d: DocPaket) {
               }),
             ],
           }),
+          ...(d.merek
+            ? [
+                new Paragraph({
+                  alignment: AlignmentType.CENTER,
+                  children: [new TextRun({ text: TEKS_MEREK, size: 14, font: FONT, color: "777777" })],
+                }),
+              ]
+            : []),
         ],
       }),
     },
@@ -356,7 +367,7 @@ export function buildSoalDocument(d: SoalDocData): Document {
     title: d.hasil.judul,
     description: `${d.input.mapel} · ${d.input.topik}`,
     styles: { default: { document: { run: { font: FONT, size: SIZE } } } },
-    sections: paket.map((p) => bagianPaket({ kop: d.kop, input: d.input, hasil: p.hasil, label: p.label })),
+    sections: paket.map((p) => bagianPaket({ kop: d.kop, input: d.input, hasil: p.hasil, label: p.label, merek: d.merek })),
   });
 }
 

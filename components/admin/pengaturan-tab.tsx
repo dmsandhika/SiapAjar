@@ -94,7 +94,7 @@ export function PengaturanTab({ awal, bagian }: { awal: Pengaturan; bagian: "umu
           className={inputCls}
         />
       </Field>
-      <Field id="kuotaLogin" label="Pengguna login" hint="per 7 hari, bisa ditimpa per akun">
+      <Field id="kuotaLogin" label="Pengguna login" hint="per 7 hari, bisa ditimpa per akun; dipakai selama penagihan mati">
         <input
           id="kuotaLogin"
           inputMode="numeric"

@@ -10,6 +10,7 @@ import {
   teksKunci,
   unduhBlob,
   URUTAN_JENIS,
+  TEKS_MEREK,
 } from "@/lib/soal-dokumen-umum";
 import type { SoalItem } from "@/lib/schemas";
 
@@ -261,7 +262,16 @@ function isiPaket(d: DocPaket): Content[] {
   ];
 }
 
-const teksFooter = (teks: string): Content => ({ text: teks, alignment: "center", fontSize: 9, margin: [0, 18, 0, 0] });
+const teksFooter = (teks: string, merek = false): Content =>
+  merek
+    ? {
+        stack: [
+          { text: teks, alignment: "center", fontSize: 9 },
+          { text: TEKS_MEREK, alignment: "center", fontSize: 7, color: "#777777" },
+        ],
+        margin: [0, 14, 0, 0],
+      }
+    : { text: teks, alignment: "center", fontSize: 9, margin: [0, 18, 0, 0] };
 
 export function buildSoalPdf(d: SoalDocData): TDocumentDefinitions {
   const { paket } = susunPaket(d.hasil, d.paket ?? "satu");
@@ -276,16 +286,16 @@ export function buildSoalPdf(d: SoalDocData): TDocumentDefinitions {
     content: [],
   };
   if (paket.length === 1) {
-    return { ...dasar, content: bagian[0], footer: (halaman) => teksFooter(`Halaman ${halaman}`) };
+    return { ...dasar, content: bagian[0], footer: (halaman) => teksFooter(`Halaman ${halaman}`, d.merek) };
   }
   // Paket A dan B: tiap paket satu bagian dengan penomoran halaman sendiri. Footer dipanggil berurutan
   // dari halaman pertama, jadi footer Paket A mencatat halaman terakhirnya untuk mengurangi nomor Paket B.
   let halamanTerakhirA = 0;
   const footerA = (halaman: number) => {
     halamanTerakhirA = Math.max(halamanTerakhirA, halaman);
-    return teksFooter(`Paket A · Halaman ${halaman}`);
+    return teksFooter(`Paket A · Halaman ${halaman}`, d.merek);
   };
-  const footerB = (halaman: number) => teksFooter(`Paket B · Halaman ${halaman - halamanTerakhirA}`);
+  const footerB = (halaman: number) => teksFooter(`Paket B · Halaman ${halaman - halamanTerakhirA}`, d.merek);
   return {
     ...dasar,
     content: bagian.map((isi, i) => ({ section: isi, pageMargins: MARGIN, footer: i === 0 ? footerA : footerB })),

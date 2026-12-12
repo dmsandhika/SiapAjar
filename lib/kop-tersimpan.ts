@@ -6,7 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 export type Kop = { sekolah: string; guru: string; nip: string; kepsek: string };
 export type KopTersimpan = Kop & { id: string; dipakai: string };
 
-/** Batas yang tampil di aplikasi. Selama beta sama untuk semua; nanti mengikuti paket (Gratis 1, Basic 3, Pro 10). */
+/** Batas bawaan selama beta (penagihan mati); saat penagihan nyala batasnya mengikuti paket (lihat useHak). */
 export const KOP_MAKS = 10;
 
 const KEY_V2 = "siapajar:kop:v2";
@@ -94,11 +94,12 @@ export async function simpanKop(
   id: string | null,
   daftar: KopTersimpan[],
   dariAkunSaatIni: boolean,
+  maks: number = KOP_MAKS,
 ): Promise<HasilSimpan> {
   const sekarang = new Date().toISOString();
   const ada = id ? daftar.find((k) => k.id === id) : undefined;
-  if (!ada && daftar.length >= KOP_MAKS) {
-    return { ok: false, galat: `Batas ${KOP_MAKS} profil kop tercapai. Hapus salah satu dulu.` };
+  if (!ada && daftar.length >= maks) {
+    return { ok: false, galat: `Batas ${maks} profil kop tercapai. Hapus salah satu dulu.` };
   }
 
   if (supabase && userId && dariAkunSaatIni) {

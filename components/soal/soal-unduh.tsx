@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { hapusKop, KOP_MAKS, muatDaftar, muatLokal, simpanKop, type Kop, type KopTersimpan } from "@/lib/kop-tersimpan";
+import { hapusKop, muatDaftar, muatLokal, simpanKop, type Kop, type KopTersimpan } from "@/lib/kop-tersimpan";
 import { konfirmasi, notif } from "@/lib/notif";
+import { HAK_BETA } from "@/lib/hak-schemas";
+import { useHak } from "@/lib/hak-client";
 import { getBrowserClient } from "@/lib/supabase/client";
 import { useAuth } from "@/lib/supabase/auth-store";
 import { susunPaket, type ModePaket } from "@/lib/paket-ab";
@@ -32,6 +34,10 @@ export function SoalUnduh({
 }) {
   // Panel ini hanya dirender di klien setelah guru menekan "Lanjut ke unduh".
   const auth = useAuth();
+  // Fitur menurut paket; selama belum termuat (atau penagihan mati) semuanya terbuka.
+  const hak = useHak();
+  const fitur = hak ?? HAK_BETA;
+  const maksKop = fitur.maksKop;
   const userId = auth.status === "in" ? auth.user.id : null;
   // Dibaca sekali: id profil hasil migrasi dari format lama dibuat acak, jadi tidak boleh dibaca berulang.
   const [awal] = useState(muatLokal);
@@ -102,11 +108,12 @@ export function SoalUnduh({
     setError(null); // pesan lama tidak relevan lagi setelah guru mengetik
   };
 
-  const penuh = aktifId === null && daftar.length >= KOP_MAKS;
+  const penuh = aktifId === null && daftar.length >= maksKop;
   const simpanAktif = simpan && !penuh;
 
   async function unduh(format: Format) {
     setError(null);
+    if (format === "pdf" && !fitur.bolehPdf) return;
     const parsed = kopSchema.safeParse(kop);
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? "Data kop belum lengkap.");
@@ -115,7 +122,7 @@ export function SoalUnduh({
     setBusy(format);
     try {
       // Library dokumen baru dimuat saat dibutuhkan agar halaman awal tetap ringan.
-      const data = { kop: parsed.data, input, hasil, paket };
+      const data = { kop: parsed.data, input, hasil, paket, merek: fitur.footerMerek };
       if (format === "pdf") {
         const { downloadSoalPdf } = await import("@/lib/pdf/soal-pdf");
         await downloadSoalPdf(data);
@@ -126,7 +133,7 @@ export function SoalUnduh({
       // Kop disimpan sebagai profil setelah dokumen berhasil dibuat; gagal menyimpan tidak mengganggu unduhan.
       let simpanHasil: "akun" | "browser" | "gagal" | null = null;
       if (simpanAktif) {
-        const h = await simpanKop(getBrowserClient(), userId, parsed.data, aktifId, daftar, dariAkun);
+        const h = await simpanKop(getBrowserClient(), userId, parsed.data, aktifId, daftar, dariAkun, maksKop);
         if (h.ok) {
           setDaftar(h.daftar);
           setAktifId((cur) => cur ?? h.daftar[0]?.id ?? null);
@@ -211,7 +218,7 @@ export function SoalUnduh({
                       {k.sekolah} · {k.guru}
                     </option>
                   ))}
-                  {(aktifId === null || daftar.length < KOP_MAKS) && <option value="baru">+ Profil baru</option>}
+                  {(aktifId === null || daftar.length < maksKop) && <option value="baru">+ Profil baru</option>}
                 </select>
                 <span aria-hidden="true" className="pointer-events-none absolute top-2 right-1 text-lg">
                   ⌄
@@ -296,13 +303,14 @@ export function SoalUnduh({
               ).map(([nilai, teks]) => (
                 <label
                   key={nilai}
-                  className="flex h-11 cursor-pointer items-center justify-center text-[15px] font-bold has-checked:bg-ink has-checked:text-white has-focus-visible:outline-2 has-focus-visible:-outline-offset-4 has-focus-visible:outline-pen [&:not(:first-child)]:border-l-[1.5px] [&:not(:first-child)]:border-ink"
+                  className={`flex h-11 items-center justify-center ${nilai === "ab" && !fitur.bolehPaketAb ? "cursor-not-allowed opacity-50" : "cursor-pointer"} text-[15px] font-bold has-checked:bg-ink has-checked:text-white has-focus-visible:outline-2 has-focus-visible:-outline-offset-4 has-focus-visible:outline-pen [&:not(:first-child)]:border-l-[1.5px] [&:not(:first-child)]:border-ink`}
                 >
                   <input
                     type="radio"
                     name="paket"
                     value={nilai}
                     checked={paket === nilai}
+                    disabled={nilai === "ab" && !fitur.bolehPaketAb}
                     onChange={() => setPaket(nilai)}
                     className="sr-only"
                   />
@@ -315,6 +323,11 @@ export function SoalUnduh({
                 ? "Paket B berisi soal yang sama dengan urutan soal dan pilihan jawaban diacak, lengkap dengan kunci dan kisi-kisinya sendiri. Soal tidak dibuat ulang, jadi tidak memakai jatah."
                 : "Satu dokumen: soal, kunci jawaban, dan kisi-kisi."}
             </p>
+            {!fitur.bolehPaketAb && (
+              <p className="mt-1 text-[12.5px] leading-snug text-ink-soft">
+                Paket A dan B tersedia di paket {hak?.naikKe.paketAb ?? "berbayar"}.
+              </p>
+            )}
             {catatanAb.map((c) => (
               <p key={c} className="mt-1 text-[12.5px] leading-snug text-ink-soft">
                 {c}
@@ -334,7 +347,7 @@ export function SoalUnduh({
           </label>
           <p className="text-[12.5px] leading-snug text-muted">
             {penuh
-              ? `Batas ${KOP_MAKS} profil tercapai. Pilih dan hapus salah satu profil bila ingin menyimpan yang baru.`
+              ? `Batas ${maksKop} profil tercapai. Pilih dan hapus salah satu profil bila ingin menyimpan yang baru.`
               : dariAkun
                 ? "Disimpan di akun Anda, bisa dipakai di perangkat lain."
                 : "Disimpan hanya di browser ini, tidak dikirim ke server kami."}
@@ -362,13 +375,13 @@ export function SoalUnduh({
             <button
               type="button"
               onClick={() => void unduh("pdf")}
-              disabled={busy !== null}
+              disabled={busy !== null || !fitur.bolehPdf}
               aria-busy={busy === "pdf"}
-              className="flex h-[46px] cursor-pointer items-center justify-between border-[1.5px] border-ink bg-paper px-[18px] text-base font-extrabold font-stretch-[75%] tracking-[0.3px] text-ink uppercase hover:bg-pen-tint disabled:cursor-wait disabled:opacity-70"
+              className="flex h-[46px] cursor-pointer items-center justify-between border-[1.5px] disabled:cursor-not-allowed border-ink bg-paper px-[18px] text-base font-extrabold font-stretch-[75%] tracking-[0.3px] text-ink uppercase hover:bg-pen-tint disabled:cursor-wait disabled:opacity-70"
             >
               <span className="whitespace-nowrap">{busy === "pdf" ? "Menyiapkan…" : "Unduh PDF"}</span>
               <span className="font-mono text-xs font-medium tracking-normal whitespace-nowrap text-muted normal-case">
-                {paket === "ab" ? ".pdf · paket A dan B" : ".pdf"}
+                {!fitur.bolehPdf ? `paket ${hak?.naikKe.pdf ?? "berbayar"}` : paket === "ab" ? ".pdf · paket A dan B" : ".pdf"}
               </span>
             </button>
           </div>

@@ -1,6 +1,8 @@
 import { wajibAdmin } from "@/lib/admin";
 import type { DaftarPengguna, PenggunaAdmin, PeranDaftar } from "@/lib/admin-schemas";
+import { kunciPakai } from "@/lib/hak";
 import { paketAktifBanyak } from "@/lib/langganan";
+import { getPaketLengkap } from "@/lib/paket";
 import { peekUsage } from "@/lib/rate-limit";
 import { hitungBonus } from "@/lib/referral-hitung";
 import { getPengaturan } from "@/lib/settings";
@@ -84,6 +86,7 @@ export async function GET(request: Request) {
         kuotaHarian: typeof p?.kuota_harian === "number" ? p.kuota_harian : null,
         sekolah: p?.sekolah ?? "",
         pemakaian: 0,
+        batas: 0,
         bonus: hitungBonus(undangan.get(u.id)?.aktif ?? 0, diundangMap.get(u.id)?.aktif ?? false, pengaturan).total,
         diundangOleh: diundangMap.get(u.id)?.oleh || null,
         jumlahUndangan: undangan.get(u.id)?.semua ?? 0,
@@ -100,10 +103,22 @@ export async function GET(request: Request) {
     .sort((a, b) => b.dibuat.localeCompare(a.dibuat));
 
   const potong = semua.slice((halaman - 1) * PER_HALAMAN, halaman * PER_HALAMAN);
-  const pakai = await peekUsage(potong.map((u) => `soal:u:${u.id}`));
-  for (const u of potong) u.pemakaian = pakai[`soal:u:${u.id}`] ?? 0;
-  const paketAktif = await paketAktifBanyak(potong.map((u) => u.id));
-  for (const u of potong) u.paket = paketAktif.get(u.id) ?? null;
+  // Penagihan nyala: pemakaian dihitung per 30 hari dengan kunci sendiri, batasnya jatah paket.
+  const periode = pengaturan.penagihanAktif ? "bulan" : "minggu";
+  const kunci = (id: string) => kunciPakai("soal", id, "", periode);
+  const [pakai, paketAktif, { paket: semuaPaket }] = await Promise.all([
+    peekUsage(potong.map((u) => kunci(u.id))),
+    paketAktifBanyak(potong.map((u) => u.id)),
+    getPaketLengkap(),
+  ]);
+  const kuotaBawaan = (semuaPaket.find((p) => p.bawaan) ?? semuaPaket[0]).kuotaSoal;
+  for (const u of potong) {
+    u.pemakaian = pakai[kunci(u.id)] ?? 0;
+    const a = paketAktif.get(u.id);
+    u.paket = a ? { id: a.id, nama: a.nama, berakhir: a.berakhir } : null;
+    const dasar = pengaturan.penagihanAktif ? (a?.kuotaSoal ?? kuotaBawaan) : (u.kuotaHarian ?? pengaturan.kuotaLogin);
+    u.batas = dasar + u.bonus;
+  }
 
   const data: DaftarPengguna = {
     peran,
@@ -113,6 +128,7 @@ export async function GET(request: Request) {
     halaman,
     perHalaman: PER_HALAMAN,
     kuotaLogin: pengaturan.kuotaLogin,
+    penagihanAktif: pengaturan.penagihanAktif,
     pengguna: potong,
   };
   return Response.json({ ok: true, data });

@@ -1,11 +1,9 @@
 import "server-only";
 import { ambilPenanda, identifikasi, type Identitas } from "@/lib/admin";
+import { hakUntuk, JENDELA_MS, kunciPakai } from "@/lib/hak";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { bonusUntuk } from "@/lib/referral";
 import { getPengaturan } from "@/lib/settings";
-
-/** Jendela kuota: 7 hari bergulir sejak pemakaian pertama. Tamu dan pengguna login memakai jendela yang sama. */
-export const JENDELA_KUOTA_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** Mengganti satu soal jauh lebih murah daripada membuat satu dokumen: kuotanya sendiri, kelipatan kuota mingguan. */
 export const PENGALI_GANTI = 5;
@@ -32,25 +30,28 @@ export async function gerbangKuota(
   if (!user && pengaturan.kuotaTamu === 0) {
     return { response: gagal(401, "Masuk atau daftar dulu untuk membuat soal.") };
   }
+  // Jatah tamu ditutup admin (0): tamu diminta masuk, bukan sekadar "batas tercapai".
+  if (!user && pengaturan.kuotaTamu === 0) {
+    return { response: gagal(401, "Masuk atau daftar dulu untuk membuat soal.") };
+  }
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "anon";
-  const kunci = user ? `${jenis}:u:${user.id}` : `${jenis}:${ip}`;
-  // Akun login: kuota dasar (umum atau khusus dari admin) ditambah bonus referral.
+  // Jatah: kuota beta, atau jatah paket bila penagihan nyala. Akun login ditambah bonus referral.
+  const hak = await hakUntuk(user, penanda);
+  const kunci = kunciPakai(jenis, user?.id ?? null, ip, hak.periode);
   const bonus = user ? (await bonusUntuk(user.id, pengaturan)).total : 0;
-  const dasar = (user ? (penanda?.kuotaHarian ?? pengaturan.kuotaLogin) : pengaturan.kuotaTamu) + bonus;
+  const dasar = hak.kuotaDasar + bonus;
   const batas = jenis === "ganti" ? dasar * PENGALI_GANTI : dasar;
-  const limit = await checkRateLimit(kunci, batas, JENDELA_KUOTA_MS);
+  const limit = await checkRateLimit(kunci, batas, JENDELA_MS[hak.periode]);
   if (!limit.ok) {
-    const ajakMasuk = !user && pengaturan.kuotaLogin > pengaturan.kuotaTamu;
-    const apa = jenis === "ganti" ? "ganti soal" : "pemakaian";
-    return {
-      response: gagal(
-        429,
-        ajakMasuk
+    const apa = jenis === "ganti" ? "ganti soal" : "pembuatan soal";
+    const ajakMasuk = !user && pengaturan.kuotaLogin > pengaturan.kuotaTamu && !hak.penagihanAktif;
+    const pesan =
+      user && hak.paket
+        ? `Jatah ${apa} paket ${hak.paket.nama} bulan ini sudah habis. Jatah terisi lagi 30 hari setelah pemakaian pertama.`
+        : ajakMasuk
           ? `Batas ${apa} mingguan tamu tercapai. Masuk dengan akun untuk kuota lebih banyak, atau coba lagi nanti.`
-          : `Batas ${apa} mingguan tercapai. Coba lagi nanti.`,
-        { "Retry-After": String(limit.retryAfterSec) },
-      ),
-    };
+          : `Batas ${apa} ${hak.periode === "bulan" ? "bulanan" : "mingguan"} tercapai. Coba lagi nanti.`;
+    return { response: gagal(429, pesan, { "Retry-After": String(limit.retryAfterSec) }) };
   }
   return { user };
 }

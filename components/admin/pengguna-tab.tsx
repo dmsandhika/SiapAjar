@@ -38,12 +38,14 @@ const PESAN_SUKSES: Record<AksiPengguna["aksi"], string> = {
 function Kelola({
   u,
   kuotaUmum,
+  penagihanAktif,
   sendiri,
   onSelesai,
   onPaketBerubah,
 }: {
   u: PenggunaAdmin;
   kuotaUmum: number;
+  penagihanAktif: boolean;
   sendiri: boolean;
   onSelesai: () => void;
   onPaketBerubah: () => void;
@@ -88,11 +90,12 @@ function Kelola({
             inputMode="numeric"
             value={kuota}
             onChange={(e) => setKuota(e.target.value.replace(/\D/g, ""))}
-            placeholder={`ikut umum (${kuotaUmum})`}
+            disabled={penagihanAktif}
+            placeholder={penagihanAktif ? "ikut paket" : `ikut umum (${kuotaUmum})`}
             className="h-9 w-48 border-[1.5px] border-ink bg-white px-2 text-base font-semibold outline-none focus:border-pen"
           />
         </div>
-        <button type="button" disabled={busy} onClick={simpanKuota} className={btn}>
+        <button type="button" disabled={busy || penagihanAktif} onClick={simpanKuota} className={btn}>
           Simpan kuota
         </button>
         <button type="button" disabled={busy} onClick={() => void jalankan({ aksi: "reset_pemakaian" })} className={btn}>
@@ -100,6 +103,9 @@ function Kelola({
         </button>
       </div>
 
+      {penagihanAktif && (
+        <p className="-mt-2 text-xs text-muted">Penagihan aktif: jatah mengikuti paket, kuota khusus tidak dipakai. Ubah lewat Beri paket.</p>
+      )}
       <div className="flex flex-wrap gap-2">
         {u.diblokir ? (
           <button type="button" disabled={busy} onClick={() => void jalankan({ aksi: "buka_blokir" })} className={btn}>
@@ -297,7 +303,8 @@ export function PenggunaTab() {
       {data && (
         <>
           <p className="font-mono text-xs text-muted uppercase">
-            {data.total} {peran === "admin" ? "admin" : "pengguna"} · kuota umum login {data.kuotaLogin} per 7 hari
+            {data.total} {peran === "admin" ? "admin" : "pengguna"} ·{" "}
+            {data.penagihanAktif ? "penagihan aktif, jatah mengikuti paket per 30 hari" : `kuota umum login ${data.kuotaLogin} per 7 hari`}
           </p>
           {peran === "admin" && (
             <p className="max-w-[640px] text-sm text-ink-soft">
@@ -311,7 +318,6 @@ export function PenggunaTab() {
               </li>
             )}
             {data.pengguna.map((u) => {
-              const batas = (u.kuotaHarian ?? data.kuotaLogin) + u.bonus;
               const buka = terbuka === u.id;
               return (
                 <li key={u.id} className="border-b border-line last:border-b-0">
@@ -334,9 +340,9 @@ export function PenggunaTab() {
                       <div>Masuk: {tanggal(u.terakhirMasuk)}</div>
                     </div>
                     <div className="font-mono text-sm lg:w-28">
-                      {u.pemakaian}/{batas}
+                      {u.pemakaian}/{u.batas}
                       <div className="text-[11px] text-muted uppercase">
-                        {u.kuotaHarian === null ? "kuota umum" : "kuota khusus"}
+                        {data.penagihanAktif ? `paket ${u.paket?.nama ?? "bawaan"}` : u.kuotaHarian === null ? "kuota umum" : "kuota khusus"}
                         {u.bonus > 0 ? ` +${u.bonus} bonus` : ""}
                       </div>
                     </div>
@@ -353,6 +359,7 @@ export function PenggunaTab() {
                     <Kelola
                       u={u}
                       kuotaUmum={data.kuotaLogin}
+                      penagihanAktif={data.penagihanAktif}
                       sendiri={u.id === sayaId}
                       onPaketBerubah={() => setRev((x) => x + 1)}
                       onSelesai={() => {

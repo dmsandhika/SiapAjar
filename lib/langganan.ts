@@ -2,6 +2,7 @@ import "server-only";
 import { berlaku, hitungBerakhir, pilihAktif, type IdDurasi, type Langganan, type SumberLangganan } from "@/lib/langganan-hitung";
 import type { LanggananAdmin, StatusLangganan } from "@/lib/langganan-schemas";
 import { getPaketLengkap } from "@/lib/paket";
+import { PAKET_AWAL, type Paket } from "@/lib/paket-schemas";
 import { getAdminClient } from "@/lib/supabase/admin";
 
 type Row = {
@@ -33,8 +34,8 @@ export async function riwayatLangganan(userId: string): Promise<{ tabelSiap: boo
 }
 
 /** Paket aktif banyak pengguna sekaligus (untuk daftar pengguna). Pengguna tanpa langganan aktif tidak muncul. */
-export async function paketAktifBanyak(userIds: string[]): Promise<Map<string, { id: string; nama: string; berakhir: string | null }>> {
-  const hasil = new Map<string, { id: string; nama: string; berakhir: string | null }>();
+export async function paketAktifBanyak(userIds: string[]): Promise<Map<string, { id: string; nama: string; berakhir: string | null; kuotaSoal: number }>> {
+  const hasil = new Map<string, { id: string; nama: string; berakhir: string | null; kuotaSoal: number }>();
   const db = getAdminClient();
   if (!db || !userIds.length) return hasil;
   const { data, error } = await db.from("langganan").select("*").in("user_id", userIds).is("dicabut_at", null);
@@ -45,7 +46,7 @@ export async function paketAktifBanyak(userIds: string[]): Promise<Map<string, {
   for (const r of data as Row[]) perUser.set(r.user_id, [...(perUser.get(r.user_id) ?? []), dariRow(r)]);
   for (const [uid, rows] of perUser) {
     const a = pilihAktif(rows, (id) => info.get(id)?.urutan);
-    if (a) hasil.set(uid, { id: a.paketId, nama: info.get(a.paketId)?.nama ?? a.paketId, berakhir: a.berakhir });
+    if (a) hasil.set(uid, { id: a.paketId, nama: info.get(a.paketId)?.nama ?? a.paketId, berakhir: a.berakhir, kuotaSoal: info.get(a.paketId)?.kuotaSoal ?? 0 });
   }
   return hasil;
 }
@@ -91,4 +92,16 @@ export async function cabutLangganan(userId: string, langgananId: string): Promi
   const { error: e2 } = await db.from("langganan").update({ dicabut_at: new Date().toISOString() }).eq("id", langgananId).eq("user_id", userId);
   if (e2) return { ok: false, error: "Gagal mencabut langganan." };
   return { ok: true, paketId: row.paket_id };
+}
+
+/** Paket yang berlaku untuk pengguna: langganan aktif tertinggi, atau paket bawaan. Gagal membaca = paket bawaan. */
+export async function paketUntukUser(userId: string): Promise<Paket> {
+  const { paket } = await getPaketLengkap();
+  const bawaan = paket.find((p) => p.bawaan) ?? PAKET_AWAL[0];
+  const db = getAdminClient();
+  if (!db) return bawaan;
+  const { data, error } = await db.from("langganan").select("*").eq("user_id", userId).is("dicabut_at", null);
+  if (error || !data) return bawaan;
+  const aktif = pilihAktif((data as Row[]).map(dariRow), (id) => paket.find((p) => p.id === id)?.urutan);
+  return (aktif && paket.find((p) => p.id === aktif.paketId)) || bawaan;
 }

@@ -94,7 +94,7 @@ export function Dashboard() {
             </span>
           )}
           <span className="text-[13.5px] text-ink-soft">
-            Satu kali buat soal memakai 1 kuota, berapa pun jumlah soalnya. Kuota terisi lagi 7 hari setelah pemakaian pertama.
+            Satu kali buat soal memakai 1 kuota, berapa pun jumlah soalnya. Kuota terisi lagi {kuota?.periode === "bulan" ? "30" : "7"} hari setelah pemakaian pertama.
             {kuota && kuota.bonus > 0 ? ` Sudah termasuk bonus undangan +${kuota.bonus}.` : ""}
           </span>
         </Sel>
