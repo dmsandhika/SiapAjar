@@ -31,8 +31,8 @@ export default function PrivasiPage() {
           </li>
           <li>
             Tanpa login, soal yang dihasilkan tidak kami simpan di server. Data kop (nama sekolah, guru)
-            hanya tersimpan di browser Anda jika Anda mencentang &ldquo;Simpan untuk dokumen
-            berikutnya&rdquo;.
+            hanya tersimpan di browser Anda (sebagai profil kop, bisa lebih dari satu) jika Anda
+            mencentang opsi simpan profil saat mengunduh.
           </li>
         </ul>
 
@@ -55,9 +55,10 @@ export default function PrivasiPage() {
             mana yang memakai kode siapa, dan kapan, hanya untuk menghitung bonus kuota.
           </li>
           <li>
-            Jika Anda mencentang &ldquo;Simpan untuk dokumen berikutnya&rdquo;, data kop (sekolah, nama
-            guru, NIP, kepala sekolah) disimpan di akun Anda agar terisi otomatis. Data ini
-            hanya bisa dibaca dan diubah oleh akun Anda sendiri.
+            Jika Anda mencentang opsi simpan profil saat mengunduh, data kop (sekolah, nama guru, NIP,
+            kepala sekolah) disimpan di akun Anda sebagai profil kop agar terisi otomatis. Anda
+            bisa menyimpan beberapa profil dan menghapusnya kapan saja. Data ini hanya bisa dibaca
+            dan diubah oleh akun Anda sendiri.
           </li>
         </ul>
 

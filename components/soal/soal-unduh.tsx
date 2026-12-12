@@ -1,29 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { notif } from "@/lib/notif";
+import { useEffect, useRef, useState } from "react";
+import { hapusKop, KOP_MAKS, muatDaftar, muatLokal, simpanKop, type Kop, type KopTersimpan } from "@/lib/kop-tersimpan";
+import { konfirmasi, notif } from "@/lib/notif";
 import { getBrowserClient } from "@/lib/supabase/client";
 import { useAuth } from "@/lib/supabase/auth-store";
 import { susunPaket, type ModePaket } from "@/lib/paket-ab";
 import { kopSchema, type SoalInput, type SoalOutput } from "@/lib/schemas";
+import { romawiKelas } from "@/lib/soal-dokumen-umum";
 
-// Data kop hanya disimpan di browser guru (localStorage), tidak dikirim ke server.
-const STORAGE_KEY = "siapajar:kop:v1";
-
-type KopForm = { sekolah: string; guru: string; nip: string; kepsek: string };
-const KOSONG: KopForm = { sekolah: "", guru: "", nip: "", kepsek: "" };
-
-function muatKop(): KopForm {
-  if (typeof window === "undefined") return KOSONG;
-  try {
-    const j = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
-    if (!j || typeof j !== "object") return KOSONG;
-    const s = (v: unknown) => (typeof v === "string" ? v : "");
-    return { sekolah: s(j.sekolah), guru: s(j.guru), nip: s(j.nip), kepsek: s(j.kepsek) };
-  } catch {
-    return KOSONG;
-  }
-}
+const KOSONG: Kop = { sekolah: "", guru: "", nip: "", kepsek: "" };
+const dariProfil = ({ sekolah, guru, nip, kepsek }: Kop): Kop => ({ sekolah, guru, nip, kepsek });
 
 type Format = "docx" | "pdf";
 const NAMA_FORMAT: Record<Format, string> = { docx: "Word", pdf: "PDF" };
@@ -31,7 +18,8 @@ const NAMA_FORMAT: Record<Format, string> = { docx: "Word", pdf: "PDF" };
 const labelCls = "font-mono text-[11.5px] font-semibold tracking-[0.5px] uppercase";
 const inputCls =
   "h-10 w-full min-w-0 border-0 bg-transparent p-0 text-[17px] font-semibold text-ink outline-none placeholder:font-normal placeholder:text-bubble focus-visible:bg-pen-tint";
-const ROMAWI = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
+const selectCls =
+  "h-10 w-full min-w-0 appearance-none rounded-none border-0 bg-transparent p-0 pr-7 text-[16px] font-semibold text-ink outline-none focus-visible:bg-pen-tint";
 
 export function SoalUnduh({
   input,
@@ -43,36 +31,79 @@ export function SoalUnduh({
   onBack: () => void;
 }) {
   // Panel ini hanya dirender di klien setelah guru menekan "Lanjut ke unduh".
-  const [kop, setKop] = useState<KopForm>(muatKop);
   const auth = useAuth();
   const userId = auth.status === "in" ? auth.user.id : null;
+  // Dibaca sekali: id profil hasil migrasi dari format lama dibuat acak, jadi tidak boleh dibaca berulang.
+  const [awal] = useState(muatLokal);
+  const [daftar, setDaftar] = useState<KopTersimpan[]>(awal);
+  const [dariAkun, setDariAkun] = useState(false);
+  const [aktifId, setAktifId] = useState<string | null>(awal[0]?.id ?? null);
+  const [kop, setKop] = useState<Kop>(awal[0] ? dariProfil(awal[0]) : KOSONG);
   const [simpan, setSimpan] = useState(true);
   const [paket, setPaket] = useState<ModePaket>("satu");
   const [busy, setBusy] = useState<Format | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // Sudah masuk: kop dari akun mengisi form (hanya jika guru belum mengetik sekolah).
+  // Sudah diubah guru (memilih profil atau mengetik): daftar dari akun tidak menimpa isian.
+  const disentuh = useRef(false);
+
+  // Sudah masuk: profil kop dari akun menggantikan daftar di browser ini.
   useEffect(() => {
-    const supabase = getBrowserClient();
-    if (!userId || !supabase) return;
+    if (!userId) return;
     let batal = false;
-    void supabase
-      .from("profiles")
-      .select("sekolah, guru, nip, kepsek")
-      .eq("id", userId)
-      .maybeSingle()
-      .then(({ data }) => {
-        if (batal || !data) return;
-        setKop((p) => (p.sekolah.trim() ? p : { ...KOSONG, ...data }));
-      });
+    void muatDaftar(getBrowserClient(), userId).then((h) => {
+      if (batal) return;
+      setDaftar(h.daftar);
+      setDariAkun(h.dariAkun);
+      if (!disentuh.current) {
+        const awal = h.daftar[0];
+        setAktifId(awal?.id ?? null);
+        setKop(awal ? dariProfil(awal) : KOSONG);
+      }
+    });
     return () => {
       batal = true;
     };
   }, [userId]);
 
-  const set = (k: keyof KopForm, v: string) => {
+  const pilihProfil = (id: string) => {
+    disentuh.current = true;
+    setError(null);
+    const p = daftar.find((k) => k.id === id);
+    setAktifId(p ? p.id : null);
+    setKop(p ? dariProfil(p) : KOSONG);
+  };
+
+  async function hapusProfil() {
+    const p = daftar.find((k) => k.id === aktifId);
+    if (!p) return;
+    const ya = await konfirmasi({
+      judul: "Hapus profil kop ini?",
+      isi: `${p.sekolah} (${p.guru}) akan dihapus dari daftar profil Anda. Dokumen yang sudah diunduh tidak terpengaruh.`,
+      ya: "Ya, hapus",
+      bahaya: true,
+    });
+    if (!ya) return;
+    const h = await hapusKop(getBrowserClient(), userId, p.id, daftar, dariAkun);
+    if (!h.ok) {
+      notif.galat(h.galat);
+      return;
+    }
+    setDaftar(h.daftar);
+    disentuh.current = true;
+    const lanjut = h.daftar[0];
+    setAktifId(lanjut?.id ?? null);
+    setKop(lanjut ? dariProfil(lanjut) : KOSONG);
+    notif.sukses("Profil kop dihapus.");
+  }
+
+  const set = (k: keyof Kop, v: string) => {
+    disentuh.current = true;
     setKop((p) => ({ ...p, [k]: v }));
     setError(null); // pesan lama tidak relevan lagi setelah guru mengetik
   };
+
+  const penuh = aktifId === null && daftar.length >= KOP_MAKS;
+  const simpanAktif = simpan && !penuh;
 
   async function unduh(format: Format) {
     setError(null);
@@ -92,31 +123,24 @@ export function SoalUnduh({
         const { downloadSoalDocx } = await import("@/lib/docx/soal-docx");
         await downloadSoalDocx(data);
       }
-      let akunTersimpan: boolean | null = null; // null = tidak mencoba menyimpan ke akun
-      try {
-        if (simpan) localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed.data));
-        else localStorage.removeItem(STORAGE_KEY);
-      } catch {
-        /* penyimpanan penuh / diblokir: abaikan, unduhan sudah berhasil */
-      }
-      // Sudah masuk: simpan juga ke akun (gagal pun tidak mengganggu unduhan).
-      const supabase = getBrowserClient();
-      if (simpan && userId && supabase) {
-        try {
-          const { error } = await supabase
-            .from("profiles")
-            .upsert({ id: userId, ...parsed.data, updated_at: new Date().toISOString() });
-          akunTersimpan = !error;
-        } catch {
-          akunTersimpan = false;
+      // Kop disimpan sebagai profil setelah dokumen berhasil dibuat; gagal menyimpan tidak mengganggu unduhan.
+      let simpanHasil: "akun" | "browser" | "gagal" | null = null;
+      if (simpanAktif) {
+        const h = await simpanKop(getBrowserClient(), userId, parsed.data, aktifId, daftar, dariAkun);
+        if (h.ok) {
+          setDaftar(h.daftar);
+          setAktifId((cur) => cur ?? h.daftar[0]?.id ?? null);
+          simpanHasil = dariAkun ? "akun" : "browser";
+        } else {
+          simpanHasil = "gagal";
+          notif.info(h.galat);
         }
       }
       notif.sukses(
-        akunTersimpan === true
-          ? `File ${NAMA_FORMAT[format]} sudah diunduh dan kop disimpan di akun Anda.`
+        simpanHasil === "akun"
+          ? `File ${NAMA_FORMAT[format]} sudah diunduh dan profil kop disimpan di akun Anda.`
           : `File ${NAMA_FORMAT[format]} sudah diunduh.`,
       );
-      if (akunTersimpan === false) notif.info("Kop belum tersimpan di akun. Coba unduh lagi nanti.");
     } catch {
       setError(`Gagal membuat dokumen ${NAMA_FORMAT[format]}. Coba lagi.`);
       notif.galat(`Gagal membuat dokumen ${NAMA_FORMAT[format]}. Coba lagi.`);
@@ -125,7 +149,7 @@ export function SoalUnduh({
     }
   }
 
-  const kelasRomawi = ROMAWI[Number(input.kelas)] ?? input.kelas;
+  const kelasRomawi = romawiKelas(input.kelas);
   const [s1, s2] = hasil.soal;
   const catatanAb = paket === "ab" ? susunPaket(hasil, "ab").catatan : [];
 
@@ -170,6 +194,41 @@ export function SoalUnduh({
           }}
           className="flex flex-col px-5 pb-52 lg:pb-5"
         >
+          {daftar.length > 0 && (
+            <div className="flex flex-col gap-1 border-b border-line pt-3.5 pb-3">
+              <label htmlFor="profil-kop" className={labelCls}>
+                Profil kop <span className="font-normal text-muted">{daftar.length} tersimpan</span>
+              </label>
+              <div className="relative">
+                <select
+                  id="profil-kop"
+                  value={aktifId ?? "baru"}
+                  onChange={(e) => pilihProfil(e.target.value)}
+                  className={selectCls}
+                >
+                  {daftar.map((k) => (
+                    <option key={k.id} value={k.id}>
+                      {k.sekolah} · {k.guru}
+                    </option>
+                  ))}
+                  {(aktifId === null || daftar.length < KOP_MAKS) && <option value="baru">+ Profil baru</option>}
+                </select>
+                <span aria-hidden="true" className="pointer-events-none absolute top-2 right-1 text-lg">
+                  ⌄
+                </span>
+              </div>
+              {aktifId && (
+                <button
+                  type="button"
+                  onClick={() => void hapusProfil()}
+                  className="cursor-pointer self-start text-[13px] font-semibold text-redpen-text underline"
+                >
+                  Hapus profil ini
+                </button>
+              )}
+            </div>
+          )}
+
           <div className="flex flex-col gap-1 border-b border-line pt-3.5 pb-3">
             <label htmlFor="sekolah" className={labelCls}>Nama sekolah</label>
             <input
@@ -266,16 +325,19 @@ export function SoalUnduh({
           <label className="flex min-h-[52px] cursor-pointer items-center gap-3 text-[14.5px]">
             <input
               type="checkbox"
-              checked={simpan}
+              checked={simpanAktif}
+              disabled={penuh}
               onChange={(e) => setSimpan(e.target.checked)}
               className="size-[22px] shrink-0 appearance-none border-[1.8px] border-bubble checked:border-pen checked:bg-pen focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pen"
             />
-            Simpan untuk dokumen berikutnya
+            {aktifId ? "Perbarui profil ini untuk dokumen berikutnya" : "Simpan sebagai profil baru"}
           </label>
           <p className="text-[12.5px] leading-snug text-muted">
-            {userId
-              ? "Disimpan di akun Anda dan di browser ini."
-              : "Disimpan hanya di browser ini, tidak dikirim ke server kami."}
+            {penuh
+              ? `Batas ${KOP_MAKS} profil tercapai. Pilih dan hapus salah satu profil bila ingin menyimpan yang baru.`
+              : dariAkun
+                ? "Disimpan di akun Anda, bisa dipakai di perangkat lain."
+                : "Disimpan hanya di browser ini, tidak dikirim ke server kami."}
           </p>
 
           {error && (
