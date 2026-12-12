@@ -13,13 +13,18 @@ export const AWALAN_KUNCI: Record<ModeBayar, { client: string; server: string }>
   production: { client: "Mid-client-", server: "Mid-server-" },
 };
 
-const KARAKTER = /^[A-Za-z0-9_-]+$/;
+// Salinan dari browser sering membawa spasi, baris baru, atau karakter tak terlihat (zero-width, NBSP).
+// Semuanya dibuang sebelum kunci diperiksa; kunci Midtrans tidak pernah memuat spasi.
+const TAK_TERLIHAT = /[\s\u00A0\u200B-\u200D\u2060\uFEFF]/g;
+// Setelah dibersihkan, hanya karakter ASCII yang tampil (tanpa spasi) yang diterima. Sengaja tidak dibatasi
+// ke huruf/angka/-/_: format kunci Midtrans tidak dijamin hanya memuat itu.
+const ASCII_TAMPIL = /^[\x21-\x7E]+$/;
 const kunci = (mode: ModeBayar, jenis: "client" | "server") =>
   z
     .string()
-    .trim()
-    .max(120, "Kunci terlalu panjang.")
-    .refine((v) => v === "" || KARAKTER.test(v), "Kunci hanya boleh berisi huruf, angka, - dan _.")
+    .transform((v) => v.replace(TAK_TERLIHAT, ""))
+    .refine((v) => v.length <= 120, "Kunci terlalu panjang.")
+    .refine((v) => v === "" || ASCII_TAMPIL.test(v), "Kunci memuat karakter yang tidak dikenal. Salin ulang langsung dari dashboard Midtrans.")
     .refine(
       (v) => v === "" || v.startsWith(AWALAN_KUNCI[mode][jenis]),
       `Kunci ${jenis} ${NAMA_MODE[mode]} harus berawalan ${AWALAN_KUNCI[mode][jenis]}`,
