@@ -14,6 +14,9 @@ const ATURAN_JENIS: Record<JenisSoal, string> = {
   esai: `- Esai: kosongkan "opsi". "jawaban" berisi poin-poin kunci penilaian yang ringkas.`,
 };
 
+// Dokumen Word dan PDF hanya menampilkan teks biasa, jadi rumus ditulis dengan simbol Unicode (bukan LaTeX).
+const ATURAN_NOTASI = `- Notasi: tulis rumus dan simbol sebagai teks Unicode biasa, JANGAN memakai LaTeX, tanda dolar ($), atau tag HTML. Contoh: x², a³, √16, π, ×, ÷, ±, ≤, ≥, ≠, ≈, ∞, °, Δ, α, β, θ, λ, μ, Ω, →, ⇌, H₂O, CO₂, SO₄²⁻, Fe³⁺. Pecahan sederhana ditulis a/b atau ½; pecahan bertingkat ditulis dengan tanda kurung, mis. (a + b)/(c − d). Subskrip dan superskrip Unicode hanya untuk angka, +, −, n, dan x; indeks lain ditulis datar (mis. v0, Ek, Ep). Jangan memakai karakter gabungan (mis. tanda panah di atas huruf); tulis vektor sebagai "vektor F". Selalu sertakan satuan, mis. "10 m/s²".`;
+
 // Fokus berbeda tiap bagian agar soal antar-panggilan paralel tidak kembar.
 const FOKUS_BAGIAN = [
   "konsep dasar, istilah, dan definisi",
@@ -51,6 +54,7 @@ Aturan:
 - Bahasa Indonesia baku yang sesuai usia siswa.
 - Isi "jenis" tiap soal sesuai rincian di atas. Urutkan: pilihan ganda dulu, lalu isian, lalu esai. Nomor berurutan mulai dari 1.
 ${unit.rincian.map((r) => ATURAN_JENIS[r.jenis]).join("\n")}
+${ATURAN_NOTASI}
 - Setiap soal diberi level kognitif (C1–C6), indikator ("Siswa dapat ..."), dan pembahasan singkat (satu sampai dua kalimat).
 - Soal harus sesuai dengan capaian pembelajaran ${input.jenjang} kelas ${input.kelas}; jangan keluar dari topik.
 - Isi "judul" dengan judul dokumen ringkas, misalnya "Ulangan Harian ${input.topik}".
@@ -94,6 +98,7 @@ Aturan:
 - Bahasa Indonesia baku yang sesuai usia siswa.
 - Isi "jenis" dengan "${req.jenis}" dan "nomor" dengan 1.
 ${ATURAN_JENIS[req.jenis]}
+${ATURAN_NOTASI}
 - Beri indikator ("Siswa dapat ..."), level kognitif, dan pembahasan singkat (satu sampai dua kalimat).
 - Soal harus sesuai dengan capaian pembelajaran ${input.jenjang} kelas ${input.kelas}; jangan keluar dari topik.
 - Isi "judul" dengan judul dokumen ringkas, misalnya "Ulangan Harian ${input.topik}".
