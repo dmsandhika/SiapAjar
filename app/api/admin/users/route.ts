@@ -1,5 +1,6 @@
 import { wajibAdmin } from "@/lib/admin";
 import type { DaftarPengguna, PenggunaAdmin, PeranDaftar } from "@/lib/admin-schemas";
+import { paketAktifBanyak } from "@/lib/langganan";
 import { peekUsage } from "@/lib/rate-limit";
 import { hitungBonus } from "@/lib/referral-hitung";
 import { getPengaturan } from "@/lib/settings";
@@ -86,6 +87,7 @@ export async function GET(request: Request) {
         bonus: hitungBonus(undangan.get(u.id)?.aktif ?? 0, diundangMap.get(u.id)?.aktif ?? false, pengaturan).total,
         diundangOleh: diundangMap.get(u.id)?.oleh || null,
         jumlahUndangan: undangan.get(u.id)?.semua ?? 0,
+        paket: null as PenggunaAdmin["paket"],
       } satisfies PenggunaAdmin;
     })
     .sort((a, b) => b.dibuat.localeCompare(a.dibuat));
@@ -100,6 +102,8 @@ export async function GET(request: Request) {
   const potong = semua.slice((halaman - 1) * PER_HALAMAN, halaman * PER_HALAMAN);
   const pakai = await peekUsage(potong.map((u) => `soal:u:${u.id}`));
   for (const u of potong) u.pemakaian = pakai[`soal:u:${u.id}`] ?? 0;
+  const paketAktif = await paketAktifBanyak(potong.map((u) => u.id));
+  for (const u of potong) u.paket = paketAktif.get(u.id) ?? null;
 
   const data: DaftarPengguna = {
     peran,

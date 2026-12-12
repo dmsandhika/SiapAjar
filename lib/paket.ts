@@ -91,6 +91,9 @@ export async function hapusPaket(id: string): Promise<{ ok: true } | { ok: false
   if (!p) return { ok: false, error: "Paket tidak ditemukan.", status: 404 };
   if (p.bawaan) return { ok: false, error: "Paket bawaan untuk akun tanpa langganan tidak bisa dihapus." };
   const { error } = await admin.from("paket").delete().eq("id", id);
+  if (error?.code === "23503") {
+    return { ok: false, error: "Paket ini masih dipegang pengguna. Cabut langganannya dulu, atau matikan “Ditawarkan untuk dibeli” saja." };
+  }
   if (error) {
     console.warn("[paket] gagal menghapus:", error.message);
     return { ok: false, error: "Gagal menghapus paket." };

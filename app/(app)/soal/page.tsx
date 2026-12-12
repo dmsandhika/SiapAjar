@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { GerbangMasuk } from "@/components/soal/gerbang-masuk";
 import { SoalWizard } from "@/components/soal/soal-wizard";
 
 export const metadata: Metadata = {
@@ -6,5 +7,9 @@ export const metadata: Metadata = {
 };
 
 export default function SoalPage() {
-  return <SoalWizard />;
+  return (
+    <GerbangMasuk>
+      <SoalWizard />
+    </GerbangMasuk>
+  );
 }

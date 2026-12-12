@@ -6,6 +6,7 @@ import { konfirmasi, notif } from "@/lib/notif";
 import { useAuth } from "@/lib/supabase/auth-store";
 import { adminFetch, tanggal, type ApiResult } from "./admin-api";
 import { JudulHalaman } from "./halaman";
+import { PaketPengguna } from "./paket-pengguna";
 
 const btn =
   "h-9 cursor-pointer border-[1.5px] border-ink bg-paper px-3 text-sm font-bold text-ink hover:bg-pen-tint disabled:cursor-wait disabled:opacity-60";
@@ -39,11 +40,13 @@ function Kelola({
   kuotaUmum,
   sendiri,
   onSelesai,
+  onPaketBerubah,
 }: {
   u: PenggunaAdmin;
   kuotaUmum: number;
   sendiri: boolean;
   onSelesai: () => void;
+  onPaketBerubah: () => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -74,6 +77,7 @@ function Kelola({
 
   return (
     <div className="flex flex-col gap-4 border-t border-line bg-pen-tint p-4">
+      <PaketPengguna userId={u.id} email={u.email} onBerubah={onPaketBerubah} />
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1">
           <label htmlFor={`kuota-${u.id}`} className="font-mono text-xs font-semibold uppercase">
@@ -230,7 +234,7 @@ export function PenggunaTab() {
 
   return (
     <div className="flex flex-col gap-4">
-      <JudulHalaman judul="Pengguna" pengantar="Kelola akun guru: kuota khusus, blokir, jadikan admin, atau hapus akun." />
+      <JudulHalaman judul="Pengguna" pengantar="Kelola akun guru: beri paket, kuota khusus, blokir, jadikan admin, atau hapus akun." />
       <div role="tablist" aria-label="Jenis akun" className="flex w-fit border-[1.5px] border-ink">
         {TAB_PERAN.map((t, i) => {
           const on = peran === t.id;
@@ -317,6 +321,7 @@ export function PenggunaTab() {
                         <span className="truncate font-bold">{u.nama || "(tanpa nama)"}</span>
                         {u.isAdmin && <Lencana>Admin</Lencana>}
                         {u.diblokir && <Lencana bahaya>Diblokir</Lencana>}
+                        {u.paket && <Lencana>{u.paket.nama}</Lencana>}
                         {u.belumKonfirmasi && <Lencana>Belum konfirmasi</Lencana>}
                       </div>
                       <div className="truncate text-sm text-muted">{u.email}</div>
@@ -349,6 +354,7 @@ export function PenggunaTab() {
                       u={u}
                       kuotaUmum={data.kuotaLogin}
                       sendiri={u.id === sayaId}
+                      onPaketBerubah={() => setRev((x) => x + 1)}
                       onSelesai={() => {
                         setTerbuka(null);
                         setRev((x) => x + 1);

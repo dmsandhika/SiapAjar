@@ -28,6 +28,10 @@ export async function gerbangKuota(
   if (user && penanda?.diblokir) {
     return { response: gagal(403, "Akun Anda sedang diblokir. Hubungi admin jika ini keliru.") };
   }
+  // Jatah tamu ditutup admin (0): tamu diminta masuk, bukan sekadar "batas tercapai".
+  if (!user && pengaturan.kuotaTamu === 0) {
+    return { response: gagal(401, "Masuk atau daftar dulu untuk membuat soal.") };
+  }
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "anon";
   const kunci = user ? `${jenis}:u:${user.id}` : `${jenis}:${ip}`;
   // Akun login: kuota dasar (umum atau khusus dari admin) ditambah bonus referral.

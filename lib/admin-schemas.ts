@@ -70,6 +70,8 @@ export type PenggunaAdmin = {
   diundangOleh: string | null;
   /** Jumlah akun yang diundang akun ini. */
   jumlahUndangan: number;
+  /** Paket berbayar yang sedang dipegang (null = paket bawaan). */
+  paket: { id: string; nama: string; berakhir: string | null } | null;
 };
 
 export type PeranDaftar = "pengguna" | "admin";
