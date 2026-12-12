@@ -87,7 +87,7 @@ export async function GET(request: Request) {
         sekolah: p?.sekolah ?? "",
         pemakaian: 0,
         batas: 0,
-        bonus: hitungBonus(undangan.get(u.id)?.aktif ?? 0, diundangMap.get(u.id)?.aktif ?? false, pengaturan).total,
+        bonus: hitungBonus(undangan.get(u.id)?.aktif ?? 0, pengaturan).total,
         diundangOleh: diundangMap.get(u.id)?.oleh || null,
         jumlahUndangan: undangan.get(u.id)?.semua ?? 0,
         paket: null as PenggunaAdmin["paket"],
@@ -111,12 +111,16 @@ export async function GET(request: Request) {
     paketAktifBanyak(potong.map((u) => u.id)),
     getPaketLengkap(),
   ]);
-  const kuotaBawaan = (semuaPaket.find((p) => p.bawaan) ?? semuaPaket[0]).kuotaSoal;
+  const paketBawaan = semuaPaket.find((p) => p.bawaan) ?? semuaPaket[0];
+  const kuotaBawaan = paketBawaan.kuotaSoal;
+  const bawaanReferral = paketBawaan.bolehReferral;
   for (const u of potong) {
     u.pemakaian = pakai[kunci(u.id)] ?? 0;
     const a = paketAktif.get(u.id);
     u.paket = a ? { id: a.id, nama: a.nama, berakhir: a.berakhir } : null;
     const dasar = pengaturan.penagihanAktif ? (a?.kuotaSoal ?? kuotaBawaan) : (u.kuotaHarian ?? pengaturan.kuotaLogin);
+    // Penagihan nyala: bonus referral hanya untuk paket yang mengizinkannya.
+    if (pengaturan.penagihanAktif && !(a ? a.bolehReferral : bawaanReferral)) u.bonus = 0;
     u.batas = dasar + u.bonus;
   }
 

@@ -2,6 +2,7 @@ import { asalSama, identifikasi } from "@/lib/admin";
 import { gagal } from "@/lib/akses-soal";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { klaimReferral } from "@/lib/referral";
+import { getPengaturan } from "@/lib/settings";
 
 const MINGGU_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -22,5 +23,6 @@ export async function POST(request: Request) {
     return gagal(400, "Permintaan tidak valid.");
   }
   const status = await klaimReferral(user.id, kode);
-  return Response.json({ ok: true, status });
+  const diskon = status === "ok" ? (await getPengaturan()).diskonDiundang : 0;
+  return Response.json({ ok: true, status, diskon });
 }

@@ -25,7 +25,7 @@ type Row = {
   // Kolom referral ada setelah migrasi 20261214; sebelum itu pakai bawaan.
   referral_aktif?: boolean;
   bonus_pengundang?: number;
-  bonus_diundang?: number;
+  diskon_diundang?: number;
   bonus_maks?: number;
 };
 
@@ -38,7 +38,7 @@ const fromRow = (r: Row): Pengaturan => ({
   penagihanAktif: r.penagihan_aktif ?? DEFAULT_PENGATURAN.penagihanAktif,
   referralAktif: r.referral_aktif ?? DEFAULT_PENGATURAN.referralAktif,
   bonusPengundang: r.bonus_pengundang ?? DEFAULT_PENGATURAN.bonusPengundang,
-  bonusDiundang: r.bonus_diundang ?? DEFAULT_PENGATURAN.bonusDiundang,
+  diskonDiundang: r.diskon_diundang ?? DEFAULT_PENGATURAN.diskonDiundang,
   bonusMaks: r.bonus_maks ?? DEFAULT_PENGATURAN.bonusMaks,
 });
 
@@ -75,7 +75,7 @@ export async function simpanPengaturan(p: Pengaturan, adminId: string): Promise<
     penagihan_aktif: p.penagihanAktif,
     referral_aktif: p.referralAktif,
     bonus_pengundang: p.bonusPengundang,
-    bonus_diundang: p.bonusDiundang,
+    diskon_diundang: p.diskonDiundang,
     bonus_maks: p.bonusMaks,
     updated_at: new Date().toISOString(),
     updated_by: adminId,

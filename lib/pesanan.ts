@@ -1,6 +1,8 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
 import { aktifkanDariPesanan } from "@/lib/langganan";
+import { hargaDiskon } from "@/lib/referral-hitung";
+import { diskonUntuk, tandaiDiskonDipakai } from "@/lib/referral";
 import { bacaStatusMidtrans, buatTransaksiSnap, petakanStatus, type TransaksiMidtrans } from "@/lib/midtrans";
 import { getKunciAktif, getServerKeyMode } from "@/lib/pembayaran-kunci";
 import { getPaketLengkap } from "@/lib/paket";
@@ -10,7 +12,7 @@ import { getAdminClient } from "@/lib/supabase/admin";
 
 type Row = {
   id: string; user_id: string; paket_id: string; periode: PeriodeBeli; jumlah: number; mode: ModeBayar;
-  status: StatusPesanan; snap_token: string; bayar_url: string; metode: string; dibuat: string; dibayar_at: string | null;
+  status: StatusPesanan; diskon_persen?: number; jumlah_asli?: number; snap_token: string; bayar_url: string; metode: string; dibuat: string; dibayar_at: string | null;
 };
 
 const publik = (r: Row, nama: Map<string, string>): PesananPublik => ({
@@ -19,6 +21,8 @@ const publik = (r: Row, nama: Map<string, string>): PesananPublik => ({
   paketNama: nama.get(r.paket_id) ?? r.paket_id,
   periode: r.periode,
   jumlah: r.jumlah,
+  diskonPersen: r.diskon_persen ?? 0,
+  jumlahAsli: r.jumlah_asli || r.jumlah,
   status: r.status,
   dibuat: r.dibuat,
   dibayarAt: r.dibayar_at,
@@ -45,8 +49,11 @@ export async function buatPesanan(
   if (!tabelSiap) return galat("Pembayaran belum siap.", 503);
   const p = paket.find((x) => x.id === paketId);
   if (!p || !p.aktif || p.bawaan) return galat("Paket ini tidak dijual.", 404);
-  const jumlah = periode === "bulan" ? p.hargaBulan : p.hargaSemester;
-  if (jumlah <= 0) return galat("Periode ini belum dijual untuk paket tersebut.");
+  const asli = periode === "bulan" ? p.hargaBulan : p.hargaSemester;
+  if (asli <= 0) return galat("Periode ini belum dijual untuk paket tersebut.");
+  // Diskon undangan (pembelian pertama akun yang diundang) dihitung di server; harga paket sendiri tidak berubah.
+  const persen = await diskonUntuk(userId);
+  const jumlah = persen > 0 ? Math.max(1, hargaDiskon(asli, persen)) : asli;
   const kunci = await getKunciAktif();
   if (!kunci.serverKey) return galat("Pembayaran belum siap. Coba lagi nanti.", 503);
 
@@ -62,7 +69,10 @@ export async function buatPesanan(
   const id = `SA-${randomBytes(10).toString("hex")}`;
   const label = PERIODE_BELI.find((x) => x.id === periode)?.label ?? periode;
   // Pesanan dicatat dulu: kalau tabelnya belum ada, tidak ada transaksi yatim di Midtrans.
-  const baris = { id, user_id: userId, paket_id: paketId, periode, jumlah, mode: kunci.mode, status: "menunggu" as const, snap_token: "", bayar_url: "" };
+  const baris = {
+    id, user_id: userId, paket_id: paketId, periode, jumlah, mode: kunci.mode, status: "menunggu" as const, snap_token: "", bayar_url: "",
+    ...(persen > 0 ? { diskon_persen: persen, jumlah_asli: asli } : {}),
+  };
   const { error } = await db.from("pesanan").insert(baris);
   if (error) {
     console.warn("[pesanan] gagal menyimpan:", error.message);
@@ -72,7 +82,7 @@ export async function buatPesanan(
     orderId: id,
     jumlah,
     itemId: `${paketId}-${periode}`,
-    itemNama: `SiapAjar ${p.nama} ${label}`,
+    itemNama: `SiapAjar ${p.nama} ${label}${persen > 0 ? ` diskon ${persen}%` : ""}`,
     kembaliKe: kembaliKe(id),
   });
   if (!snap.ok) {
@@ -107,6 +117,7 @@ async function terapkan(r: Row, tx: TransaksiMidtrans): Promise<Row> {
     const waktu = new Date().toISOString();
     const { error } = await db.from("pesanan").update({ status: "lunas", dibayar_at: waktu, metode: String(tx.payment_type ?? "").slice(0, 40) }).eq("id", r.id);
     if (error) throw new Error("gagal menandai lunas");
+    if ((r.diskon_persen ?? 0) > 0) await tandaiDiskonDipakai(r.user_id);
     return { ...r, status: "lunas", dibayar_at: waktu, metode: String(tx.payment_type ?? "") };
   }
   if (hasil !== r.status) {

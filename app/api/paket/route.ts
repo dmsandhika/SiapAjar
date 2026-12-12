@@ -3,6 +3,7 @@ import { langgananAktifUser } from "@/lib/langganan";
 import { getPaketLengkap } from "@/lib/paket";
 import { getKunciAktif } from "@/lib/pembayaran-kunci";
 import { daftarPesananUser } from "@/lib/pesanan";
+import { diskonUntuk } from "@/lib/referral";
 import type { DataPaket } from "@/lib/pesanan-schemas";
 import { getPengaturan } from "@/lib/settings";
 
@@ -15,6 +16,7 @@ export async function GET() {
     .map((p) => ({ id: p.id, nama: p.nama, deskripsi: p.deskripsi, hargaBulan: p.hargaBulan, hargaSemester: p.hargaSemester, keunggulan: p.keunggulan, bawaan: p.bawaan }));
   const data: DataPaket = {
     penagihanAktif,
+    diskonPersen: user ? await diskonUntuk(user.id) : 0,
     bisaBeli: penagihanAktif || penanda?.isAdmin === true,
     pembayaranSiap: kunci.serverKey !== "",
     masuk: user !== null,

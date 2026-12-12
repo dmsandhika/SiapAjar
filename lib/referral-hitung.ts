@@ -7,21 +7,18 @@ export const POLA_KODE = /^[A-Z2-9]{8}$/;
 /** Akun yang lebih tua dari ini tidak bisa lagi "diundang" (mencegah klaim oleh pengguna lama). */
 export const UMUR_KLAIM_MAKS_MS = 7 * 24 * 60 * 60 * 1000;
 
-export type RincianBonus = { dariPengundang: number; dariDiundang: number; total: number };
+export type RincianBonus = { dariPengundang: number; total: number };
 
 /**
- * Bonus kuota mingguan.
- * - `temanAktif`: teman yang diundang dan sudah membuat soal pertamanya.
- * - `diundangAktif`: akun ini diundang dan sudah membuat soal pertamanya.
- * Bonus pengundang dibatasi `bonusMaks`; bonus untuk yang diundang berdiri sendiri.
+ * Bonus jatah soal untuk pengundang: `bonusPengundang` per teman aktif (teman yang diundang dan sudah
+ * membuat soal pertamanya), dibatasi `bonusMaks`. Teman yang diundang tidak mendapat kuota, melainkan
+ * diskon pembelian pertama (lihat diskonUntuk di lib/referral.ts).
  */
-export function hitungBonus(
-  temanAktif: number,
-  diundangAktif: boolean,
-  p: Pick<Pengaturan, "referralAktif" | "bonusPengundang" | "bonusDiundang" | "bonusMaks">,
-): RincianBonus {
-  if (!p.referralAktif) return { dariPengundang: 0, dariDiundang: 0, total: 0 };
+export function hitungBonus(temanAktif: number, p: Pick<Pengaturan, "referralAktif" | "bonusPengundang" | "bonusMaks">): RincianBonus {
+  if (!p.referralAktif) return { dariPengundang: 0, total: 0 };
   const dariPengundang = Math.min(temanAktif * p.bonusPengundang, p.bonusMaks);
-  const dariDiundang = diundangAktif ? p.bonusDiundang : 0;
-  return { dariPengundang, dariDiundang, total: dariPengundang + dariDiundang };
+  return { dariPengundang, total: dariPengundang };
 }
+
+/** Harga setelah diskon persen, dibulatkan ke rupiah terdekat. */
+export const hargaDiskon = (harga: number, persen: number) => Math.round((harga * (100 - persen)) / 100);

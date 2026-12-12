@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { adminFetch, tanggal } from "@/components/admin/admin-api";
 import { notif } from "@/lib/notif";
 import { rupiah } from "@/lib/paket-schemas";
+import { hargaDiskon } from "@/lib/referral-hitung";
 import { PERIODE_BELI, type DataPaket, type PaketTampil, type PesananPublik, type PeriodeBeli, type StatusPesanan } from "@/lib/pesanan-schemas";
 
 const labelCls = "font-mono text-xs font-semibold tracking-[0.5px] uppercase";
@@ -114,7 +115,9 @@ export function PaketBeli() {
 
       <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {data.paket.map((p) => {
-          const harga = periode === "bulan" ? p.hargaBulan : p.hargaSemester;
+          const hargaAsli = periode === "bulan" ? p.hargaBulan : p.hargaSemester;
+          const diskon = !p.bawaan && hargaAsli > 0 ? data.diskonPersen : 0;
+          const harga = diskon > 0 ? Math.max(1, hargaDiskon(hargaAsli, diskon)) : hargaAsli;
           const saatIni = data.saatIni?.paketId === p.id || (p.bawaan && !data.saatIni);
           return (
             <li key={p.id} data-paket={p.id} className={`flex flex-col gap-3 border-[1.5px] border-ink p-5 ${saatIni ? "bg-pen-tint" : "bg-white"}`}>
@@ -124,9 +127,11 @@ export function PaketBeli() {
               </div>
               <p className="text-[14px] leading-snug text-ink-soft">{p.deskripsi}</p>
               <p className="font-mono">
+                {diskon > 0 && <span className="mr-2 text-sm text-muted line-through">{rupiah(hargaAsli)}</span>}
                 <span className="text-2xl font-bold">{p.bawaan ? "Gratis" : harga > 0 ? rupiah(harga) : "—"}</span>
                 {!p.bawaan && harga > 0 && <span className="text-sm text-muted"> /{periode === "bulan" ? "bulan" : "semester"}</span>}
               </p>
+              {diskon > 0 && <p className="-mt-2 text-[13px] font-semibold text-pen">Diskon undangan {diskon}% untuk pembelian pertama</p>}
               {!p.bawaan && periode === "semester" && hemat(p) > 0 && <p className="-mt-2 text-[13px] font-semibold text-pen">Hemat {hemat(p)}% dibanding bayar bulanan</p>}
               <ul className="flex flex-col gap-1.5 text-[14.5px]">
                 {p.keunggulan.map((k) => (
@@ -152,7 +157,7 @@ export function PaketBeli() {
             {data.pesanan.map((o) => (
               <li key={o.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-ink/20 px-4 py-3 text-[14.5px] last:border-b-0">
                 <span>
-                  <strong>{o.paketNama}</strong> {o.periode === "bulan" ? "1 bulan" : "1 semester"} · {rupiah(o.jumlah)}
+                  <strong>{o.paketNama}</strong> {o.periode === "bulan" ? "1 bulan" : "1 semester"} · {rupiah(o.jumlah)}{o.diskonPersen > 0 ? ` (diskon ${o.diskonPersen}%)` : ""}
                   <span className="block text-[13px] text-muted">{tanggal(o.dibuat)}</span>
                 </span>
                 <span className="flex items-center gap-3">

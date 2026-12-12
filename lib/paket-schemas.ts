@@ -23,6 +23,8 @@ export const paketInputSchema = z.object({
   bolehPaketAb: z.boolean(),
   maksKop: bulat(1, 20, "Jumlah profil kop"),
   footerMerek: z.boolean(),
+  /** Pemegang paket ini boleh membagikan tautan undangan dan mendapat tambahan jatah dari teman yang aktif. */
+  bolehReferral: z.boolean(),
   keunggulan: z
     .array(z.string().trim().min(1).max(100, "Tiap keunggulan maksimal 100 karakter."))
     .max(KEUNGGULAN_MAKS, `Keunggulan maksimal ${KEUNGGULAN_MAKS} butir.`),
@@ -36,9 +38,9 @@ export const rupiah = (n: number) => (n === 0 ? "Gratis" : "Rp" + n.toLocaleStri
 
 /** Isian awal bila tabel paket belum ada di database (sama dengan isian migrasi). */
 export const PAKET_AWAL: Paket[] = [
-  { id: "gratis", nama: "Gratis", deskripsi: "Untuk mencoba SiapAjar.", urutan: 1, aktif: true, bawaan: true, hargaBulan: 0, hargaSemester: 0, kuotaSoal: 3, kuotaRpm: 0, bolehPdf: false, bolehPaketAb: false, maksKop: 1, footerMerek: true, keunggulan: ["3 pembuatan soal per bulan", "Unduh Word", "1 profil kop sekolah"] },
-  { id: "basic", nama: "Basic", deskripsi: "Untuk guru yang rutin membuat soal.", urutan: 2, aktif: true, bawaan: false, hargaBulan: 19000, hargaSemester: 99000, kuotaSoal: 15, kuotaRpm: 0, bolehPdf: true, bolehPaketAb: true, maksKop: 3, footerMerek: false, keunggulan: ["15 pembuatan soal per bulan", "Unduh Word dan PDF", "Paket soal A dan B", "3 profil kop sekolah", "Dokumen tanpa tulisan SiapAjar"] },
-  { id: "pro", nama: "Pro", deskripsi: "Soal dan RPM lengkap untuk satu tahun ajaran.", urutan: 3, aktif: true, bawaan: false, hargaBulan: 49000, hargaSemester: 249000, kuotaSoal: 40, kuotaRpm: 8, bolehPdf: true, bolehPaketAb: true, maksKop: 10, footerMerek: false, keunggulan: ["40 pembuatan soal per bulan", "8 RPM per bulan", "Semua fitur Basic", "10 profil kop sekolah"] },
+  { id: "gratis", nama: "Gratis", deskripsi: "Untuk mencoba SiapAjar.", urutan: 1, aktif: true, bawaan: true, hargaBulan: 0, hargaSemester: 0, kuotaSoal: 3, kuotaRpm: 0, bolehPdf: false, bolehPaketAb: false, maksKop: 1, footerMerek: true, bolehReferral: false, keunggulan: ["3 pembuatan soal per bulan", "Unduh Word", "1 profil kop sekolah"] },
+  { id: "basic", nama: "Basic", deskripsi: "Untuk guru yang rutin membuat soal.", urutan: 2, aktif: true, bawaan: false, hargaBulan: 19000, hargaSemester: 99000, kuotaSoal: 15, kuotaRpm: 0, bolehPdf: true, bolehPaketAb: true, maksKop: 3, footerMerek: false, bolehReferral: true, keunggulan: ["15 pembuatan soal per bulan", "Unduh Word dan PDF", "Paket soal A dan B", "3 profil kop sekolah", "Dokumen tanpa tulisan SiapAjar"] },
+  { id: "pro", nama: "Pro", deskripsi: "Soal dan RPM lengkap untuk satu tahun ajaran.", urutan: 3, aktif: true, bawaan: false, hargaBulan: 49000, hargaSemester: 249000, kuotaSoal: 40, kuotaRpm: 8, bolehPdf: true, bolehPaketAb: true, maksKop: 10, footerMerek: false, bolehReferral: true, keunggulan: ["40 pembuatan soal per bulan", "8 RPM per bulan", "Semua fitur Basic", "10 profil kop sekolah"] },
 ];
 
 /** Respons GET /api/admin/paket. */

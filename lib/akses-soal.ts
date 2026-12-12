@@ -30,15 +30,11 @@ export async function gerbangKuota(
   if (!user && pengaturan.kuotaTamu === 0) {
     return { response: gagal(401, "Masuk atau daftar dulu untuk membuat soal.") };
   }
-  // Jatah tamu ditutup admin (0): tamu diminta masuk, bukan sekadar "batas tercapai".
-  if (!user && pengaturan.kuotaTamu === 0) {
-    return { response: gagal(401, "Masuk atau daftar dulu untuk membuat soal.") };
-  }
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "anon";
   // Jatah: kuota beta, atau jatah paket bila penagihan nyala. Akun login ditambah bonus referral.
   const hak = await hakUntuk(user, penanda);
   const kunci = kunciPakai(jenis, user?.id ?? null, ip, hak.periode);
-  const bonus = user ? (await bonusUntuk(user.id, pengaturan)).total : 0;
+  const bonus = user ? (await bonusUntuk(user.id, pengaturan, hak.bolehReferral)).total : 0;
   const dasar = hak.kuotaDasar + bonus;
   const batas = jenis === "ganti" ? dasar * PENGALI_GANTI : dasar;
   const limit = await checkRateLimit(kunci, batas, JENDELA_MS[hak.periode]);

@@ -14,7 +14,7 @@ export async function GET(request: Request) {
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "anon";
   const hak = await hakUntuk(user, penanda);
   const kunci = kunciPakai("soal", user?.id ?? null, ip, hak.periode);
-  const bonus = user ? (await bonusUntuk(user.id, pengaturan)).total : 0;
+  const bonus = user ? (await bonusUntuk(user.id, pengaturan, hak.bolehReferral)).total : 0;
   const batas = user && penanda?.diblokir ? 0 : hak.kuotaDasar + bonus;
   const terpakai = (await peekUsage([kunci]))[kunci] ?? 0;
   return Response.json(

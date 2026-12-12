@@ -21,7 +21,11 @@ export type PesananPublik = {
   paketId: string;
   paketNama: string;
   periode: PeriodeBeli;
+  /** Yang dibayar (sudah dipotong diskon bila ada). */
   jumlah: number;
+  /** Diskon undangan yang dipakai (persen), 0 bila tidak ada, dan harga sebelum diskon. */
+  diskonPersen: number;
+  jumlahAsli: number;
   status: StatusPesanan;
   dibuat: string;
   dibayarAt: string | null;
@@ -44,6 +48,8 @@ export type PaketTampil = {
 /** Respons GET /api/paket: bahan halaman pilih paket. */
 export type DataPaket = {
   penagihanAktif: boolean;
+  /** Diskon undangan yang masih bisa dipakai akun ini untuk pembelian pertama (persen), 0 bila tidak ada. */
+  diskonPersen: number;
   /** Pembayaran dibuka untuk yang melihat: penagihan nyala, atau admin yang sedang menguji. */
   bisaBeli: boolean;
   /** Kunci Midtrans sudah terisi di server. */

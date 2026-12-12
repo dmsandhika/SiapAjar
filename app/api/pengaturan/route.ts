@@ -8,6 +8,7 @@ export async function GET() {
       banner: p.bannerAktif && p.bannerTeks ? p.bannerTeks : null,
       pendaftaranDibuka: p.pendaftaranDibuka,
       referralAktif: p.referralAktif,
+      diskonDiundang: p.diskonDiundang,
     },
     { headers: { "Cache-Control": "no-store" } },
   );

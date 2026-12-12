@@ -48,13 +48,15 @@ export function ReferralHost() {
       body: JSON.stringify({ kode }),
     })
       .then((r) => (r.ok ? r.json() : null))
-      .then((d: { status?: string } | null) => {
+      .then((d: { status?: string; diskon?: number } | null) => {
         if (!d) return; // gagal jaringan/server: coba lagi saat halaman berikutnya
         try {
           localStorage.removeItem(KUNCI);
         } catch {}
         if (!batal && d.status === "ok") {
-          notif.sukses("Kode undangan dipakai. Buat soal pertama Anda untuk membuka bonus kuota, untuk Anda dan teman Anda.");
+          notif.sukses(
+            d.diskon ? `Kode undangan dipakai. Anda mendapat diskon ${d.diskon}% untuk pembelian paket pertama.` : "Kode undangan dipakai.",
+          );
         }
       })
       .catch(() => {});

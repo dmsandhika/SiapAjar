@@ -22,7 +22,7 @@ const PENGANTAR =
 
 const KOSONG: PaketInput = {
   id: "", nama: "", deskripsi: "", urutan: 10, aktif: true, hargaBulan: 0, hargaSemester: 0,
-  kuotaSoal: 10, kuotaRpm: 0, bolehPdf: false, bolehPaketAb: false, maksKop: 1, footerMerek: false, keunggulan: [],
+  kuotaSoal: 10, kuotaRpm: 0, bolehPdf: false, bolehPaketAb: false, maksKop: 1, footerMerek: false, bolehReferral: false, keunggulan: [],
 };
 
 export function PaketHalaman() {
@@ -190,7 +190,7 @@ function Ringkasan({ p, onUbah, onHapus }: { p: Paket; onUbah: () => void; onHap
         ))}
       </dl>
       <p className="text-[13px] text-muted">
-        {[p.bolehPdf ? "PDF" : "tanpa PDF", p.bolehPaketAb ? "Paket A/B" : "tanpa Paket A/B", `${p.maksKop} profil kop`, p.footerMerek ? "footer SiapAjar" : "dokumen bersih"].join(" · ")}
+        {[p.bolehPdf ? "PDF" : "tanpa PDF", p.bolehPaketAb ? "Paket A/B" : "tanpa Paket A/B", `${p.maksKop} profil kop`, p.bolehReferral ? "referral" : "tanpa referral", p.footerMerek ? "footer SiapAjar" : "dokumen bersih"].join(" · ")}
       </p>
       <div className="flex items-center gap-5">
         <button type="button" onClick={onUbah} className="h-9 cursor-pointer border-[1.5px] border-ink bg-paper px-3 text-sm font-bold hover:bg-pen-tint">
@@ -291,6 +291,7 @@ function FormPaket({ awal, baru, onSelesai, onBatal }: { awal: PaketInput & { ba
       <Saklar id="p-pdf" label="Unduh PDF" nyala={p.bolehPdf} onChange={(v) => ubah({ bolehPdf: v })} />
       <Saklar id="p-ab" label="Paket soal A dan B" nyala={p.bolehPaketAb} onChange={(v) => ubah({ bolehPaketAb: v })} />
       <Saklar id="p-footer" label="Footer “Dibuat dengan SiapAjar” di Word" nyala={p.footerMerek} onChange={(v) => ubah({ footerMerek: v })} />
+      <Saklar id="p-referral" label="Boleh memakai referral (membagikan tautan undangan)" nyala={p.bolehReferral} onChange={(v) => ubah({ bolehReferral: v })} />
       <Saklar id="p-aktif" label="Ditawarkan untuk dibeli" nyala={bawaan ? true : p.aktif} nonaktif={bawaan} onChange={(v) => ubah({ aktif: v })} />
       {num("urutan", "Urutan tampil", "angka kecil tampil lebih dulu", 1000)}
       <Field id="p-keunggulan" label="Keunggulan" hint={`satu per baris, maks ${KEUNGGULAN_MAKS}; tampil di halaman pilih paket`}>

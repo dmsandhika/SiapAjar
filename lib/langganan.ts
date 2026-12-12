@@ -34,8 +34,8 @@ export async function riwayatLangganan(userId: string): Promise<{ tabelSiap: boo
 }
 
 /** Paket aktif banyak pengguna sekaligus (untuk daftar pengguna). Pengguna tanpa langganan aktif tidak muncul. */
-export async function paketAktifBanyak(userIds: string[]): Promise<Map<string, { id: string; nama: string; berakhir: string | null; kuotaSoal: number }>> {
-  const hasil = new Map<string, { id: string; nama: string; berakhir: string | null; kuotaSoal: number }>();
+export async function paketAktifBanyak(userIds: string[]): Promise<Map<string, { id: string; nama: string; berakhir: string | null; kuotaSoal: number; bolehReferral: boolean }>> {
+  const hasil = new Map<string, { id: string; nama: string; berakhir: string | null; kuotaSoal: number; bolehReferral: boolean }>();
   const db = getAdminClient();
   if (!db || !userIds.length) return hasil;
   const { data, error } = await db.from("langganan").select("*").in("user_id", userIds).is("dicabut_at", null);
@@ -46,7 +46,7 @@ export async function paketAktifBanyak(userIds: string[]): Promise<Map<string, {
   for (const r of data as Row[]) perUser.set(r.user_id, [...(perUser.get(r.user_id) ?? []), dariRow(r)]);
   for (const [uid, rows] of perUser) {
     const a = pilihAktif(rows, (id) => info.get(id)?.urutan);
-    if (a) hasil.set(uid, { id: a.paketId, nama: info.get(a.paketId)?.nama ?? a.paketId, berakhir: a.berakhir, kuotaSoal: info.get(a.paketId)?.kuotaSoal ?? 0 });
+    if (a) hasil.set(uid, { id: a.paketId, nama: info.get(a.paketId)?.nama ?? a.paketId, berakhir: a.berakhir, kuotaSoal: info.get(a.paketId)?.kuotaSoal ?? 0, bolehReferral: info.get(a.paketId)?.bolehReferral ?? false });
   }
   return hasil;
 }

@@ -21,7 +21,7 @@ export type Hak = HakFitur & {
   kuotaDasar: number;
 };
 
-const fitur = (p: Paket): HakFitur => ({ bolehPdf: p.bolehPdf, bolehPaketAb: p.bolehPaketAb, maksKop: p.maksKop, footerMerek: p.footerMerek });
+const fitur = (p: Paket): HakFitur => ({ bolehPdf: p.bolehPdf, bolehPaketAb: p.bolehPaketAb, maksKop: p.maksKop, footerMerek: p.footerMerek, bolehReferral: p.bolehReferral });
 
 /**
  * Hak pemakaian seseorang.
@@ -65,12 +65,14 @@ export async function hakKlien(user: Identitas | null, penanda: Penanda | null):
     bolehPaketAb: h.bolehPaketAb,
     maksKop: h.maksKop,
     footerMerek: h.footerMerek,
+    bolehReferral: h.bolehReferral,
     penagihanAktif: h.penagihanAktif,
     paketNama: h.paket?.nama ?? null,
     periode: h.periode,
     naikKe: {
       pdf: dijual.find((p) => p.bolehPdf)?.nama ?? null,
       paketAb: dijual.find((p) => p.bolehPaketAb)?.nama ?? null,
+      referral: dijual.find((p) => p.bolehReferral)?.nama ?? null,
     },
   };
 }

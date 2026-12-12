@@ -7,10 +7,12 @@ export type HakFitur = {
   maksKop: number;
   /** Tulisan kecil "Dibuat dengan SiapAjar" di footer dokumen Word. */
   footerMerek: boolean;
+  /** Boleh membagikan tautan undangan dan mendapat tambahan jatah dari teman aktif. */
+  bolehReferral: boolean;
 };
 
 /** Selama penagihan mati (beta): semua fitur terbuka, dokumen bersih. */
-export const HAK_BETA: HakFitur = { bolehPdf: true, bolehPaketAb: true, maksKop: 10, footerMerek: false };
+export const HAK_BETA: HakFitur = { bolehPdf: true, bolehPaketAb: true, maksKop: 10, footerMerek: false, bolehReferral: true };
 
 export type PeriodeKuota = "minggu" | "bulan";
 
@@ -21,5 +23,5 @@ export type HakKlien = HakFitur & {
   paketNama: string | null;
   periode: PeriodeKuota;
   /** Paket termurah yang membuka fitur terkunci, untuk teks ajakan naik paket. */
-  naikKe: { pdf: string | null; paketAb: string | null };
+  naikKe: { pdf: string | null; paketAb: string | null; referral: string | null };
 };

@@ -52,7 +52,8 @@ export default function PrivasiPage() {
           </li>
           <li>
             Kode undangan: setiap akun punya kode untuk mengajak teman. Kami mencatat akun
-            mana yang memakai kode siapa, dan kapan, hanya untuk menghitung bonus kuota.
+            mana yang memakai kode siapa, dan kapan, hanya untuk menghitung tambahan jatah
+            bagi pengundang dan diskon pembelian pertama bagi teman yang diundang.
           </li>
           <li>
             Jika Anda mencentang opsi simpan profil saat mengunduh, data kop (sekolah, nama guru, NIP,

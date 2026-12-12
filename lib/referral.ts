@@ -2,6 +2,7 @@ import "server-only";
 import { randomInt } from "node:crypto";
 import type { Pengaturan } from "@/lib/admin-schemas";
 import { ALFABET_KODE, hitungBonus, POLA_KODE, UMUR_KLAIM_MAKS_MS, type RincianBonus } from "@/lib/referral-hitung";
+import { paketUntukUser } from "@/lib/langganan";
 import { getPengaturan } from "@/lib/settings";
 import { getAdminClient } from "@/lib/supabase/admin";
 
@@ -33,9 +34,9 @@ export async function ambilAtauBuatKode(userId: string): Promise<string | null> 
   return null;
 }
 
-export type StatusKlaim = "ok" | "nonaktif" | "kode_salah" | "diri_sendiri" | "sudah_ada" | "akun_lama" | "galat";
+export type StatusKlaim = "ok" | "tidak_berlaku" | "nonaktif" | "kode_salah" | "diri_sendiri" | "sudah_ada" | "akun_lama" | "galat";
 
-/** Catat bahwa `userId` mendaftar lewat kode `kode`. Bonus baru berlaku setelah soal pertamanya selesai. */
+/** Catat bahwa `userId` mendaftar lewat kode `kode`. Pengundang baru mendapat tambahan jatah setelah teman membuat soal pertamanya. */
 export async function klaimReferral(userId: string, kode: string): Promise<StatusKlaim> {
   const p = await getPengaturan();
   if (!p.referralAktif) return "nonaktif";
@@ -48,6 +49,8 @@ export async function klaimReferral(userId: string, kode: string): Promise<Statu
   if (!pemilik.data) return "kode_salah";
   const pengundangId = (pemilik.data as { user_id: string }).user_id;
   if (pengundangId === userId) return "diri_sendiri";
+  // Penagihan nyala: hanya kode milik pemegang paket yang mengizinkan referral yang berlaku.
+  if (p.penagihanAktif && !(await paketUntukUser(pengundangId)).bolehReferral) return "tidak_berlaku";
 
   const akun = await db.auth.admin.getUserById(userId);
   const dibuat = akun.data.user?.created_at ? Date.parse(akun.data.user.created_at) : NaN;
@@ -79,39 +82,64 @@ export async function aktifkanReferralBila(userId: string): Promise<void> {
   }
 }
 
-/** Bonus kuota akun ini saat ini. Gagal membaca = 0 (guru tidak boleh terkunci karena gangguan). */
-export async function bonusUntuk(userId: string, p: Pengaturan): Promise<RincianBonus> {
-  const nol = hitungBonus(0, false, { ...p, referralAktif: false });
-  if (!p.referralAktif) return nol;
+/**
+ * Tambahan jatah soal akun ini dari teman yang diundangnya. `boleh` = paketnya mengizinkan referral
+ * (selalu true selama penagihan mati). Gagal membaca = 0 (guru tidak boleh terkunci karena gangguan).
+ */
+export async function bonusUntuk(userId: string, p: Pengaturan, boleh = true): Promise<RincianBonus> {
+  const nol = hitungBonus(0, { ...p, referralAktif: false });
+  if (!p.referralAktif || !boleh) return nol;
   const db = getAdminClient();
   if (!db) return nol;
   try {
-    const [teman, diundang] = await Promise.all([
-      db
-        .from("referral")
-        .select("id", { count: "exact", head: true })
-        .eq("pengundang_id", userId)
-        .not("diberi_at", "is", null),
-      db
-        .from("referral")
-        .select("id", { count: "exact", head: true })
-        .eq("diundang_id", userId)
-        .not("diberi_at", "is", null),
-    ]);
-    if (teman.error || diundang.error) return nol;
-    return hitungBonus(teman.count ?? 0, (diundang.count ?? 0) > 0, p);
+    const teman = await db
+      .from("referral")
+      .select("id", { count: "exact", head: true })
+      .eq("pengundang_id", userId)
+      .not("diberi_at", "is", null);
+    if (teman.error) return nol;
+    return hitungBonus(teman.count ?? 0, p);
   } catch {
     return nol;
   }
+}
+
+/**
+ * Diskon (persen) untuk pembelian pertama akun yang diundang, atau 0. Syarat: referral nyala, akun ini
+ * tercatat diundang dan diskonnya belum terpakai, dan (saat penagihan nyala) pengundangnya masih
+ * memegang paket yang mengizinkan referral. Gagal membaca = 0 (tanpa diskon, tidak pernah salah harga).
+ */
+export async function diskonUntuk(userId: string): Promise<number> {
+  const p = await getPengaturan();
+  if (!p.referralAktif || p.diskonDiundang <= 0) return 0;
+  const db = getAdminClient();
+  if (!db) return 0;
+  try {
+    const { data, error } = await db.from("referral").select("pengundang_id").eq("diundang_id", userId).is("diskon_dipakai_at", null).maybeSingle();
+    if (error || !data) return 0;
+    if (p.penagihanAktif && !(await paketUntukUser((data as { pengundang_id: string }).pengundang_id)).bolehReferral) return 0;
+    return p.diskonDiundang;
+  } catch {
+    return 0;
+  }
+}
+
+/** Diskon undangan akun ini sudah terpakai (pesanan berdiskonnya lunas). */
+export async function tandaiDiskonDipakai(userId: string): Promise<void> {
+  const db = getAdminClient();
+  if (!db) return;
+  const { error } = await db.from("referral").update({ diskon_dipakai_at: new Date().toISOString() }).eq("diundang_id", userId).is("diskon_dipakai_at", null);
+  if (error) console.warn("[referral] gagal menandai diskon terpakai:", error.message);
 }
 
 export type RingkasanReferral = {
   kode: string;
   /** Teman yang sudah mendaftar lewat kode ini. */
   bergabung: number;
-  /** Di antaranya yang sudah membuat soal pertama (menghasilkan bonus). */
+  /** Di antaranya yang sudah membuat soal pertama (menghasilkan tambahan jatah). */
   temanAktif: number;
   bonus: RincianBonus;
+  /** Akun ini mendaftar lewat undangan teman. */
   diundang: boolean;
 };
 
@@ -122,17 +150,10 @@ export async function ringkasanReferral(userId: string, p: Pengaturan): Promise<
   if (!kode) return null;
   const [semua, saya] = await Promise.all([
     db.from("referral").select("diberi_at").eq("pengundang_id", userId).limit(1000),
-    db.from("referral").select("diberi_at").eq("diundang_id", userId).maybeSingle(),
+    db.from("referral").select("id").eq("diundang_id", userId).maybeSingle(),
   ]);
   if (semua.error || saya.error) return null;
   const baris = (semua.data ?? []) as { diberi_at: string | null }[];
   const aktif = baris.filter((r) => r.diberi_at).length;
-  const diundangAktif = !!(saya.data as { diberi_at: string | null } | null)?.diberi_at;
-  return {
-    kode,
-    bergabung: baris.length,
-    temanAktif: aktif,
-    bonus: hitungBonus(aktif, diundangAktif, p),
-    diundang: !!saya.data,
-  };
+  return { kode, bergabung: baris.length, temanAktif: aktif, bonus: hitungBonus(aktif, p), diundang: !!saya.data };
 }

@@ -8,20 +8,20 @@ import { PAKET_AWAL, type Paket, type PaketInput } from "@/lib/paket-schemas";
 type Row = {
   id: string; nama: string; deskripsi: string; urutan: number; aktif: boolean; bawaan: boolean;
   harga_bulan: number; harga_semester: number; kuota_soal: number; kuota_rpm: number;
-  boleh_pdf: boolean; boleh_paket_ab: boolean; maks_kop: number; footer_merek: boolean; keunggulan: unknown;
+  boleh_pdf: boolean; boleh_paket_ab: boolean; maks_kop: number; footer_merek: boolean; boleh_referral?: boolean; keunggulan: unknown;
 };
 
 const dariRow = (r: Row): Paket => ({
   id: r.id, nama: r.nama, deskripsi: r.deskripsi, urutan: r.urutan, aktif: r.aktif, bawaan: r.bawaan,
   hargaBulan: r.harga_bulan, hargaSemester: r.harga_semester, kuotaSoal: r.kuota_soal, kuotaRpm: r.kuota_rpm,
-  bolehPdf: r.boleh_pdf, bolehPaketAb: r.boleh_paket_ab, maksKop: r.maks_kop, footerMerek: r.footer_merek,
+  bolehPdf: r.boleh_pdf, bolehPaketAb: r.boleh_paket_ab, maksKop: r.maks_kop, footerMerek: r.footer_merek, bolehReferral: r.boleh_referral ?? false,
   keunggulan: Array.isArray(r.keunggulan) ? r.keunggulan.filter((x): x is string => typeof x === "string") : [],
 });
 
 const keRow = (p: Paket) => ({
   id: p.id, nama: p.nama, deskripsi: p.deskripsi, urutan: p.urutan, aktif: p.aktif, bawaan: p.bawaan,
   harga_bulan: p.hargaBulan, harga_semester: p.hargaSemester, kuota_soal: p.kuotaSoal, kuota_rpm: p.kuotaRpm,
-  boleh_pdf: p.bolehPdf, boleh_paket_ab: p.bolehPaketAb, maks_kop: p.maksKop, footer_merek: p.footerMerek,
+  boleh_pdf: p.bolehPdf, boleh_paket_ab: p.bolehPaketAb, maks_kop: p.maksKop, footer_merek: p.footerMerek, boleh_referral: p.bolehReferral,
   keunggulan: p.keunggulan, updated_at: new Date().toISOString(),
 });
 

@@ -16,7 +16,7 @@ export const pengaturanSchema = z
     // Referral: kuota bertambah saat teman yang diundang selesai membuat soal pertamanya.
     referralAktif: z.boolean(),
     bonusPengundang: z.number().int("Harus bilangan bulat").min(0).max(KUOTA_MAX),
-    bonusDiundang: z.number().int("Harus bilangan bulat").min(0).max(KUOTA_MAX),
+    diskonDiundang: z.number().int("Harus bilangan bulat").min(0).max(90, "Maksimal 90%"),
     bonusMaks: z.number().int("Harus bilangan bulat").min(0).max(KUOTA_MAX),
   })
   .refine((s) => !s.bannerAktif || s.bannerTeks.length > 0, {
@@ -34,7 +34,7 @@ export const DEFAULT_PENGATURAN: Pengaturan = {
   penagihanAktif: false,
   referralAktif: true,
   bonusPengundang: 3,
-  bonusDiundang: 2,
+  diskonDiundang: 30,
   bonusMaks: 15,
 };
 

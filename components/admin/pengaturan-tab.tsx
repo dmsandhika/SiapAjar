@@ -141,11 +141,11 @@ export function PengaturanTab({ awal, bagian }: { awal: Pengaturan; bagian: "umu
       <Saklar
         id="referralAktif"
         label="Referral aktif"
-        deskripsi="Pengguna login mendapat tautan undangan. Bonus kuota berlaku setelah teman yang diundang membuat soal pertamanya. Bila mati, tautan tidak dipakai dan bonus tidak dihitung (data undangan tetap tersimpan)."
+        deskripsi="Pemegang paket yang mengizinkan referral (atur di halaman Paket) mendapat tautan undangan dan tambahan jatah setelah teman yang diundang membuat soal pertamanya. Teman yang diundang mendapat diskon untuk pembelian pertamanya. Bila mati, tautan tidak dipakai, bonus dan diskon tidak dihitung (data undangan tetap tersimpan)."
         nyala={p.referralAktif}
         onChange={(v) => ubah({ referralAktif: v })}
       />
-      <Field id="bonusPengundang" label="Bonus untuk pengundang" hint="kuota tambahan per minggu, tiap teman aktif">
+      <Field id="bonusPengundang" label="Bonus untuk pengundang" hint="tambahan jatah soal per periode (minggu selama beta, bulan setelah penagihan), tiap teman aktif">
         <input
           id="bonusPengundang"
           inputMode="numeric"
@@ -155,7 +155,7 @@ export function PengaturanTab({ awal, bagian }: { awal: Pengaturan; bagian: "umu
           className={inputCls}
         />
       </Field>
-      <Field id="bonusMaks" label="Batas total bonus pengundang" hint="kuota tambahan maksimal per minggu">
+      <Field id="bonusMaks" label="Batas total bonus pengundang" hint="tambahan jatah soal maksimal per periode">
         <input
           id="bonusMaks"
           inputMode="numeric"
@@ -165,12 +165,12 @@ export function PengaturanTab({ awal, bagian }: { awal: Pengaturan; bagian: "umu
           className={inputCls}
         />
       </Field>
-      <Field id="bonusDiundang" label="Bonus untuk teman yang diundang" hint="kuota tambahan per minggu, sekali per akun">
+      <Field id="diskonDiundang" label="Diskon untuk teman yang diundang" hint="persen, hanya pembelian paket pertama, semua periode (maksimal 90)">
         <input
-          id="bonusDiundang"
+          id="diskonDiundang"
           inputMode="numeric"
-          value={p.bonusDiundang}
-          onChange={(e) => ubah({ bonusDiundang: Math.min(KUOTA_MAX, angka(e.target.value)) })}
+          value={p.diskonDiundang}
+          onChange={(e) => ubah({ diskonDiundang: Math.min(90, angka(e.target.value)) })}
           onFocus={(e) => e.currentTarget.select()}
           className={inputCls}
         />
