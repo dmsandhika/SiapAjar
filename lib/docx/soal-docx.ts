@@ -19,13 +19,19 @@ import {
 } from "docx";
 import { buildKisiKisi, NAMA_LEVEL } from "@/lib/kisi-kisi";
 import type { JenisSoal } from "@/lib/data/mapel";
+import { susunPaket, type ModePaket } from "@/lib/paket-ab";
 import type { Kop, SoalInput, SoalItem, SoalOutput } from "@/lib/schemas";
 
 export type SoalDocData = {
   kop: Kop;
   input: Pick<SoalInput, "jenjang" | "kelas" | "mapel" | "topik" | "waktu">;
   hasil: SoalOutput;
+  /** "ab": dokumen berisi Paket A (asli) dan Paket B (soal diacak). Bawaan: satu paket. */
+  paket?: ModePaket;
 };
+
+/** Satu paket di dalam dokumen; `label` null bila hanya ada satu paket. */
+type DocPaket = Omit<SoalDocData, "paket"> & { label: "A" | "B" | null };
 
 const FONT = "Times New Roman";
 const SIZE = 24; // 12 pt (satuan setengah poin)
@@ -111,7 +117,7 @@ const cell = (
     children,
   });
 
-function kopSekolah(d: SoalDocData) {
+function kopSekolah(d: DocPaket) {
   const { kop, input, hasil } = d;
   return [
     para(kop.sekolah.toUpperCase(), { bold: true, size: 28, align: AlignmentType.CENTER }),
@@ -128,7 +134,7 @@ function kopSekolah(d: SoalDocData) {
   ];
 }
 
-function identitas(d: SoalDocData) {
+function identitas(d: DocPaket) {
   const { input } = d;
   const kelas = `${ROMAWI[Number(input.kelas)] ?? input.kelas} (${input.jenjang})`;
   const TITIK = ".".repeat(28);
@@ -142,7 +148,7 @@ function identitas(d: SoalDocData) {
     ["Nama", TITIK],
     ["No. Absen", "........"],
     ["Hari/Tanggal", TITIK],
-    ["", ""],
+    d.label ? ["Paket", d.label] : ["", ""],
   ];
   // Tiga kolom per sisi (label, titik dua, isi) agar sejajar di semua aplikasi.
   const w = [1700, 250, 2650, 1500, 250, CONTENT_WIDTH - 1700 - 250 - 2650 - 1500 - 250];
@@ -211,7 +217,7 @@ function bagianSoal(soal: SoalItem[]) {
   return out;
 }
 
-function tandaTangan(d: SoalDocData) {
+function tandaTangan(d: DocPaket) {
   const { kop } = d;
   const nama = (n: string, fallback: string) =>
     new Paragraph({
@@ -239,9 +245,9 @@ function tandaTangan(d: SoalDocData) {
   });
 }
 
-function judulHalaman(teks: string, d: SoalDocData) {
+function judulHalaman(teks: string, d: DocPaket) {
   return [
-    para(teks, { bold: true, size: 28, align: AlignmentType.CENTER, after: 40 }),
+    para(d.label ? `${teks} — PAKET ${d.label}` : teks, { bold: true, size: 28, align: AlignmentType.CENTER, after: 40 }),
     para(`${d.kop.sekolah} · ${d.input.mapel} · ${d.hasil.judul}`, {
       size: SIZE_SMALL,
       align: AlignmentType.CENTER,
@@ -250,7 +256,7 @@ function judulHalaman(teks: string, d: SoalDocData) {
   ];
 }
 
-function tabelKunci(d: SoalDocData) {
+function tabelKunci(d: DocPaket) {
   const lebar = [700, 1000, 2000, CONTENT_WIDTH - 3700];
   const head = new TableRow({
     tableHeader: true,
@@ -280,7 +286,7 @@ function tabelKunci(d: SoalDocData) {
   });
 }
 
-function tabelKisiKisi(d: SoalDocData) {
+function tabelKisiKisi(d: DocPaket) {
   const lebar = [600, CONTENT_WIDTH - 600 - 2100 - 1800, 2100, 1800];
   const head = new TableRow({
     tableHeader: true,
@@ -308,44 +314,53 @@ function tabelKisiKisi(d: SoalDocData) {
   });
 }
 
-export function buildSoalDocument(d: SoalDocData): Document {
+function bagianPaket(d: DocPaket) {
   const ruang = (after = 0) => new Paragraph({ spacing: { after }, children: [] });
+  return {
+    properties: {
+      page: { size: { width: PAGE.width, height: PAGE.height }, margin: MARGIN, pageNumbers: { start: 1 } },
+    },
+    footers: {
+      default: new Footer({
+        children: [
+          new Paragraph({
+            alignment: AlignmentType.CENTER,
+            children: [
+              new TextRun({
+                children: [d.label ? `Paket ${d.label} · Halaman ` : "Halaman ", PageNumber.CURRENT],
+                size: 18,
+                font: FONT,
+              }),
+            ],
+          }),
+        ],
+      }),
+    },
+    children: [
+      ...kopSekolah(d),
+      identitas(d),
+      ruang(120),
+      ...bagianSoal(d.hasil.soal),
+      ruang(240),
+      tandaTangan(d),
+      new Paragraph({ children: [new PageBreak()] }),
+      ...judulHalaman("KUNCI JAWABAN DAN PEMBAHASAN", d),
+      tabelKunci(d),
+      new Paragraph({ children: [new PageBreak()] }),
+      ...judulHalaman("KISI-KISI SOAL", d),
+      tabelKisiKisi(d),
+    ],
+  };
+}
+
+export function buildSoalDocument(d: SoalDocData): Document {
+  const { paket } = susunPaket(d.hasil, d.paket ?? "satu");
   return new Document({
     creator: "SiapAjar",
     title: d.hasil.judul,
     description: `${d.input.mapel} · ${d.input.topik}`,
     styles: { default: { document: { run: { font: FONT, size: SIZE } } } },
-    sections: [
-      {
-        properties: { page: { size: { width: PAGE.width, height: PAGE.height }, margin: MARGIN } },
-        footers: {
-          default: new Footer({
-            children: [
-              new Paragraph({
-                alignment: AlignmentType.CENTER,
-                children: [
-                  new TextRun({ children: ["Halaman ", PageNumber.CURRENT], size: 18, font: FONT }),
-                ],
-              }),
-            ],
-          }),
-        },
-        children: [
-          ...kopSekolah(d),
-          identitas(d),
-          ruang(120),
-          ...bagianSoal(d.hasil.soal),
-          ruang(240),
-          tandaTangan(d),
-          new Paragraph({ children: [new PageBreak()] }),
-          ...judulHalaman("KUNCI JAWABAN DAN PEMBAHASAN", d),
-          tabelKunci(d),
-          new Paragraph({ children: [new PageBreak()] }),
-          ...judulHalaman("KISI-KISI SOAL", d),
-          tabelKisiKisi(d),
-        ],
-      },
-    ],
+    sections: paket.map((p) => bagianPaket({ kop: d.kop, input: d.input, hasil: p.hasil, label: p.label })),
   });
 }
 
@@ -356,7 +371,7 @@ export function soalDocxFilename(d: SoalDocData): string {
     .trim()
     .replace(/\s+/g, "-")
     .slice(0, 60);
-  return `${slug || "soal"}.docx`;
+  return `${slug || "soal"}${d.paket === "ab" ? "-paket-AB" : ""}.docx`;
 }
 
 /** Hanya di browser: buat .docx lalu picu unduhan. */

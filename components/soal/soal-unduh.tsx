@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { notif } from "@/lib/notif";
 import { getBrowserClient } from "@/lib/supabase/client";
 import { useAuth } from "@/lib/supabase/auth-store";
+import { susunPaket, type ModePaket } from "@/lib/paket-ab";
 import { kopSchema, type SoalInput, type SoalOutput } from "@/lib/schemas";
 
 // Data kop hanya disimpan di browser guru (localStorage), tidak dikirim ke server.
@@ -43,6 +44,7 @@ export function SoalUnduh({
   const auth = useAuth();
   const userId = auth.status === "in" ? auth.user.id : null;
   const [simpan, setSimpan] = useState(true);
+  const [paket, setPaket] = useState<ModePaket>("satu");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Sudah masuk: kop dari akun mengisi form (hanya jika guru belum mengetik sekolah).
@@ -80,7 +82,7 @@ export function SoalUnduh({
     try {
       // Library docx baru dimuat saat dibutuhkan agar halaman awal tetap ringan.
       const { downloadSoalDocx } = await import("@/lib/docx/soal-docx");
-      await downloadSoalDocx({ kop: parsed.data, input, hasil });
+      await downloadSoalDocx({ kop: parsed.data, input, hasil, paket });
       let akunTersimpan: boolean | null = null; // null = tidak mencoba menyimpan ke akun
       try {
         if (simpan) localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed.data));
@@ -116,6 +118,7 @@ export function SoalUnduh({
 
   const kelasRomawi = ROMAWI[Number(input.kelas)] ?? input.kelas;
   const [s1, s2] = hasil.soal;
+  const catatanAb = paket === "ab" ? susunPaket(hasil, "ab").catatan : [];
 
   return (
     <div className="flex flex-1 flex-col lg:items-center lg:px-8 lg:py-10">
@@ -214,6 +217,43 @@ export function SoalUnduh({
             />
           </div>
 
+          <fieldset className="border-b border-line pt-3.5 pb-3">
+            <legend className={`${labelCls} mb-2 p-0`}>Paket soal</legend>
+            <div className="grid grid-cols-2 border-[1.5px] border-ink">
+              {(
+                [
+                  ["satu", "Satu paket"],
+                  ["ab", "Paket A dan B"],
+                ] as const
+              ).map(([nilai, teks]) => (
+                <label
+                  key={nilai}
+                  className="flex h-11 cursor-pointer items-center justify-center text-[15px] font-bold has-checked:bg-ink has-checked:text-white has-focus-visible:outline-2 has-focus-visible:-outline-offset-4 has-focus-visible:outline-pen [&:not(:first-child)]:border-l-[1.5px] [&:not(:first-child)]:border-ink"
+                >
+                  <input
+                    type="radio"
+                    name="paket"
+                    value={nilai}
+                    checked={paket === nilai}
+                    onChange={() => setPaket(nilai)}
+                    className="sr-only"
+                  />
+                  {teks}
+                </label>
+              ))}
+            </div>
+            <p className="mt-2 text-[12.5px] leading-snug text-muted">
+              {paket === "ab"
+                ? "Paket B berisi soal yang sama dengan urutan soal dan pilihan jawaban diacak, lengkap dengan kunci dan kisi-kisinya sendiri. Soal tidak dibuat ulang, jadi tidak memakai jatah."
+                : "Satu dokumen: soal, kunci jawaban, dan kisi-kisi."}
+            </p>
+            {catatanAb.map((c) => (
+              <p key={c} className="mt-1 text-[12.5px] leading-snug text-ink-soft">
+                {c}
+              </p>
+            ))}
+          </fieldset>
+
           <label className="flex min-h-[52px] cursor-pointer items-center gap-3 text-[14.5px]">
             <input
               type="checkbox"
@@ -245,7 +285,7 @@ export function SoalUnduh({
             >
               <span className="whitespace-nowrap">{busy ? "Menyiapkan…" : "Unduh Word"}</span>
               <span className="font-mono text-xs font-medium tracking-normal whitespace-nowrap text-[#d9e0fa] normal-case">
-                .docx · 3 bagian
+                {paket === "ab" ? ".docx · paket A dan B" : ".docx · 3 bagian"}
               </span>
             </button>
           </div>
