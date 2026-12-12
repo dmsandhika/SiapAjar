@@ -80,6 +80,33 @@ export function Dashboard() {
         </p>
       </section>
 
+      {masuk && kuota?.paketNama && (
+        <section
+          aria-label="Paket Anda"
+          className={`flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t-[1.5px] border-ink px-5 py-4 lg:border-t-0 lg:border-b-[1.5px] lg:px-10 lg:py-5 ${kuota.paketBawaan ? "bg-paper" : "bg-pen-tint"}`}
+        >
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <span className={labelCls}>Paket Anda</span>
+            <span className="border-[1.5px] border-ink bg-ink px-3 py-1 text-2xl leading-none font-black font-stretch-[70%] text-paper uppercase lg:text-3xl">
+              {kuota.paketNama}
+            </span>
+            <span className="text-[13.5px] text-ink-soft lg:text-[14.5px]">
+              {kuota.paketBawaan
+                ? "Paket gratis. Naik paket untuk jatah soal lebih banyak dan fitur lengkap."
+                : kuota.paketBerakhir
+                  ? `Berlaku sampai ${new Date(kuota.paketBerakhir).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}.`
+                  : "Sedang aktif."}
+            </span>
+          </div>
+          <Link
+            href="/paket"
+            className={`inline-flex h-10 items-center border-[1.5px] border-ink px-4 text-sm font-bold ${kuota.paketBawaan ? "bg-pen text-white hover:text-white" : "bg-paper text-ink hover:bg-pen-tint hover:text-ink"}`}
+          >
+            {kuota.paketBawaan ? "Lihat paket" : "Perpanjang atau ganti paket"}
+          </Link>
+        </section>
+      )}
+
       {/* Ringkasan */}
       <section aria-label="Ringkasan" className="grid grid-cols-2 border-t-[1.5px] border-ink lg:grid-cols-3 lg:border-t-0 lg:border-b-[1.5px]">
         <Sel label="Kuota pembuatan soal" className="col-span-2 border-b-[1.5px] border-ink lg:col-span-1 lg:border-r-[1.5px] lg:border-b-0">
@@ -97,12 +124,6 @@ export function Dashboard() {
             Satu kali buat soal memakai 1 kuota, berapa pun jumlah soalnya. Kuota terisi lagi {kuota?.periode === "bulan" ? "30" : "7"} hari setelah pemakaian pertama.
             {kuota && kuota.bonus > 0 ? ` Sudah termasuk bonus undangan +${kuota.bonus}.` : ""}
           </span>
-          {kuota?.paketNama && (
-            <span className="text-[13.5px] text-ink-soft">
-              Paket {kuota.paketNama}.{" "}
-              <Link href="/paket" className="font-semibold text-pen underline hover:text-pen-dark">Lihat paket</Link>
-            </span>
-          )}
         </Sel>
 
         {masuk ? (
