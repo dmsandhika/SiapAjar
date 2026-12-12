@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { emailAuthEnabled, supabaseConfig } from "@/lib/supabase/config";
 import { konfirmasi, notif } from "@/lib/notif";
 import { useIsAdmin } from "@/lib/supabase/admin-flag";
@@ -14,6 +15,7 @@ import { GoogleLogo } from "./auth/google-logo";
 export function AccountMenu({ compact = false }: { compact?: boolean }) {
   const auth = useAuth();
   const isAdmin = useIsAdmin();
+  const router = useRouter();
   if (!supabaseConfig() || auth.status === "loading") return null;
 
   async function keluar() {
@@ -24,6 +26,9 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
     });
     if (!ya) return;
     await signOut();
+    // Kembali ke landing page; halaman yang tadi dibuka (dashboard, riwayat, admin) memuat data akun.
+    router.replace("/");
+    router.refresh();
     notif.sukses("Anda sudah keluar.");
   }
 
