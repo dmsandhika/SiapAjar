@@ -13,6 +13,8 @@ type Baris = {
   sandbox_server_key: string;
   production_client_key: string;
   production_server_key: string;
+  sandbox_signature_key: string;
+  production_signature_key: string;
 };
 const KOSONG: Baris = {
   mode: "sandbox",
@@ -20,6 +22,8 @@ const KOSONG: Baris = {
   sandbox_server_key: "",
   production_client_key: "",
   production_server_key: "",
+  sandbox_signature_key: "",
+  production_signature_key: "",
 };
 
 export type KunciAktif = {
@@ -30,7 +34,7 @@ export type KunciAktif = {
 };
 
 const TTL_MS = 30_000;
-const g = globalThis as unknown as { __siapajarKunciBayar?: { c: { at: number; v: Baris } | null } };
+const g = globalThis as unknown as { __siapajarKunciBayar?: { c: { at: number; v: Baris } | null; kolomTandaTangan?: boolean } };
 const holder = (g.__siapajarKunciBayar ??= { c: null });
 
 async function bacaBaris(segar = false): Promise<Baris> {
@@ -43,14 +47,15 @@ async function bacaBaris(segar = false): Promise<Baris> {
     return holder.c?.v ?? KOSONG;
   }
   const v = data ? { ...KOSONG, ...(data as Partial<Baris>) } : KOSONG;
+  holder.kolomTandaTangan = Boolean(data && "sandbox_signature_key" in (data as object));
   holder.c = { at: Date.now(), v };
   return v;
 }
 
 const kunciModeDari = (b: Baris, m: ModeBayar) =>
   m === "sandbox"
-    ? { clientKey: b.sandbox_client_key, serverKey: b.sandbox_server_key }
-    : { clientKey: b.production_client_key, serverKey: b.production_server_key };
+    ? { clientKey: b.sandbox_client_key, serverKey: b.sandbox_server_key, signatureKey: b.sandbox_signature_key ?? "" }
+    : { clientKey: b.production_client_key, serverKey: b.production_server_key, signatureKey: b.production_signature_key ?? "" };
 
 const modeEnv = (): ModeBayar => (process.env.MIDTRANS_MODE === "production" ? "production" : "sandbox");
 
@@ -73,10 +78,22 @@ export async function getServerKeyMode(mode: ModeBayar): Promise<string> {
   return modeEnv() === mode ? (process.env.MIDTRANS_SERVER_KEY ?? "") : "";
 }
 
-const statusMode = (k: { clientKey: string; serverKey: string }): StatusKunciMode => ({
+/**
+ * Kunci yang boleh menandatangani notifikasi mode ini. Signature Secret Key lebih dulu; Server Key tetap diterima
+ * (akun lama memakai nilai yang sama, dan Midtrans masih bisa mengirim notifikasi bertanda tangan kunci lama setelah rotasi).
+ */
+export async function getKunciTandaTangan(mode: ModeBayar): Promise<string[]> {
+  const k = kunciModeDari(await bacaBaris(), mode);
+  const env = modeEnv() === mode ? [process.env.MIDTRANS_SIGNATURE_KEY ?? "", process.env.MIDTRANS_SERVER_KEY ?? ""] : [];
+  return [...new Set([k.signatureKey, k.serverKey, ...env].filter(Boolean))];
+}
+
+const statusMode = (k: { clientKey: string; serverKey: string; signatureKey: string }): StatusKunciMode => ({
   clientKey: k.clientKey,
   serverKeyTerisi: k.serverKey !== "",
   serverKeyAkhir: k.serverKey.slice(-4),
+  signatureKeyTerisi: k.signatureKey !== "",
+  signatureKeyAkhir: k.signatureKey.slice(-4),
 });
 
 /** Status untuk panel admin. Tidak memuat server key utuh. */
@@ -92,8 +109,8 @@ export async function statusKunci(): Promise<StatusKunci> {
 
 type Parsed = {
   mode: ModeBayar;
-  sandbox: { clientKey: string; serverKey: string; hapus: boolean };
-  production: { clientKey: string; serverKey: string; hapus: boolean };
+  sandbox: { clientKey: string; serverKey: string; signatureKey: string; hapus: boolean };
+  production: { clientKey: string; serverKey: string; signatureKey: string; hapus: boolean };
 };
 
 /** Menyimpan kunci. Server key kosong = tidak diubah. Mengembalikan pesan galat bila ditolak. */
@@ -108,11 +125,17 @@ export async function simpanKunci(p: Parsed, adminId: string): Promise<{ ok: tru
     const masuk = p[m];
     const kClient = `${m}_client_key` as const;
     const kServer = `${m}_server_key` as const;
+    const kSign = `${m}_signature_key` as const;
     if (masuk.hapus) {
-      if (lama[kClient] || lama[kServer]) diubah.push(`${m}: kunci dihapus`);
+      if (lama[kClient] || lama[kServer] || lama[kSign]) diubah.push(`${m}: kunci dihapus`);
       baru[kClient] = "";
       baru[kServer] = "";
+      baru[kSign] = "";
       continue;
+    }
+    if (masuk.signatureKey && masuk.signatureKey !== (lama[kSign] ?? "")) {
+      baru[kSign] = masuk.signatureKey;
+      diubah.push(`${m}: signature secret key`);
     }
     if (masuk.clientKey !== lama[kClient]) {
       baru[kClient] = masuk.clientKey;
@@ -130,9 +153,13 @@ export async function simpanKunci(p: Parsed, adminId: string): Promise<{ ok: tru
     return { ok: false, error: "Isi client key dan server key Production dulu sebelum memakai mode Production." };
   }
 
+  // Kolom signature baru ada setelah migrasi 20261223; sebelum itu jangan ikut ditulis agar simpan kunci lain tetap jalan.
+  const { sandbox_signature_key: sigS, production_signature_key: sigP, ...inti } = baru;
+  const sertakan = Boolean(holder.kolomTandaTangan || sigS || sigP);
+  const tulis = sertakan ? baru : inti;
   const { error } = await admin.from("pembayaran_kunci").upsert({
     id: 1,
-    ...baru,
+    ...tulis,
     updated_at: new Date().toISOString(),
     updated_by: adminId,
   });
@@ -140,6 +167,7 @@ export async function simpanKunci(p: Parsed, adminId: string): Promise<{ ok: tru
     console.warn("[pembayaran] gagal menyimpan kunci:", error.message);
     return { ok: false, error: "Gagal menyimpan. Pastikan SQL pembayaran sudah dijalankan di Supabase." };
   }
+  if (sertakan) holder.kolomTandaTangan = true;
   holder.c = { at: Date.now(), v: baru };
   return { ok: true, diubah };
 }

@@ -18,10 +18,10 @@ import { adminFetch, tanggal } from "./admin-api";
 import { Galat, JudulHalaman } from "./halaman";
 import { useMuat } from "./use-muat";
 
-type Isian = { clientKey: string; serverKey: string; hapus: boolean };
+type Isian = { clientKey: string; serverKey: string; signatureKey: string; hapus: boolean };
 
 const PENGANTAR =
-  "Kunci Midtrans untuk pembayaran paket. Isi kunci Sandbox untuk uji coba dan kunci Production untuk uang asli, lalu pilih mode yang dipakai aplikasi. Server key hanya disimpan di server dan tidak pernah ditampilkan lagi.";
+  "Kunci Midtrans untuk pembayaran paket. Isi kunci Sandbox untuk uji coba dan kunci Production untuk uang asli, lalu pilih mode yang dipakai aplikasi. Server key dan Signature Secret Key hanya disimpan di server dan tidak pernah ditampilkan lagi.";
 
 export function PembayaranHalaman() {
   const r = useMuat<StatusKunci>("/api/admin/pembayaran");
@@ -95,8 +95,8 @@ function FormKunci({ awal }: { awal: StatusKunci }) {
   const [status, setStatus] = useState(awal);
   const [mode, setMode] = useState<ModeBayar>(awal.mode);
   const [isian, setIsian] = useState<Record<ModeBayar, Isian>>({
-    sandbox: { clientKey: awal.sandbox.clientKey, serverKey: "", hapus: false },
-    production: { clientKey: awal.production.clientKey, serverKey: "", hapus: false },
+    sandbox: { clientKey: awal.sandbox.clientKey, serverKey: "", signatureKey: "", hapus: false },
+    production: { clientKey: awal.production.clientKey, serverKey: "", signatureKey: "", hapus: false },
   });
   const [busy, setBusy] = useState(false);
   const [uji, setUji] = useState<ModeBayar | null>(null);
@@ -136,8 +136,8 @@ function FormKunci({ awal }: { awal: StatusKunci }) {
     setStatus(res.data);
     setMode(res.data.mode);
     setIsian({
-      sandbox: { clientKey: res.data.sandbox.clientKey, serverKey: "", hapus: false },
-      production: { clientKey: res.data.production.clientKey, serverKey: "", hapus: false },
+      sandbox: { clientKey: res.data.sandbox.clientKey, serverKey: "", signatureKey: "", hapus: false },
+      production: { clientKey: res.data.production.clientKey, serverKey: "", signatureKey: "", hapus: false },
     });
     notif.sukses("Pengaturan pembayaran tersimpan.");
   }
@@ -229,6 +229,25 @@ function FormKunci({ awal }: { awal: StatusKunci }) {
                 className={inputCls}
               />
             </Field>
+            <Field
+              id={`signature-${m}`}
+              label="Signature Secret Key"
+              hint={s.signatureKeyTerisi && !i.hapus ? `terisi, berakhiran ${s.signatureKeyAkhir}` : "belum diisi"}
+            >
+              <input
+                id={`signature-${m}`}
+                type="password"
+                value={i.signatureKey}
+                onChange={(e) => ubah(m, { signatureKey: e.target.value, hapus: false })}
+                placeholder={s.signatureKeyTerisi && !i.hapus ? "Kosongkan bila tidak diubah" : "Dari Settings → Access Keys → ikon mata"}
+                autoComplete="new-password"
+                spellCheck={false}
+                className={inputCls}
+              />
+              <span className="mt-1 block text-[12.5px] text-muted">
+                Midtrans memakai kunci ini untuk menandatangani notifikasi pembayaran. Tanpa ini, pembayaran yang berhasil tidak otomatis mengaktifkan paket.
+              </span>
+            </Field>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1">
               <button
                 type="button"
@@ -241,13 +260,13 @@ function FormKunci({ awal }: { awal: StatusKunci }) {
               {s.serverKeyTerisi && (
                 <button
                   type="button"
-                  onClick={() => ubah(m, { hapus: !i.hapus, serverKey: "" })}
+                  onClick={() => ubah(m, { hapus: !i.hapus, serverKey: "", signatureKey: "" })}
                   className="cursor-pointer text-[13px] font-semibold text-redpen-text underline"
                 >
                   {i.hapus ? "Batal hapus" : "Hapus kunci ini"}
                 </button>
               )}
-              {i.serverKey !== "" && <span className="text-[12.5px] text-muted">Simpan dulu sebelum menguji.</span>}
+              {(i.serverKey !== "" || i.signatureKey !== "") && <span className="text-[12.5px] text-muted">Simpan dulu sebelum menguji.</span>}
               {i.hapus && <span className="text-[12.5px] text-muted">Kunci dihapus saat Anda menyimpan.</span>}
             </div>
             {hasilUji[m] && (

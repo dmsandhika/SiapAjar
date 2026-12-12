@@ -30,11 +30,21 @@ const kunci = (mode: ModeBayar, jenis: "client" | "server") =>
       `Kunci ${jenis} ${NAMA_MODE[mode]} harus berawalan ${AWALAN_KUNCI[mode][jenis]}`,
     );
 
+// Signature Secret Key (menandatangani notifikasi): bentuknya tidak dijamin berawalan tertentu, jadi hanya dibersihkan dan dibatasi.
+const kunciTandaTangan = z
+  .string()
+  .default("")
+  .transform((v) => v.replace(TAK_TERLIHAT, ""))
+  .refine((v) => v.length <= 120, "Kunci terlalu panjang.")
+  .refine((v) => v === "" || ASCII_TAMPIL.test(v), "Kunci memuat karakter yang tidak dikenal. Salin ulang langsung dari dashboard Midtrans.");
+
 const kunciModeSchema = (mode: ModeBayar) =>
   z.object({
     clientKey: kunci(mode, "client"),
     /** Kosong = tidak diubah. */
     serverKey: kunci(mode, "server"),
+    /** Kosong = tidak diubah. */
+    signatureKey: kunciTandaTangan,
     /** true = kosongkan server key (dan client key) mode ini. */
     hapus: z.boolean().default(false),
   });
@@ -51,6 +61,9 @@ export type StatusKunciMode = {
   serverKeyTerisi: boolean;
   /** 4 karakter terakhir server key, hanya untuk dikenali admin. */
   serverKeyAkhir: string;
+  signatureKeyTerisi: boolean;
+  /** 4 karakter terakhir Signature Secret Key. */
+  signatureKeyAkhir: string;
 };
 
 export type StatusKunci = {

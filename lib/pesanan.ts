@@ -4,7 +4,7 @@ import { aktifkanDariPesanan } from "@/lib/langganan";
 import { hargaDiskon } from "@/lib/referral-hitung";
 import { diskonUntuk, tandaiDiskonDipakai } from "@/lib/referral";
 import { bacaStatusMidtrans, buatTransaksiSnap, petakanStatus, type TransaksiMidtrans } from "@/lib/midtrans";
-import { getKunciAktif, getServerKeyMode } from "@/lib/pembayaran-kunci";
+import { getKunciAktif, getKunciTandaTangan, getServerKeyMode } from "@/lib/pembayaran-kunci";
 import { getPaketLengkap } from "@/lib/paket";
 import type { ModeBayar } from "@/lib/pembayaran-schemas";
 import { PERIODE_BELI, type PesananAdmin, type PesananPublik, type PeriodeBeli, type StatusPesanan } from "@/lib/pesanan-schemas";
@@ -169,12 +169,12 @@ export async function prosesNotifikasi(n: TransaksiMidtrans, signatureValid: (se
   const r = /^SA-[0-9a-f]{20}$/.test(id) ? await ambil(id) : null;
   // Order yang bukan milik kita (mis. "Test notification" dari dashboard): dijawab 200 tanpa mengubah apa pun.
   if (!r) return { status: 200, body: { ok: true, diabaikan: true } };
-  const kunci = await getServerKeyMode(r.mode);
-  if (!kunci || !signatureValid(kunci)) {
+  const kunciTtd = await getKunciTandaTangan(r.mode);
+  if (!kunciTtd.some((k) => signatureValid(k))) {
     // Alasan ditulis ke log dan badan jawaban (tanpa isi kunci) supaya salah kunci mudah dilacak di dashboard Midtrans.
-    const lain = await getServerKeyMode(r.mode === "sandbox" ? "production" : "sandbox");
-    const alasan = !kunci ? "kunci_mode_pesanan_kosong" : lain && signatureValid(lain) ? "ditandatangani_kunci_mode_lain" : "tanda_tangan_tidak_cocok";
-    console.warn("[pesanan] notifikasi ditolak:", alasan, "mode pesanan:", r.mode, "panjang kunci:", kunci.length);
+    const lain = await getKunciTandaTangan(r.mode === "sandbox" ? "production" : "sandbox");
+    const alasan = !kunciTtd.length ? "kunci_mode_pesanan_kosong" : lain.some((k) => signatureValid(k)) ? "ditandatangani_kunci_mode_lain" : "tanda_tangan_tidak_cocok";
+    console.warn("[pesanan] notifikasi ditolak:", alasan, "mode pesanan:", r.mode, "jumlah kunci diperiksa:", kunciTtd.length);
     return { status: 403, body: { ok: false, alasan, mode: r.mode } };
   }
   try {
