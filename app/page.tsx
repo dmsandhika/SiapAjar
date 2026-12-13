@@ -1,8 +1,10 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { Logo } from "@/components/logo";
 import { Gerak, LandingMotion, Melayang } from "@/components/landing/gerak";
 import { Harga } from "@/components/landing/harga";
 import { NavAksi } from "@/components/landing/nav-aksi";
+import { Teks } from "@/components/landing/teks";
 import { Pengumuman } from "@/components/pengumuman";
 
 // Landing page. Rujukan: canvas "SiapAjar UI", halaman "Landing page".
@@ -41,11 +43,27 @@ const SEGERA = [
   ["Soal remedial dan pengayaan", "Soal baru untuk indikator yang belum tuntas, dan soal HOTS bagi yang sudah tuntas."],
 ] as const;
 
-const FAQ = [
+const FAQ: readonly (readonly [ReactNode, ReactNode])[] = [
   ["Apakah soal buatan AI pasti benar?", "Tidak selalu. Karena itu setiap hasil tampil dulu untuk diperiksa, lengkap dengan kunci dan pembahasannya. Baca dulu sebelum dipakai di kelas."],
-  ["Apakah saya harus membuat akun?", "Tidak untuk mencoba. Tanpa akun Anda tetap bisa membuat soal dengan batas mingguan yang lebih kecil. Masuk dengan Google atau email untuk batas yang lebih besar dan untuk menyimpan data kop sekolah."],
+  [
+    "Apakah saya harus membuat akun?",
+    <Teks
+      key="akun"
+      beta="Tidak untuk mencoba. Tanpa akun Anda tetap bisa membuat soal dengan batas mingguan yang lebih kecil. Masuk dengan Google atau email untuk batas yang lebih besar dan untuk menyimpan data kop sekolah."
+      tamu="Tidak untuk mencoba. Tanpa akun Anda tetap bisa membuat soal dengan batas yang kecil. Masuk dengan Google atau email untuk mendapat paket Gratis, menyimpan riwayat soal, dan mengisi kop sekolah otomatis."
+      akun="Ya, perlu akun. Daftar gratis dengan Google atau email, lalu Anda mendapat paket Gratis, riwayat soal tersimpan, dan kop sekolah yang terisi otomatis."
+    />,
+  ],
   ["Mata pelajaran apa saja yang bisa dibuat?", "Jenjang SD, SMP, SMA, dan SMK. Pilih dari daftar mata pelajaran, atau ketik sendiri bila mapel Anda tidak ada, misalnya mapel kejuruan."],
-  ["Bagaimana kalau batas mingguan habis?", "Batas terisi lagi 7 hari setelah pemakaian pertama. Dokumen yang sudah diunduh tetap milik Anda."],
+  [
+    <Teks key="t" beta="Bagaimana kalau batas mingguan habis?" tamu="Bagaimana kalau jatah soal habis?" akun="Bagaimana kalau jatah soal habis?" />,
+    <Teks
+      key="j"
+      beta="Batas terisi lagi 7 hari setelah pemakaian pertama. Dokumen yang sudah diunduh tetap milik Anda."
+      tamu="Jatah akun terisi lagi 30 hari setelah pemakaian pertama. Butuh lebih banyak? Naik ke paket berbayar kapan saja. Dokumen yang sudah diunduh tetap milik Anda."
+      akun="Jatah akun terisi lagi 30 hari setelah pemakaian pertama. Butuh lebih banyak? Naik ke paket berbayar kapan saja. Dokumen yang sudah diunduh tetap milik Anda."
+    />,
+  ],
   ["Kapan RPM dan fitur lainnya tersedia?", "Semuanya sedang disiapkan. Saat ini yang sudah bisa dipakai adalah pembuatan soal ujian lengkap dengan kunci dan kisi-kisi, Paket A/B, serta unduhan Word dan PDF. Daftar fitur yang sedang disiapkan ada di bagian Segera hadir."],
 ] as const;
 
@@ -68,7 +86,11 @@ export default function Landing() {
       <Pengumuman />
       <div role="note" className="flex flex-wrap items-baseline justify-center gap-x-3 gap-y-0.5 bg-pen-tint px-5 py-2 text-center text-[13px] leading-snug">
         <span className="font-mono text-xs font-bold tracking-[0.5px] text-redpen-text uppercase">Tahap pengembangan</span>
-        <span>SiapAjar masih diuji dan gratis dipakai. Periksa hasilnya sebelum dipakai di kelas.</span>
+        <Teks
+          beta="SiapAjar masih diuji dan gratis dipakai. Periksa hasilnya sebelum dipakai di kelas."
+          tamu="SiapAjar masih diuji. Periksa hasilnya sebelum dipakai di kelas."
+          akun="SiapAjar masih diuji. Periksa hasilnya sebelum dipakai di kelas."
+        />
       </div>
 
       {/* NAV */}
@@ -117,7 +139,13 @@ export default function Landing() {
             </a>
           </Gerak>
           <Gerak saatMuat delay={0.45}>
-            <p className="mt-3 text-sm text-muted md:mt-[18px] md:text-[14.5px]">Gratis selama masa pengembangan. Tanpa kartu kredit, tanpa akun untuk mencoba.</p>
+            <p className="mt-3 text-sm text-muted md:mt-[18px] md:text-[14.5px]">
+              <Teks
+                beta="Gratis selama masa pengembangan. Tanpa kartu kredit, tanpa akun untuk mencoba."
+                tamu="Mulai gratis dengan paket Gratis. Tanpa kartu kredit, tanpa akun untuk mencoba."
+                akun="Daftar gratis dan mulai dengan paket Gratis. Tanpa kartu kredit."
+              />
+            </p>
           </Gerak>
         </div>
 
@@ -278,7 +306,7 @@ export default function Landing() {
           <Gerak><h2 className={`${h2} mb-5 md:mb-8`}>Tanya jawab</h2></Gerak>
           <div className="flex flex-col gap-2.5 md:gap-3">
             {FAQ.map(([tanya, jawab], i) => (
-              <Gerak key={tanya} delay={i * 0.07}>
+              <Gerak key={i} delay={i * 0.07}>
               <details className="group rounded-[18px] bg-white px-5 py-4 md:px-[26px] md:py-[22px]">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-base font-bold md:text-lg [&::-webkit-details-marker]:hidden">
                   {tanya}

@@ -9,6 +9,9 @@ export async function GET() {
       pendaftaranDibuka: p.pendaftaranDibuka,
       referralAktif: p.referralAktif,
       diskonDiundang: p.diskonDiundang,
+      penagihanAktif: p.penagihanAktif,
+      // Hanya ya/tidak (bukan angkanya): apakah tamu tanpa akun masih boleh mencoba.
+      tamuBoleh: p.kuotaTamu > 0,
     },
     { headers: { "Cache-Control": "no-store" } },
   );
