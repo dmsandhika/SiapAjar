@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { Logo } from "@/components/logo";
 import { Gerak, LandingMotion, Melayang } from "@/components/landing/gerak";
+import { Harga } from "@/components/landing/harga";
 import { NavAksi } from "@/components/landing/nav-aksi";
 import { Pengumuman } from "@/components/pengumuman";
 
 // Landing page. Rujukan: canvas "SiapAjar UI", halaman "Landing page".
-// Bagian harga sengaja hanya berisi catatan: harga belum ditetapkan (masih tahap pengembangan).
+// Bagian harga memuat paket sungguhan bila penagihan nyala; bila tidak, hanya catatan bahwa harga belum ditetapkan.
 
 const wrap = "mx-auto w-full max-w-[1200px] px-5 md:px-6";
 const h2 =
@@ -257,16 +258,18 @@ export default function Landing() {
       {/* HARGA: hanya catatan, harga belum ditetapkan */}
       <section id="harga" className={`${wrap} scroll-mt-4 py-14 md:py-24`}>
         <Gerak><h2 className={h2}>Harga</h2></Gerak>
-        <Gerak delay={0.1} className="mt-5 flex flex-wrap items-center justify-between gap-5 rounded-[22px] border-2 border-pen bg-[#F5F7FE] p-5 md:mt-8 md:gap-6 md:p-8">
-          <div className="max-w-[640px]">
-            <p className="mb-3 inline-block rounded-full bg-pen px-3 py-1 text-[12.5px] font-bold text-white">Masih pengembangan</p>
-            <p className="text-[22px] leading-snug font-extrabold tracking-[-0.02em]">Harga belum ditetapkan.</p>
-            <p className="mt-2 text-[15px] leading-[1.55] text-ink-soft md:text-[17px] md:leading-[1.6]">
-              SiapAjar masih dalam tahap pengembangan, jadi untuk sekarang gratis dipakai dengan batas mingguan. Rincian paket dan harganya akan kami umumkan di sini begitu sudah siap.
-            </p>
-          </div>
-          <Link href="/soal" className={tombolUtama}>Coba gratis sekarang</Link>
-        </Gerak>
+        <Harga>
+          <Gerak delay={0.1} className="mt-5 flex flex-wrap items-center justify-between gap-5 rounded-[22px] border-2 border-pen bg-[#F5F7FE] p-5 md:mt-8 md:gap-6 md:p-8">
+            <div className="max-w-[640px]">
+              <p className="mb-3 inline-block rounded-full bg-pen px-3 py-1 text-[12.5px] font-bold text-white">Masih pengembangan</p>
+              <p className="text-[22px] leading-snug font-extrabold tracking-[-0.02em]">Harga belum ditetapkan.</p>
+              <p className="mt-2 text-[15px] leading-[1.55] text-ink-soft md:text-[17px] md:leading-[1.6]">
+                SiapAjar masih dalam tahap pengembangan, jadi untuk sekarang gratis dipakai dengan batas mingguan. Rincian paket dan harganya akan kami umumkan di sini begitu sudah siap.
+              </p>
+            </div>
+            <Link href="/soal" className={tombolUtama}>Coba gratis sekarang</Link>
+          </Gerak>
+        </Harga>
       </section>
 
       {/* FAQ */}

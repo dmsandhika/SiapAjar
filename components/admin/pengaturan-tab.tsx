@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { BANNER_MAX, KUOTA_MAX, pengaturanSchema, type Pengaturan } from "@/lib/admin-schemas";
 import { Field, inputCls, labelCls, primaryBtn } from "@/components/auth/field";
@@ -82,7 +83,7 @@ export function PengaturanTab({ awal, bagian }: { awal: Pengaturan; bagian: "umu
         <>
       <h2 className="mb-1 text-2xl font-black font-stretch-[70%] uppercase">Kuota pemakaian</h2>
       <p className="mb-2 text-sm text-muted">
-        Jumlah permintaan buat soal per 7 hari. Isi 0 untuk menutup. Tamu dihitung per alamat IP, pengguna login per akun.
+        Jumlah permintaan buat soal per 7 hari. Isi 0 untuk menutup. Tamu dihitung per alamat IP, pengguna login per akun (selama penagihan mati).
       </p>
       <Field id="kuotaTamu" label="Tamu (tanpa login)" hint="per 7 hari">
         <input
@@ -94,16 +95,26 @@ export function PengaturanTab({ awal, bagian }: { awal: Pengaturan; bagian: "umu
           className={inputCls}
         />
       </Field>
-      <Field id="kuotaLogin" label="Pengguna login" hint="per 7 hari, bisa ditimpa per akun; dipakai selama penagihan mati">
-        <input
-          id="kuotaLogin"
-          inputMode="numeric"
-          value={p.kuotaLogin}
-          onChange={(e) => ubah({ kuotaLogin: Math.min(KUOTA_MAX, angka(e.target.value)) })}
-          onFocus={(e) => e.currentTarget.select()}
-          className={inputCls}
-        />
-      </Field>
+      {p.penagihanAktif ? (
+        <div className="border-b border-line py-3.5">
+          <span className={labelCls}>Pengguna login</span>
+          <p className="mt-1 text-sm text-muted">
+            Penagihan sedang aktif, jadi jatah pengguna login mengikuti paketnya (per 30 hari) dan angka umum tidak dipakai. Atur jatahnya di{" "}
+            <Link href="/admin/paket" className="font-semibold text-pen underline">halaman Paket</Link>.
+          </p>
+        </div>
+      ) : (
+        <Field id="kuotaLogin" label="Pengguna login" hint="per 7 hari, bisa ditimpa per akun; dipakai selama penagihan mati">
+          <input
+            id="kuotaLogin"
+            inputMode="numeric"
+            value={p.kuotaLogin}
+            onChange={(e) => ubah({ kuotaLogin: Math.min(KUOTA_MAX, angka(e.target.value)) })}
+            onFocus={(e) => e.currentTarget.select()}
+            className={inputCls}
+          />
+        </Field>
+      )}
 
       <h2 className="mt-8 mb-1 text-2xl font-black font-stretch-[70%] uppercase">Banner pengumuman</h2>
       <Saklar
