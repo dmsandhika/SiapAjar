@@ -36,8 +36,8 @@ const FILE_FONT = {
 const FONT_SIMBOL = "NotoSansMath";
 const FILE_SIMBOL = "NotoSansMath-Regular.ttf";
 // Simbol yang tidak ada di Tinos (himpunan, geometri, panah kimia, dst). Dicetak dengan Noto Sans Math.
-const ADA_SIMBOL = /[∛∜∓⇌⇒⇄∈∉⊂⊆∪∅∴∵∥⊥∠△∝∘✓★]/;
-const SEMUA_SIMBOL = /[∛∜∓⇌⇒⇄∈∉⊂⊆∪∅∴∵∥⊥∠△∝∘✓★]+/g;
+const ADA_SIMBOL = /[∛∜∓∗∼∇⊃∀∃⇌⇒⇐⇔⇄∈∉⊂⊆∪∅∴∵∥⊥∠△∝∘✓★]/;
+const SEMUA_SIMBOL = /[∛∜∓∗∼∇⊃∀∃⇌⇒⇐⇔⇄∈∉⊂⊆∪∅∴∵∥⊥∠△∝∘✓★]+/g;
 
 /** Teks biasa, atau teks dengan font cadangan hanya untuk simbol yang tidak dimiliki font utama. */
 function teks(isi: string, ekstra: object = {}): Content {
