@@ -57,6 +57,8 @@
   html {
     background: var(--color-paper);
     color: var(--color-ink);
+    /* Lebar halaman tidak bergeser saat scrollbar muncul/hilang antar halaman. */
+    scrollbar-gutter: stable;
   }
 
   body {
@@ -70,6 +72,56 @@
 
   a:hover {
     color: var(--color-pen-dark);
+  }
+
+  /*
+   * Rasa interaksi yang sama di seluruh aplikasi: perubahan warna mengalir
+   * (bukan melompat), fokus keyboard selalu terlihat, dan tombol terasa
+   * "tertekan" saat disentuh. Ada di layer base, jadi utilitas `transition-*`
+   * milik komponen (mis. di landing) tetap menang.
+   */
+  a,
+  button,
+  summary,
+  label,
+  select,
+  input,
+  textarea {
+    transition-property: color, background-color, border-color, opacity, text-decoration-color;
+    transition-duration: 150ms;
+    transition-timing-function: ease-out;
+  }
+
+  a,
+  button,
+  summary,
+  label,
+  select,
+  [role="button"] {
+    /* Tanpa kilatan abu-abu bawaan browser di HP, tanpa jeda tap dan zoom dua-ketuk. */
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-pen);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+
+    button,
+    a.tekan {
+      transition-property: color, background-color, border-color, opacity, translate;
+    }
+
+    button:not(:disabled):active,
+    a.tekan:active {
+      translate: 0 1px;
+    }
   }
 }
 
@@ -104,5 +156,50 @@
 @media (prefers-reduced-motion: no-preference) {
   details[open] > .faq-isi {
     animation: faq-isi 220ms ease-out;
+  }
+}
+
+/* Toast keluar halus sebelum dilepas dari layar. */
+@keyframes toast-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .toast-out {
+    animation: toast-out 140ms ease-in forwards;
+  }
+}
+
+/* Dialog konfirmasi: kotak dan latarnya muncul halus. */
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes latar-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] {
+    animation: dialog-in 160ms ease-out;
+  }
+  dialog[open]::backdrop {
+    animation: latar-in 160ms ease-out;
   }
 }

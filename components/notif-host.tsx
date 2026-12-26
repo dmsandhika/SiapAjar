@@ -9,13 +9,21 @@ const IKON = { sukses: "✓", info: "i", galat: "!" } as const;
 
 function ToastItem({ toast }: { toast: Toast }) {
   const [jeda, setJeda] = useState(false);
+  const [keluar, setKeluar] = useState(false);
 
   // Hilang otomatis; berhenti selama kursor/fokus ada di atasnya.
   useEffect(() => {
-    if (jeda) return;
-    const t = setTimeout(() => notif.tutup(toast.id), TAMPIL_MS[toast.jenis]);
+    if (jeda || keluar) return;
+    const t = setTimeout(() => setKeluar(true), TAMPIL_MS[toast.jenis]);
     return () => clearTimeout(t);
-  }, [jeda, toast.id, toast.jenis]);
+  }, [jeda, keluar, toast.jenis]);
+
+  // Setelah animasi keluar selesai, baru dilepas dari daftar.
+  useEffect(() => {
+    if (!keluar) return;
+    const t = setTimeout(() => notif.tutup(toast.id), 140);
+    return () => clearTimeout(t);
+  }, [keluar, toast.id]);
 
   const galat = toast.jenis === "galat";
   return (
@@ -25,7 +33,7 @@ function ToastItem({ toast }: { toast: Toast }) {
       onMouseLeave={() => setJeda(false)}
       onFocus={() => setJeda(true)}
       onBlur={() => setJeda(false)}
-      className={`toast-in pointer-events-auto flex items-start gap-3 border-[1.5px] border-l-[6px] border-ink bg-paper py-3 pr-2 pl-3 ${
+      className={`${keluar ? "toast-out" : "toast-in"} pointer-events-auto flex items-start gap-3 border-[1.5px] border-l-[6px] border-ink bg-paper py-3 pr-2 pl-3 ${
         galat ? "border-l-redpen" : "border-l-pen"
       }`}
     >
@@ -44,8 +52,8 @@ function ToastItem({ toast }: { toast: Toast }) {
       <button
         type="button"
         aria-label="Tutup pemberitahuan"
-        onClick={() => notif.tutup(toast.id)}
-        className="size-8 shrink-0 cursor-pointer text-lg leading-none text-muted hover:text-ink"
+        onClick={() => setKeluar(true)}
+        className="size-8 shrink-0 cursor-pointer text-lg leading-none text-muted hover:bg-desk hover:text-ink"
       >
         ×
       </button>

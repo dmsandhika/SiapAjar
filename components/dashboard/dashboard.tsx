@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { TombolMasuk } from "@/components/auth/tombol-masuk";
+import { Kerangka } from "@/components/kerangka";
 import { BarisRiwayat } from "@/components/riwayat/baris-riwayat";
 import { UndangTeman } from "@/components/referral/undang-teman";
 import { useKuota } from "@/lib/kuota-client";
@@ -80,6 +81,17 @@ export function Dashboard() {
         </p>
       </section>
 
+      {masuk && !kuota && (
+        <section
+          aria-hidden="true"
+          className="flex min-h-[76px] items-center gap-x-4 border-t-[1.5px] border-ink px-5 py-4 lg:min-h-[81px] lg:border-t-0 lg:border-b-[1.5px] lg:px-10 lg:py-5"
+        >
+          <span className={labelCls}>Paket Anda</span>
+          <Kerangka className="h-9 w-28 lg:h-[42px]" />
+          <Kerangka className="hidden h-4 w-56 sm:block" />
+        </section>
+      )}
+
       {masuk && kuota?.paketNama && (
         <section
           aria-label="Paket Anda"
@@ -100,7 +112,7 @@ export function Dashboard() {
           </div>
           <Link
             href="/paket"
-            className={`inline-flex h-10 items-center border-[1.5px] border-ink px-4 text-sm font-bold ${kuota.paketBawaan ? "bg-pen text-white hover:text-white" : "bg-paper text-ink hover:bg-pen-tint hover:text-ink"}`}
+            className={`tekan inline-flex h-10 items-center border-[1.5px] border-ink px-4 text-sm font-bold ${kuota.paketBawaan ? "bg-pen text-white hover:bg-pen-dark hover:text-white" : "bg-paper text-ink hover:bg-pen-tint hover:text-ink"}`}
           >
             {kuota.paketBawaan ? "Lihat paket" : "Perpanjang atau ganti paket"}
           </Link>
@@ -157,25 +169,25 @@ export function Dashboard() {
       <nav aria-label="Buat dokumen" className="grid border-t-[1.5px] border-ink lg:border-t-0 lg:grid-cols-2 lg:border-b-[1.5px]">
         <Link
           href="/soal"
-          className="grid grid-cols-[40px_1fr_24px] items-center bg-pen px-5 py-3.5 text-white hover:text-white lg:grid-cols-[48px_1fr_28px] lg:px-10 lg:py-7"
+          className="group grid grid-cols-[40px_1fr_24px] items-center bg-pen px-5 py-3.5 text-white hover:bg-pen-dark hover:text-white lg:grid-cols-[48px_1fr_28px] lg:px-10 lg:py-7"
         >
           <span className="font-mono text-[13px] font-semibold text-[#b9c6f5] lg:text-sm">01</span>
           <span className="flex flex-col gap-[3px] lg:gap-1">
             <span className="text-[22px] font-extrabold font-stretch-[75%] uppercase lg:text-[32px] lg:font-stretch-[72%]">Buat soal ujian</span>
             <span className="text-[13.5px] text-[#d9e0fa] lg:text-[15px]">Pilihan ganda, isian, esai · kunci jawaban · kisi-kisi</span>
           </span>
-          <span aria-hidden="true" className="text-xl lg:text-2xl">→</span>
+          <span aria-hidden="true" className="text-xl transition-transform duration-200 group-hover:translate-x-1 lg:text-2xl">→</span>
         </Link>
         <Link
           href="/rpm"
-          className="grid grid-cols-[40px_1fr_24px] items-center border-b-[1.5px] border-ink px-5 py-3.5 text-ink hover:text-ink lg:grid-cols-[48px_1fr_28px] lg:border-b-0 lg:border-l-[1.5px] lg:px-10 lg:py-7"
+          className="group grid grid-cols-[40px_1fr_24px] items-center border-b-[1.5px] border-ink px-5 py-3.5 text-ink hover:bg-pen-tint hover:text-ink lg:grid-cols-[48px_1fr_28px] lg:border-b-0 lg:border-l-[1.5px] lg:px-10 lg:py-7"
         >
           <span className="font-mono text-[13px] font-semibold text-muted lg:text-sm">02</span>
           <span className="flex flex-col gap-[3px] lg:gap-1">
             <span className="text-[22px] font-extrabold font-stretch-[75%] uppercase lg:text-[32px] lg:font-stretch-[72%]">Buat RPM</span>
             <span className="text-[13.5px] text-muted lg:text-[15px]">Segera hadir · Rancangan Pembelajaran Mendalam</span>
           </span>
-          <span aria-hidden="true" className="text-xl lg:text-2xl">→</span>
+          <span aria-hidden="true" className="text-xl transition-transform duration-200 group-hover:translate-x-1 lg:text-2xl">→</span>
         </Link>
       </nav>
 
@@ -191,7 +203,15 @@ export function Dashboard() {
             )}
           </div>
           {items === null ? (
-            <p role="status" className="px-5 pb-5 text-[14.5px] text-ink-soft lg:px-10">Memuat…</p>
+            <div role="status" className="border-t border-line">
+              <span className="sr-only">Memuat…</span>
+              {[0, 1, 2].map((i) => (
+                <div key={i} aria-hidden="true" className="flex flex-col gap-2 border-b border-line px-5 py-4 lg:px-10">
+                  <Kerangka className="h-5 w-2/3 max-w-[360px]" />
+                  <Kerangka className="h-3.5 w-1/2 max-w-[240px]" />
+                </div>
+              ))}
+            </div>
           ) : items.length === 0 ? (
             <p className="px-5 pb-5 text-[14.5px] leading-relaxed text-ink-soft lg:px-10">
               Belum ada soal. Soal yang Anda buat akan muncul di sini, siap dibuka lagi kapan saja.

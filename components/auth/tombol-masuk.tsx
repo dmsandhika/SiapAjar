@@ -5,7 +5,7 @@ import { signInWithGoogle } from "@/lib/supabase/auth-store";
 import { emailAuthEnabled, supabaseConfig } from "@/lib/supabase/config";
 
 const CLS =
-  "inline-flex h-11 cursor-pointer items-center border-[1.5px] border-ink bg-pen px-5 text-[15px] font-bold text-white hover:bg-pen-dark hover:text-white";
+  "tekan inline-flex h-11 cursor-pointer items-center border-[1.5px] border-ink bg-pen px-5 text-[15px] font-bold text-white hover:bg-pen-dark hover:text-white";
 
 /** Tombol ajakan masuk. `next` = halaman tujuan setelah login. Tersembunyi jika Supabase belum dikonfigurasi. */
 export function TombolMasuk({ next }: { next: string }) {

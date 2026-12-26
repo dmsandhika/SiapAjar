@@ -239,7 +239,7 @@ export function SoalForm({
                     aria-label={`Kurangi ${label}`}
                     disabled={n <= 0}
                     onClick={() => setJumlah(v, n - 1)}
-                    className="size-11 cursor-pointer text-2xl disabled:cursor-not-allowed disabled:text-bubble"
+                    className="size-11 cursor-pointer text-2xl hover:bg-pen-tint disabled:cursor-not-allowed disabled:text-bubble disabled:hover:bg-transparent"
                   >
                     −
                   </button>
@@ -261,7 +261,7 @@ export function SoalForm({
                     aria-label={`Tambah ${label}`}
                     disabled={total >= JUMLAH_MAX}
                     onClick={() => setJumlah(v, n + 1)}
-                    className="size-11 cursor-pointer text-2xl disabled:cursor-not-allowed disabled:text-bubble"
+                    className="size-11 cursor-pointer text-2xl hover:bg-pen-tint disabled:cursor-not-allowed disabled:text-bubble disabled:hover:bg-transparent"
                   >
                     +
                   </button>

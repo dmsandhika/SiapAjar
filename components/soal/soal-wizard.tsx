@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MAPEL_LAIN, MAPEL_PER_JENJANG, WAKTU_DEFAULT } from "@/lib/data/mapel";
 import { notif } from "@/lib/notif";
 import { perbaruiRiwayat } from "@/lib/riwayat-client";
@@ -50,6 +50,12 @@ export function SoalWizard({ awal }: { awal?: SoalAwal }) {
   const [loading, setLoading] = useState(false);
   const [loadingInfo, setLoadingInfo] = useState<LoadingInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // HP: tiap pindah langkah (atau hasil selesai dimuat) tampil dari atas, bukan dari posisi gulir langkah sebelumnya.
+  useEffect(() => {
+    if (window.matchMedia("(min-width: 1024px)").matches) return;
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [step, loading]);
 
   async function submit() {
     setError(null);
@@ -174,7 +180,7 @@ export function SoalWizard({ awal }: { awal?: SoalAwal }) {
           <Link
             href="/beranda"
             aria-label="Kembali ke beranda"
-            className="flex size-11 items-center justify-center text-xl text-ink hover:text-ink"
+            className="flex size-11 items-center justify-center text-xl text-ink hover:bg-desk hover:text-ink"
           >
             ←
           </Link>
@@ -183,7 +189,7 @@ export function SoalWizard({ awal }: { awal?: SoalAwal }) {
             type="button"
             aria-label={step === 3 ? "Kembali ke pratinjau" : "Kembali ke form"}
             onClick={back}
-            className="flex size-11 cursor-pointer items-center justify-center text-xl"
+            className="flex size-11 cursor-pointer items-center justify-center text-xl hover:bg-desk"
           >
             ←
           </button>

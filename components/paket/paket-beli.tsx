@@ -181,7 +181,7 @@ function Tombol({ p, harga, data, sibuk, lain, saatIni, onBeli }: { p: PaketTamp
   if (p.bawaan) return <span className={mati}>{saatIni ? "Paket Anda sekarang" : "Paket bawaan"}</span>;
   if (harga <= 0) return <span className={mati}>Tidak dijual untuk periode ini</span>;
   if (!data.masuk) {
-    return <Link href="/masuk?next=/paket" className={`${dasar} bg-pen text-white hover:bg-pen-dark hover:text-white`}>Masuk untuk membeli</Link>;
+    return <Link href="/masuk?next=/paket" className={`tekan ${dasar} bg-pen text-white hover:bg-pen-dark hover:text-white`}>Masuk untuk membeli</Link>;
   }
   if (!data.bisaBeli) return <span className={mati}>Belum dibuka</span>;
   if (!data.pembayaranSiap) return <span className={mati}>Pembayaran belum siap</span>;

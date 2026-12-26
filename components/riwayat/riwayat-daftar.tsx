@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRiwayat } from "@/lib/riwayat-client";
 import { TombolMasuk } from "@/components/auth/tombol-masuk";
+import { Kerangka } from "@/components/kerangka";
 import { BarisRiwayat } from "./baris-riwayat";
 
 const pesanCls = "px-5 py-8 text-[15px] leading-relaxed text-ink-soft lg:px-10";
@@ -13,9 +14,15 @@ export function RiwayatDaftar() {
 
   if (state.status === "loading") {
     return (
-      <p role="status" className={pesanCls}>
-        Memuat riwayat…
-      </p>
+      <div role="status">
+        <span className="sr-only">Memuat riwayat…</span>
+        {[0, 1, 2, 3, 4].map((i) => (
+          <div key={i} aria-hidden="true" className="flex flex-col gap-2 border-b border-line px-5 py-4 lg:px-10">
+            <Kerangka className="h-5 w-2/3 max-w-[420px]" />
+            <Kerangka className="h-3.5 w-1/2 max-w-[280px]" />
+          </div>
+        ))}
+      </div>
     );
   }
 
@@ -47,7 +54,7 @@ export function RiwayatDaftar() {
         <p>Belum ada soal tersimpan. Soal yang Anda buat akan muncul di sini.</p>
         <Link
           href="/soal"
-          className="mt-5 inline-flex h-11 items-center border-[1.5px] border-ink bg-pen px-5 text-[15px] font-bold text-white hover:bg-pen-dark hover:text-white"
+          className="tekan mt-5 inline-flex h-11 items-center border-[1.5px] border-ink bg-pen px-5 text-[15px] font-bold text-white hover:bg-pen-dark hover:text-white"
         >
           Buat soal ujian
         </Link>

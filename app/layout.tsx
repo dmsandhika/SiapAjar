@@ -45,6 +45,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="id"
+      data-scroll-behavior="smooth"
       className={`${archivo.variable} ${plexMono.variable} ${tinos.variable} ${jakarta.variable} h-full antialiased`}
     >
       <body className="min-h-full bg-paper text-ink font-sans flex flex-col">
