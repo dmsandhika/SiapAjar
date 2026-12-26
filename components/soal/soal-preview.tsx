@@ -3,7 +3,9 @@
 import { useState } from "react";
 import { buildKisiKisi, isHots, NAMA_LEVEL } from "@/lib/kisi-kisi";
 import { notif } from "@/lib/notif";
+import { hanyaRumus } from "@/lib/rumus";
 import { SoalEdit } from "./soal-edit";
+import { TeksSoal } from "./teks-soal";
 import { SoalLoading } from "./soal-loading";
 import type { SoalItem, SoalOutput } from "@/lib/schemas";
 
@@ -83,7 +85,7 @@ function SoalCard({ s, aksi }: { s: SoalItem; aksi: Aksi }) {
         <LevelBadge level={s.level} />
       </div>
       <p className="mb-3 text-base leading-normal whitespace-pre-line">
-        {s.pertanyaan}
+        <TeksSoal teks={s.pertanyaan} />
       </p>
       {s.jenis === "pilihan_ganda" && s.opsi ? (
         <ol className="grid list-none gap-2.5 p-0 text-[15px] sm:grid-cols-2">
@@ -92,7 +94,7 @@ function SoalCard({ s, aksi }: { s: SoalItem; aksi: Aksi }) {
             return (
               <li
                 key={i}
-                className={`flex items-start gap-[9px] ${kunci ? "font-bold" : ""}`}
+                className={`flex ${hanyaRumus(teks) ? "items-center" : "items-start"} gap-[9px] ${kunci ? "font-bold" : ""}`}
               >
                 <span
                   aria-label={kunci ? `Kunci jawaban ${LETTERS[i]}` : undefined}
@@ -104,7 +106,7 @@ function SoalCard({ s, aksi }: { s: SoalItem; aksi: Aksi }) {
                 >
                   {LETTERS[i]}
                 </span>
-                <span className="pt-px">{teks}</span>
+                <span className="min-w-0 pt-px"><TeksSoal teks={teks} kiri /></span>
               </li>
             );
           })}
@@ -172,7 +174,7 @@ function KunciList({ soal }: { soal: SoalItem[] }) {
             <p className="text-[15px] font-bold">
               {s.jenis === "pilihan_ganda" ? `Jawaban: ${s.jawaban}` : s.jawaban}
             </p>
-            <p className="text-sm leading-normal text-ink-soft">{s.pembahasan}</p>
+            <p className="text-sm leading-normal whitespace-pre-line text-ink-soft"><TeksSoal teks={s.pembahasan} /></p>
           </div>
         </li>
       ))}

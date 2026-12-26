@@ -3,6 +3,7 @@ import {
   BorderStyle,
   Document,
   Footer,
+  ImportedXmlComponent,
   Packer,
   PageBreak,
   PageNumber,
@@ -29,6 +30,8 @@ import {
   unduhBlob,
   URUTAN_JENIS,
 } from "@/lib/soal-dokumen-umum";
+import { petaOmml } from "@/lib/rumus/omml";
+import { adaRumus, kumpulkanRumus, pecahRumus, ratakanRumus } from "@/lib/rumus";
 import type { Kop, SoalInput, SoalItem, SoalOutput } from "@/lib/schemas";
 
 export type SoalDocData = {
@@ -102,6 +105,75 @@ function para(
     keepNext: o.keepNext,
     spacing: { before: o.before ?? 0, after: o.after ?? 0, line: 276 },
     children: runs(text, { bold: o.bold, size: o.size }),
+  });
+}
+
+/** Rumus LaTeX → persamaan Word (OMML). Diisi sebelum dokumen dibuat (lihat downloadSoalDocx). */
+let OMML = new Map<string, string>();
+
+const NS_M = "http://schemas.openxmlformats.org/officeDocument/2006/math";
+/** Persamaan sebaris (di samping nomor/huruf opsi). */
+const persamaanSebaris = (latex: string) => ImportedXmlComponent.fromXmlString(OMML.get(latex) ?? "");
+/** Persamaan satu baris sendiri, di tengah. */
+const persamaanBlok = (latex: string) =>
+  ImportedXmlComponent.fromXmlString(
+    `<m:oMathPara xmlns:m="${NS_M}">${(OMML.get(latex) ?? "").replace(/ xmlns:\w+="[^"]*"/g, "")}</m:oMathPara>`,
+  );
+
+/** Teks soal yang mungkin memuat blok rumus: semua rumusnya harus sudah punya OMML, kalau tidak seluruh teks diratakan. */
+const rumusSiap = (teks: string) => adaRumus(teks) && pecahRumus(teks).every((b) => b.jenis === "teks" || OMML.has(b.latex));
+
+/**
+ * Teks soal menjadi satu atau lebih paragraf. Teks tanpa rumus: satu paragraf seperti biasa. Dengan rumus:
+ * teks dan rumus bergantian, rumus di tengah barisnya sendiri (atau sebaris bila langsung setelah nomor/huruf).
+ */
+function paragrafSoal(
+  teks: string,
+  o: {
+    label?: string;
+    left: number;
+    hanging?: number;
+    keepNext?: boolean;
+    spacing: { before?: number; after?: number; line: number };
+    size?: number;
+  },
+): Paragraph[] {
+  const labelRun = o.label ? [new TextRun({ children: [o.label, new Tab()], size: SIZE, font: FONT })] : [];
+  const tabStops = o.label && o.hanging ? [{ type: TabStopType.LEFT, position: o.left }] : undefined;
+  const bagian = rumusSiap(teks) ? pecahRumus(teks) : [{ jenis: "teks" as const, isi: ratakanRumus(teks) }];
+  return bagian.map((b, i) => {
+    const awal = i === 0;
+    const terakhir = i === bagian.length - 1;
+    const keepNext = o.keepNext || !terakhir;
+    if (b.jenis === "teks") {
+      return new Paragraph({
+        keepNext,
+        keepLines: true,
+        spacing: o.spacing,
+        indent: awal && o.hanging ? { left: o.left, hanging: o.hanging } : { left: o.left },
+        tabStops: awal ? tabStops : undefined,
+        children: [...(awal ? labelRun : []), ...runs(b.isi, { size: o.size })],
+      });
+    }
+    if (awal && o.label) {
+      // Rumus langsung setelah nomor/huruf: sebaris.
+      return new Paragraph({
+        keepNext,
+        keepLines: true,
+        spacing: o.spacing,
+        indent: o.hanging ? { left: o.left, hanging: o.hanging } : { left: o.left },
+        tabStops,
+        children: [...labelRun, persamaanSebaris(b.latex) as unknown as TextRun],
+      });
+    }
+    return new Paragraph({
+      alignment: AlignmentType.CENTER,
+      keepNext,
+      keepLines: true,
+      spacing: { before: 60, after: 60, line: o.spacing.line },
+      indent: { left: o.left },
+      children: [persamaanBlok(b.latex) as unknown as TextRun],
+    });
   });
 }
 
@@ -191,24 +263,22 @@ function bagianSoal(soal: SoalItem[]) {
     for (const s of soal.filter((x) => x.jenis === jenis)) {
       const opsi = s.jenis === "pilihan_ganda" ? (s.opsi ?? []) : [];
       out.push(
-        new Paragraph({
+        ...paragrafSoal(s.pertanyaan, {
+          label: `${s.nomor}.`,
+          left: 425,
+          hanging: 425,
           keepNext: opsi.length > 0,
-          keepLines: true,
           spacing: { before: 80, after: 40, line: 276 },
-          indent: { left: 425, hanging: 425 },
-          tabStops: [{ type: TabStopType.LEFT, position: 425 }],
-          children: [new TextRun({ children: [`${s.nomor}.`, new Tab()], size: SIZE, font: FONT }), ...runs(s.pertanyaan)],
         }),
       );
       opsi.forEach((teks, i) =>
         out.push(
-          new Paragraph({
+          ...paragrafSoal(teks, {
+            label: `${HURUF_OPSI[i]}.`,
+            left: 850,
+            hanging: 425,
             keepNext: i < opsi.length - 1,
-            keepLines: true,
             spacing: { after: 20, line: 276 },
-            indent: { left: 850, hanging: 425 },
-            tabStops: [{ type: TabStopType.LEFT, position: 850 }],
-            children: [new TextRun({ children: [`${HURUF_OPSI[i]}.`, new Tab()], size: SIZE, font: FONT }), ...runs(teks)],
           }),
         ),
       );
@@ -273,7 +343,7 @@ function tabelKunci(d: DocPaket) {
         cell([para(String(s.nomor), { size: SIZE_SMALL })], lebar[0]),
         cell([para(s.level, { size: SIZE_SMALL })], lebar[1]),
         cell([para(kunci, { size: SIZE_SMALL })], lebar[2]),
-        cell([para(s.pembahasan, { size: SIZE_SMALL })], lebar[3]),
+        cell(paragrafSoal(s.pembahasan, { left: 0, spacing: { before: 0, after: 0, line: 276 }, size: SIZE_SMALL }), lebar[3]),
       ],
     });
   });
@@ -377,6 +447,13 @@ export function soalDocxFilename(d: SoalDocData): string {
 
 /** Hanya di browser: buat .docx lalu picu unduhan. */
 export async function downloadSoalDocx(d: SoalDocData): Promise<void> {
-  const blob = await Packer.toBlob(buildSoalDocument(d));
-  unduhBlob(blob, soalDocxFilename(d));
+  // Rumus bertingkat disiapkan dulu (KaTeX dimuat hanya bila ada rumus), lalu dokumen dibuat serempak.
+  const daftar = kumpulkanRumus(d.hasil.soal);
+  OMML = daftar.length > 0 ? await petaOmml(daftar) : new Map();
+  try {
+    const blob = await Packer.toBlob(buildSoalDocument(d));
+    unduhBlob(blob, soalDocxFilename(d));
+  } finally {
+    OMML = new Map();
+  }
 }

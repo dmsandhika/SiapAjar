@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { notasiKeUnicode } from "@/lib/notasi";
+import { bersihkanTeksAi } from "@/lib/rumus";
 import type { SoalItem } from "@/lib/schemas";
 
 const LETTERS = ["A", "B", "C", "D"];
@@ -39,7 +41,14 @@ export function SoalEdit({
       return setGalat(s.jenis === "isian" ? "Kunci jawaban wajib diisi." : "Poin jawaban wajib diisi.");
     }
     if (!b) return setGalat("Pembahasan wajib diisi.");
-    onSimpan({ ...s, pertanyaan: p, opsi: pg ? opsi.map((o) => o.trim()) : s.opsi, jawaban: j, pembahasan: b });
+    // Sama seperti hasil AI: blok rumus $$…$$ dipertahankan, LaTeX di luar blok diratakan ke teks biasa.
+    onSimpan({
+      ...s,
+      pertanyaan: bersihkanTeksAi(p).trim(),
+      opsi: pg ? opsi.map((o) => bersihkanTeksAi(o).trim()) : s.opsi,
+      jawaban: pg ? j : notasiKeUnicode(j).trim(),
+      pembahasan: bersihkanTeksAi(b).trim(),
+    });
   }
 
   const id = `edit-${s.nomor}`;
@@ -51,6 +60,9 @@ export function SoalEdit({
 
       <label htmlFor={`${id}-p`} className={labelCls}>Pertanyaan</label>
       <textarea id={`${id}-p`} rows={4} maxLength={2000} value={pertanyaan} onChange={(e) => setPertanyaan(e.target.value)} className={fieldCls} />
+      <p className="-mt-1.5 text-xs leading-snug text-muted">
+        Rumus bertingkat (pecahan bersusun, integral, matriks) ditulis dengan LaTeX di antara <code className="font-mono">$$</code> dan <code className="font-mono">$$</code>, di baris sendiri, mis. <code className="font-mono">$$\frac{"{a}{b}"}$$</code>. Rumus sederhana cukup ditulis biasa, mis. x².
+      </p>
 
       {pg && (
         <fieldset className="flex flex-col gap-2">

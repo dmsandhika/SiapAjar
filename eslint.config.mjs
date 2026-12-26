@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Berkas pihak ketiga yang disalin apa adanya (MathJax untuk rumus di PDF).
+    "public/mathjax/**",
   ]),
 ]);
 

@@ -1,5 +1,6 @@
 import type { JenisSoal } from "@/lib/data/mapel";
 import type { SoalDocData } from "@/lib/docx/soal-docx";
+import { ratakanRumus } from "@/lib/rumus";
 import type { SoalItem } from "@/lib/schemas";
 
 // Bagian yang sama untuk dokumen Word dan PDF (judul bagian, penulisan kelas, kunci, nama berkas).
@@ -19,7 +20,7 @@ export const romawiKelas = (kelas: string) => ROMAWI[Number(kelas)] ?? kelas;
 /** Teks kolom "Kunci": untuk pilihan ganda huruf beserta isi opsinya. */
 export function teksKunci(s: SoalItem): string {
   const idx = HURUF_OPSI.indexOf(s.jawaban.toLowerCase());
-  return s.jenis === "pilihan_ganda" && s.opsi?.[idx] ? `${s.jawaban}. ${s.opsi[idx]}` : s.jawaban;
+  return s.jenis === "pilihan_ganda" && s.opsi?.[idx] ? `${s.jawaban}. ${ratakanRumus(s.opsi[idx])}` : s.jawaban;
 }
 
 /** Nama berkas tanpa ekstensi, mis. "Ulangan-Harian-Fotosintesis-paket-AB". */

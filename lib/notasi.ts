@@ -58,7 +58,20 @@ function bacaArgumen(s: string, i: number): [string, number] {
   return i < s.length ? [s[i], i + 1] : ["", i];
 }
 
-const sederhana = (t: string) => /^[-−]?[\p{L}\p{N}.,²³¹⁰⁴-⁹πº°√ⁿˣ]+$/u.test(t);
+/** Isi teks dengan semua yang ada di dalam tanda kurung dibuang. */
+function luarKurung(t: string): string {
+  let dalam = 0;
+  let out = "";
+  for (const c of t) {
+    if (c === "(") dalam++;
+    else if (c === ")") dalam = Math.max(0, dalam - 1);
+    else if (dalam === 0) out += c;
+  }
+  return out;
+}
+
+/** Satu suku (tanpa operator di luar kurung): tidak perlu dikurung saat jadi pembilang/penyebut. */
+const sederhana = (t: string) => /^[-−]?[\p{L}\p{N}.,²³¹⁰⁴-⁹πº°√ⁿˣ]*$/u.test(luarKurung(t));
 const bungkus = (t: string) => (sederhana(t) ? t : `(${t})`);
 
 function ubah(s: string): string {
@@ -164,6 +177,24 @@ function ubah(s: string): string {
   return out;
 }
 
+const KURUNG_MATRIKS: Record<string, [string, string]> = {
+  pmatrix: ["(", ")"], bmatrix: ["[", "]"], Bmatrix: ["{", "}"], vmatrix: ["|", "|"], Vmatrix: ["‖", "‖"], matrix: ["", ""],
+};
+
+/** \begin{pmatrix}…\end{pmatrix}, cases, align: ditulis datar, baris dipisah ";" (cadangan bila rumus sungguhan gagal). */
+function ratakanLingkungan(teks: string): string {
+  return teks.replace(/\\begin\{(\w+)\*?\}([\s\S]*?)\\end\{\1\*?\}/g, (_, env: string, isi: string) => {
+    const baris = isi
+      .split("\\\\")
+      .map((r) => r.trim())
+      .filter(Boolean)
+      .map((r) => r.split("&").map((c) => c.trim()));
+    if (env === "cases") return `{ ${baris.map((r) => r.join(", ")).join("; ")} }`;
+    const [buka, tutup] = KURUNG_MATRIKS[env] ?? ["", ""];
+    return `${buka}${baris.map((r) => r.join(" ")).join("; ")}${tutup}`;
+  });
+}
+
 /** Ubah sisa LaTeX di teks soal menjadi teks Unicode biasa. Teks tanpa LaTeX dikembalikan apa adanya. */
 export function notasiKeUnicode(teks: string): string {
   if (!/[\\$^_]/.test(teks)) return teks;
@@ -171,5 +202,5 @@ export function notasiKeUnicode(teks: string): string {
     .replace(/\$\$([\s\S]+?)\$\$/g, "$1")
     .replace(/\$(?=\S)([^$\n]*?\S)\$/g, "$1")
     .replace(/\\[()[\]]/g, "");
-  return ubah(tanpaPenanda);
+  return ubah(ratakanLingkungan(tanpaPenanda));
 }

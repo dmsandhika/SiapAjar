@@ -10,6 +10,7 @@ import {
   WAKTU_MIN,
 } from "@/lib/data/mapel";
 import { notasiKeUnicode } from "@/lib/notasi";
+import { bersihkanTeksAi } from "@/lib/rumus";
 
 const JENIS_URUT = ["pilihan_ganda", "isian", "esai"] as const;
 
@@ -66,16 +67,18 @@ export type Level = (typeof LEVEL)[number];
 /** Hapus awalan "A. " / "B) " kalau model tetap menambahkannya. */
 const stripOpsiPrefix = (s: string) => s.replace(/^\s*[A-Da-d][.)]\s+/, "").trim();
 
-/** Teks dari AI: sisa LaTeX diubah ke Unicode biasa sebelum dicek dan disimpan (lihat lib/notasi.ts). */
+/** Teks dari AI yang harus datar: sisa LaTeX diubah ke Unicode biasa sebelum dicek dan disimpan (lihat lib/notasi.ts). */
 const teksAi = z.string().transform(notasiKeUnicode).pipe(z.string().trim());
+/** Teks dari AI yang boleh memuat blok rumus $$…$$ (pertanyaan, opsi, pembahasan; lihat lib/rumus.ts). */
+const teksAiRumus = z.string().transform(bersihkanTeksAi).pipe(z.string().trim());
 
 export const soalItemSchema = z.object({
   nomor: z.number().int().min(1),
   jenis: z.enum(["pilihan_ganda", "isian", "esai"]),
-  pertanyaan: teksAi.pipe(z.string().min(5)),
-  opsi: z.array(z.string().transform(notasiKeUnicode).transform(stripOpsiPrefix)).optional(),
+  pertanyaan: teksAiRumus.pipe(z.string().min(5)),
+  opsi: z.array(z.string().transform(bersihkanTeksAi).transform(stripOpsiPrefix)).optional(),
   jawaban: teksAi.pipe(z.string().min(1)),
-  pembahasan: teksAi.pipe(z.string().min(1)),
+  pembahasan: teksAiRumus.pipe(z.string().min(1)),
   level: z.enum(LEVEL),
   indikator: teksAi.pipe(z.string().min(3)),
 });

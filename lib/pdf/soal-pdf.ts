@@ -12,6 +12,8 @@ import {
   URUTAN_JENIS,
   TEKS_MEREK,
 } from "@/lib/soal-dokumen-umum";
+import { adaRumus, kumpulkanRumus, pecahRumus, ratakanRumus } from "@/lib/rumus";
+import { petaSvg, type GambarRumus } from "@/lib/rumus/svg";
 import type { SoalItem } from "@/lib/schemas";
 
 // PDF dibuat di browser dengan pdfmake. Tata letak mengikuti dokumen Word: A4, margin 2 cm atas/bawah
@@ -51,6 +53,29 @@ function teks(isi: string, ekstra: object = {}): Content {
   }
   if (akhir < isi.length) bagian.push({ text: isi.slice(akhir) });
   return { text: bagian, ...ekstra } as Content;
+}
+
+/** Rumus LaTeX → gambar vektor. Diisi sebelum dokumen dibuat (lihat downloadSoalPdf). */
+let GAMBAR_RUMUS = new Map<string, GambarRumus>();
+
+/** Semua rumus di teks ini sudah punya gambar? Kalau tidak, seluruh teks diratakan ke Unicode. */
+const rumusSiap = (isi: string) => adaRumus(isi) && pecahRumus(isi).every((b) => b.jenis === "teks" || GAMBAR_RUMUS.has(b.latex));
+
+/**
+ * Teks soal yang mungkin memuat blok rumus: teks tetap teks, tiap rumus menjadi gambar vektor di barisnya
+ * sendiri. `maks` = lebar terlebar yang tersedia (pt); gambar yang lebih lebar diperkecil.
+ */
+function isiSoal(isi: string, o: { ukuran?: number; maks: number; rata: "left" | "center" }): Content {
+  const ekstra = o.ukuran ? { fontSize: o.ukuran } : {};
+  if (!rumusSiap(isi)) return teks(ratakanRumus(isi), ekstra);
+  const ukuran = o.ukuran ?? 12;
+  return {
+    stack: pecahRumus(isi).map((b): Content => {
+      if (b.jenis === "teks") return teks(b.isi, ekstra);
+      const g = GAMBAR_RUMUS.get(b.latex)!;
+      return { svg: g.svg, width: Math.min(g.lebarEm * ukuran, o.maks), alignment: o.rata, margin: [0, 4, 0, 4] };
+    }),
+  };
 }
 
 /** Apakah dokumen ini memakai simbol yang perlu font cadangan? */
@@ -120,12 +145,12 @@ function bagianSoal(soal: SoalItem[]): Content[] {
     });
     for (const s of soal.filter((x) => x.jenis === jenis)) {
       const opsi = s.jenis === "pilihan_ganda" ? (s.opsi ?? []) : [];
-      const isi: Content[] = [teks(s.pertanyaan)];
+      const isi: Content[] = [isiSoal(s.pertanyaan, { maks: LEBAR - INDENT, rata: "center" })];
       opsi.forEach((opsiTeks, i) =>
         isi.push({
           columns: [
             { width: INDENT, text: `${HURUF_OPSI[i]}.` },
-            { width: "*", stack: [teks(opsiTeks)] },
+            { width: "*", stack: [isiSoal(opsiTeks, { maks: LEBAR - 2 * INDENT, rata: "left" })] },
           ],
           margin: [0, i === 0 ? 3 : 1, 0, 0],
         }),
@@ -223,7 +248,7 @@ function tabelKunci(d: DocPaket): ContentTable {
       widths: [35, 50, 100, "*"],
       body: [
         ["No", "Level", "Kunci", "Pembahasan"].map(kepala),
-        ...d.hasil.soal.map((s) => [sel(String(s.nomor)), sel(s.level), sel(teksKunci(s)), sel(s.pembahasan)]),
+        ...d.hasil.soal.map((s) => [sel(String(s.nomor)), sel(s.level), sel(teksKunci(s)), isiSoal(s.pembahasan, { ukuran: 11, maks: 250, rata: "center" })]),
       ],
     },
   };
@@ -362,6 +387,13 @@ export function soalPdfFilename(d: SoalDocData): string {
 export async function downloadSoalPdf(d: SoalDocData): Promise<void> {
   const pdfMake = await siapkanPdfmake();
   if (perluFontSimbol(d)) await siapkanFontSimbol(pdfMake);
-  const blob = await pdfMake.createPdf(buildSoalPdf(d)).getBlob();
-  unduhBlob(blob, soalPdfFilename(d));
+  // Rumus bertingkat digambar dulu (MathJax dimuat hanya bila ada rumus), lalu dokumen disusun.
+  const daftar = kumpulkanRumus(d.hasil.soal);
+  GAMBAR_RUMUS = daftar.length > 0 ? await petaSvg(daftar) : new Map();
+  try {
+    const blob = await pdfMake.createPdf(buildSoalPdf(d)).getBlob();
+    unduhBlob(blob, soalPdfFilename(d));
+  } finally {
+    GAMBAR_RUMUS = new Map();
+  }
 }
