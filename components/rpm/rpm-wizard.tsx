@@ -33,6 +33,8 @@ export function RpmWizard() {
   const [form, setForm] = useState<FormRpm>(() => formRpmAwal());
   const [hasil, setHasil] = useState<RpmDokumen | null>(null);
   const [dipakai, setDipakai] = useState<RpmInput | null>(null);
+  // Permintaan yang sedang diproses: dipisah dari `dipakai` (hasil terakhir) supaya info layar memuat tidak salah.
+  const [sedang, setSedang] = useState<RpmInput | null>(null);
   const [step, setStep] = useState<Step>(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -76,6 +78,7 @@ export function RpmWizard() {
       return;
     }
     const input = parsed.data;
+    setSedang(input);
     setLoading(true);
     setStep(2);
     try {
@@ -106,7 +109,8 @@ export function RpmWizard() {
     }
   }
 
-  const meta = dipakai ? `${dipakai.mapel} · ${dipakai.jenjang} ${dipakai.kelas} · ${dipakai.jumlahPertemuan} pertemuan` : "";
+  const ringkas = (i: RpmInput | null) => (i ? `${i.mapel} · ${i.jenjang} ${i.kelas} · ${i.jumlahPertemuan} pertemuan` : "");
+  const meta = ringkas(dipakai);
   const judulHp = step === 1 ? "Buat RPM" : loading ? "Menyusun RPM…" : step === 3 ? "Kop dan unduh" : "Pratinjau RPM";
   const back = () => setStep((s) => (s === 3 ? 2 : 1));
 
@@ -132,7 +136,7 @@ export function RpmWizard() {
 
         <section aria-label={step === 3 ? "Kop dan unduh" : "Pratinjau RPM"} className={`${step >= 2 ? "flex" : "hidden"} min-w-0 flex-1 flex-col lg:flex lg:bg-desk`}>
           {loading ? (
-            <RpmLoading info={meta || "Biasanya 20 sampai 40 detik"} />
+            <RpmLoading info={ringkas(sedang) || "Biasanya 20 sampai 40 detik"} />
           ) : step === 3 && hasil ? (
             <RpmUnduh hasil={hasil} onBack={() => setStep(2)} />
           ) : hasil ? (

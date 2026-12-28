@@ -52,13 +52,33 @@ export const menitPertemuan = (i: Pick<RpmInput, "jpPerPertemuan" | "menitPerJp"
 const teks = (maks: number) => z.string().trim().min(1).max(maks).transform((s) => notasiKeUnicode(s));
 const teksBoleh = (maks: number) => z.string().trim().max(maks).default("").transform((s) => notasiKeUnicode(s));
 
+/**
+ * Model yang tidak memaksa enum sering menulis variasi ("Kegiatan inti", "berkesadaran (mindful)", "Formatif").
+ * Nilai dicocokkan ke pilihan resmi lebih dulu; yang asing dibuang (prinsip, pengalaman) atau dibiarkan gagal (tahap,
+ * waktu, fungsi) supaya satu kata tidak membuat seluruh dokumen diulang dari awal.
+ */
+const huruf = (s: unknown) => String(s ?? "").toLowerCase().normalize("NFKD").replace(/[^a-z]/g, "");
+function cocokkan<T extends string>(daftar: readonly T[], nilai: unknown, alias: Record<string, T> = {}): T | null {
+  const n = huruf(nilai);
+  if (!n) return null;
+  for (const d of daftar) if (n === d || n.startsWith(d) || n.endsWith(d)) return d;
+  for (const [k, v] of Object.entries(alias)) if (n.includes(k)) return v;
+  for (const d of daftar) if (n.includes(d)) return d;
+  return null;
+}
+const pilih = <T extends readonly [string, ...string[]]>(daftar: T, alias: Record<string, T[number]> = {}) =>
+  z.preprocess((v) => cocokkan(daftar, v, alias) ?? v, z.enum(daftar));
+
 const dimensiSchema = z.object({ dimensi: z.string().trim().min(1), alasan: teks(400) });
 const tujuanSchema = z.object({ id: z.string().trim().regex(/^TP\d{1,2}$/, "ID tujuan berbentuk TP1"), rumusan: teks(400) });
 
 export const langkahSchema = z.object({
-  tahap: z.enum(TAHAP),
-  pengalaman: z.enum(PENGALAMAN).or(z.literal("")).default(""),
-  prinsip: z.array(z.enum(PRINSIP)).max(3).default([]),
+  tahap: pilih(TAHAP, { pembuka: "awal", pendahuluan: "awal", inti: "inti", penutupan: "penutup", refleksi: "penutup" }),
+  pengalaman: z.unknown().transform((v) => cocokkan(PENGALAMAN, v, { paham: "memahami", aplikasi: "mengaplikasi", terapkan: "mengaplikasi", refleks: "merefleksi" }) ?? "").default(""),
+  prinsip: z
+    .array(z.unknown())
+    .transform((a) => [...new Set(a.map((x) => cocokkan(PRINSIP, x, { mindful: "berkesadaran", sadar: "berkesadaran", meaningful: "bermakna", makna: "bermakna", joyful: "menggembirakan", gembira: "menggembirakan", menyenangkan: "menggembirakan" })).filter((x): x is (typeof PRINSIP)[number] => x !== null))])
+    .default([]),
   kegiatanGuru: teks(1500),
   kegiatanMurid: teks(1500),
   durasiMenit: z.number().min(0).max(600),
@@ -73,8 +93,8 @@ export const pertemuanSchema = z.object({
 export type Pertemuan = z.infer<typeof pertemuanSchema>;
 
 const asesmenSchema = z.object({
-  waktu: z.enum(WAKTU_ASESMEN),
-  fungsi: z.enum(FUNGSI_ASESMEN),
+  waktu: pilih(WAKTU_ASESMEN, { diagnostik: "awal", formatif: "proses", sumatif: "akhir" }),
+  fungsi: pilih(FUNGSI_ASESMEN),
   tujuan: z.array(z.string().trim()).default([]),
   teknik: teks(300),
   instrumen: teks(500),

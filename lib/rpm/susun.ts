@@ -24,7 +24,7 @@ import {
   type RpmInput,
 } from "./schemas";
 
-/** Anggaran total harus di bawah maxDuration route (60 dtk). */
+/** Anggaran total sejak route mulai (termasuk gerbang kuota); harus di bawah maxDuration route (60 dtk). */
 const TOTAL_MS = 56_000;
 const ANGGARAN_FONDASI_MS = 18_000;
 /** Ukuran perkiraan tiap panggilan paralel; menentukan batas waktu per koneksi (tetap dibatasi sisa anggaran). */
@@ -37,22 +37,23 @@ const SIZE_BAGIAN = 20;
  *   (pelengkap, asesmen, tiap pertemuan). Waktu total ≈ bagian terlama, bukan jumlah semuanya,
  *   sehingga model yang lambat pun muat dalam batas waktu.
  */
-export async function susunRpm(input: RpmInput): Promise<RpmDokumen> {
+export async function susunRpm(input: RpmInput, mulaiRoute: number = Date.now()): Promise<RpmDokumen> {
+  const sisaTotal = () => Math.max(5_000, TOTAL_MS - (Date.now() - mulaiRoute));
   if (input.jumlahPertemuan <= AMBANG_RANGKA && koneksiUtamaCepat()) {
     return generateJson({
       prompt: buildRpmUtuhPrompt(input),
       responseSchema: rpmUtuhJson,
       size: 10 + input.jumlahPertemuan * 9,
+      budgetMs: sisaTotal(),
       validate: (raw) => rakitRpm(input, rpmUtuhSchema.parse(raw)),
     });
   }
 
-  const mulai = Date.now();
   const fondasi = await generateJson({
     prompt: buildFondasiPrompt(input),
     responseSchema: fondasiJson,
     size: 10,
-    budgetMs: ANGGARAN_FONDASI_MS,
+    budgetMs: Math.min(ANGGARAN_FONDASI_MS, sisaTotal()),
     validate: (raw) => {
       const f = fondasiSchema.parse(raw);
       if (!f.dimensi.some((d) => dimensiResmi(d.dimensi))) throw new Error("Dimensi profil tidak dikenal");
@@ -63,7 +64,7 @@ export async function susunRpm(input: RpmInput): Promise<RpmDokumen> {
   });
 
   const ids = fondasi.tujuan.map((t) => t.id);
-  const sisa = Math.max(12_000, TOTAL_MS - (Date.now() - mulai));
+  const sisa = sisaTotal();
   const [pelengkap, asesmen, pertemuan] = await Promise.all([
     generateJson({
       prompt: buildPelengkapPrompt(input, fondasi),

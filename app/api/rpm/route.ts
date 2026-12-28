@@ -7,6 +7,7 @@ export const maxDuration = 60;
 
 /** Membuat RPM. Jatah RPM dipotong di gerbang dan dikembalikan bila tidak ada hasil untuk guru. */
 export async function POST(request: Request) {
+  const mulai = Date.now();
   const gerbang = await gerbangKuota(request, "rpm");
   if ("response" in gerbang) return gerbang.response;
   const { kembalikan } = gerbang;
@@ -25,7 +26,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const data = await susunRpm(parsed.data);
+    const data = await susunRpm(parsed.data, mulai);
     return Response.json({ ok: true, data });
   } catch (err) {
     await kembalikan();

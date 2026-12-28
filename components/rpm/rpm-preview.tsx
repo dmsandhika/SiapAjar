@@ -116,13 +116,12 @@ export function RpmPreview({ hasil, meta, onNext }: { hasil: RpmDokumen; meta: s
               <section key={p.pertemuan} className="mt-3">
                 <h5 className="mb-1.5 text-[15px] font-bold">Pertemuan {p.pertemuan} <span className="font-normal text-muted">· Tujuan {p.tujuan.join(", ")}</span></h5>
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[500px] border-collapse text-[13.5px] leading-snug">
+                  <table className="w-full table-fixed border-collapse text-[13.5px] leading-snug break-words">
                     <thead>
                       <tr className="bg-desk text-left">
-                        <th className="border border-ink p-1.5">Tahap</th>
+                        <th className="w-[24%] border border-ink p-1.5">Tahap · waktu</th>
                         <th className="border border-ink p-1.5">Kegiatan guru</th>
                         <th className="border border-ink p-1.5">Kegiatan murid</th>
-                        <th className="border border-ink p-1.5">Waktu</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -130,12 +129,12 @@ export function RpmPreview({ hasil, meta, onNext }: { hasil: RpmDokumen; meta: s
                         <tr key={k} className="align-top">
                           <td className="border border-ink p-1.5">
                             <b>{NAMA_TAHAP[l.tahap]}</b>
+                            <div className="font-mono text-[12px] text-muted">{l.durasiMenit} menit</div>
                             {l.pengalaman && <div className="text-[12px] italic">Pengalaman: {l.pengalaman}</div>}
                             {l.prinsip.length > 0 && <div className="text-[12px] italic">Prinsip: {l.prinsip.join(", ")}</div>}
                           </td>
                           <td className="border border-ink p-1.5 whitespace-pre-line">{l.kegiatanGuru}</td>
                           <td className="border border-ink p-1.5 whitespace-pre-line">{l.kegiatanMurid}</td>
-                          <td className="border border-ink p-1.5 whitespace-nowrap">{l.durasiMenit} menit</td>
                         </tr>
                       ))}
                     </tbody>
@@ -152,7 +151,7 @@ export function RpmPreview({ hasil, meta, onNext }: { hasil: RpmDokumen; meta: s
                 <Baris label="Instrumen" isi={a.instrumen} />
                 {a.kriteria.length > 0 && (
                   <div className="mt-1.5 overflow-x-auto">
-                    <table className="w-full min-w-[520px] border-collapse text-[13px] leading-snug">
+                    <table className="w-full table-fixed border-collapse text-[12.5px] leading-snug break-words">
                       <thead>
                         <tr className="bg-desk text-left"><th className="border border-ink p-1.5">Aspek</th><th className="border border-ink p-1.5">Perlu bimbingan</th><th className="border border-ink p-1.5">Cukup</th><th className="border border-ink p-1.5">Baik</th><th className="border border-ink p-1.5">Sangat baik</th></tr>
                       </thead>
