@@ -203,3 +203,11 @@
     animation: latar-in 160ms ease-out;
   }
 }
+
+/* Layar pembuka landing: hilang setelah ditutup (atribut diatur skrip kecil dan tombolnya). Tanpa layer agar menang atas utilitas. */
+html[data-layar="tutup"] .layar-pembuka {
+  display: none;
+}
+html:not([data-layar="tutup"]):has(.layar-pembuka) {
+  overflow: hidden;
+}

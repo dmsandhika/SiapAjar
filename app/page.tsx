@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Logo } from "@/components/logo";
 import { Gerak, LandingMotion, Melayang } from "@/components/landing/gerak";
 import { Harga } from "@/components/landing/harga";
+import { LayarPembuka } from "@/components/landing/layar-pembuka";
 import { NavAksi } from "@/components/landing/nav-aksi";
 import { Teks } from "@/components/landing/teks";
 import { Pengumuman } from "@/components/pengumuman";
@@ -83,6 +84,7 @@ export default function Landing() {
   return (
     <LandingMotion>
     <div className="flex-1 overflow-x-clip bg-white font-logo text-ink">
+      <LayarPembuka />
       <Pengumuman />
       <div role="note" className="flex flex-wrap items-baseline justify-center gap-x-3 gap-y-0.5 bg-pen-tint px-5 py-2 text-center text-[13px] leading-snug">
         <span className="font-mono text-xs font-bold tracking-[0.5px] text-redpen-text uppercase">Tahap pengembangan</span>
