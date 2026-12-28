@@ -10,15 +10,18 @@ export const maxDuration = 60;
 export async function POST(request: Request) {
   const gerbang = await gerbangKuota(request, "ganti");
   if ("response" in gerbang) return gerbang.response;
+  const { kembalikan } = gerbang;
 
   let body: unknown;
   try {
     body = await request.json();
   } catch {
+    await kembalikan();
     return gagal(400, "Permintaan tidak valid.");
   }
   const parsed = gantiInputSchema.safeParse(body);
   if (!parsed.success) {
+    await kembalikan();
     return gagal(400, parsed.error.issues[0]?.message ?? "Permintaan tidak valid.");
   }
   const { input, jenis, level, hindari, arahan } = parsed.data;
@@ -47,6 +50,7 @@ export async function POST(request: Request) {
     });
     return Response.json({ ok: true, soal: hasil.soal[0] });
   } catch (err) {
+    await kembalikan();
     if (err instanceof AiError) {
       const status = err.code === "NO_API_KEY" ? 503 : err.code === "RATE_LIMITED" ? 429 : 502;
       return gagal(status, err.code === "NO_API_KEY" ? "Layanan AI belum dikonfigurasi." : err.message);

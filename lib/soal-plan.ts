@@ -23,11 +23,22 @@ export type Unit = {
   bagian?: { ke: number; dari: number };
 };
 
+/**
+ * Dokumen lebih dari ini otomatis dipecah jadi beberapa panggilan paralel. Satu panggilan berisi
+ * 50 soal butuh puluhan detik dan keluarannya sangat panjang: melewati batas waktu server (60 dtk)
+ * atau terpotong. Jatah guru tetap dihitung per dokumen, bukan per panggilan.
+ */
+export const AMBANG_PARALEL = 15;
+
+/** Perkiraan lama pembuatan (detik), dipakai tampilan sebagai patokan animasi. */
+export const perkiraanDetik = (jumlah: number) =>
+  jumlah > AMBANG_PARALEL ? Math.round(12 + jumlah * 0.4) : Math.round(8 + jumlah * 0.9);
+
 const URUTAN: JenisSoal[] = ["pilihan_ganda", "isian", "esai"];
 /** Soal per panggilan (mode paralel) sebelum dipecah lagi. */
 const MAX_PER_PANGGILAN = 8;
 /** Batas pecahan per jenis, agar jumlah panggilan paralel tetap wajar. */
-const MAX_BAGIAN = 3;
+const MAX_BAGIAN = 4;
 
 const bagiRata = (total: number, k: number) =>
   Array.from({ length: k }, (_, i) => Math.floor(total / k) + (i < total % k ? 1 : 0));

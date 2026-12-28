@@ -1,7 +1,7 @@
 import "server-only";
 import { ambilPenanda, identifikasi, type Identitas } from "@/lib/admin";
 import { hakUntuk, JENDELA_MS, kunciPakai } from "@/lib/hak";
-import { checkRateLimit } from "@/lib/rate-limit";
+import { checkRateLimit, kembalikanPakai } from "@/lib/rate-limit";
 import { bonusUntuk } from "@/lib/referral";
 import { getPengaturan } from "@/lib/settings";
 
@@ -16,11 +16,12 @@ export function gagal(status: number, error: string, headers?: HeadersInit) {
  * Gerbang endpoint AI: tolak akun yang diblokir, lalu hitung kuota.
  * Kuota diatur admin: tamu per IP, pengguna login per akun (boleh punya kuota khusus).
  * `jenis` memisahkan hitungan membuat dokumen ("soal") dan mengganti satu soal ("ganti").
+ * Kuota dipotong di sini, sebelum AI dipanggil; `kembalikan()` mengembalikannya bila permintaan akhirnya gagal.
  */
 export async function gerbangKuota(
   request: Request,
   jenis: "soal" | "ganti",
-): Promise<{ user: Identitas | null } | { response: Response }> {
+): Promise<{ user: Identitas | null; kembalikan: () => Promise<void> } | { response: Response }> {
   const [pengaturan, user] = await Promise.all([getPengaturan(), identifikasi()]);
   const penanda = user ? await ambilPenanda(user.id) : null;
   if (user && penanda?.diblokir) {
@@ -49,5 +50,5 @@ export async function gerbangKuota(
           : `Batas ${apa} ${hak.periode === "bulan" ? "bulanan" : "mingguan"} tercapai. Coba lagi nanti.`;
     return { response: gagal(429, pesan, { "Retry-After": String(limit.retryAfterSec) }) };
   }
-  return { user };
+  return { user, kembalikan: () => kembalikanPakai(kunci) };
 }

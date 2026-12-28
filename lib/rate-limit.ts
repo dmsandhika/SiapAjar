@@ -141,3 +141,22 @@ export async function resetUsage(key: string): Promise<void> {
     console.warn("[rate-limit] reset Redis gagal:", e instanceof Error ? e.message : e);
   }
 }
+
+/**
+ * Kembalikan satu hitungan pemakaian: permintaan yang gagal (AI error, isian ditolak) tidak boleh
+ * menghabiskan jatah guru. Gagal mengembalikan = diam (jatah tetap terpotong, bukan memblokir guru).
+ */
+export async function kembalikanPakai(key: string): Promise<void> {
+  const b = buckets.get(key);
+  if (b && b.count > 0) b.count -= 1;
+  const cfg = redisConfig();
+  if (!cfg) return;
+  const redisKey = `siapajar:rl:${key}`;
+  try {
+    const [turun] = await pipeline(cfg, [["DECR", redisKey]]);
+    // Habis ke 0 = tidak ada pemakaian sama sekali: buang kuncinya agar jendela waktu tidak ikut tertinggal.
+    if (Number(turun.result) <= 0) await pipeline(cfg, [["DEL", redisKey]]);
+  } catch (e) {
+    console.warn("[rate-limit] kembalikan Redis gagal:", e instanceof Error ? e.message : e);
+  }
+}

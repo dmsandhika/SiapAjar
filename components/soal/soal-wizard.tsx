@@ -6,6 +6,7 @@ import { MAPEL_LAIN, MAPEL_PER_JENJANG, WAKTU_DEFAULT } from "@/lib/data/mapel";
 import { notif } from "@/lib/notif";
 import { perbaruiRiwayat } from "@/lib/riwayat-client";
 import { soalInputSchema, type SoalInput, type SoalItem, type SoalOutput } from "@/lib/schemas";
+import { perkiraanDetik } from "@/lib/soal-plan";
 import { simpanMapel } from "./mapel-tersimpan";
 import { INITIAL_FORM, SoalForm, type FormState } from "./soal-form";
 import { SoalPreview, type LoadingInfo } from "./soal-preview";
@@ -77,7 +78,7 @@ export function SoalWizard({ awal }: { awal?: SoalAwal }) {
       topik: input.topik,
       total: input.jumlah,
       // Perkiraan kasar untuk animasi (±0,9 dtk per soal di Gemini Flash).
-      etaSec: Math.round(8 + input.jumlah * 0.9),
+      etaSec: perkiraanDetik(input.jumlah),
     });
     setStep(2); // HP: langsung tampilkan animasi memuat
     try {
