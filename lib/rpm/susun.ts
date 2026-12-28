@@ -39,7 +39,7 @@ const SIZE_BAGIAN = 20;
  */
 export async function susunRpm(input: RpmInput, mulaiRoute: number = Date.now()): Promise<RpmDokumen> {
   const sisaTotal = () => Math.max(5_000, TOTAL_MS - (Date.now() - mulaiRoute));
-  if (input.jumlahPertemuan <= AMBANG_RANGKA && koneksiUtamaCepat()) {
+  if (input.jumlahPertemuan <= AMBANG_RANGKA && (await koneksiUtamaCepat())) {
     return generateJson({
       prompt: buildRpmUtuhPrompt(input),
       responseSchema: rpmUtuhJson,

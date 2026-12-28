@@ -1,10 +1,13 @@
 import { AiError, type Connection } from "./types";
 
-const DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com/v1beta";
-// Alias "-latest" bisa kena 503 saat padat, dan seri 2.5 sudah tidak tersedia
-// untuk akun baru (dicek 10 Des 2026).
-const DEFAULT_MODEL = "gemini-3.5-flash";
-const DEFAULT_FALLBACK_MODEL = "gemini-3.5-flash-lite";
+export type KonfigGemini = {
+  apiKey: string;
+  baseUrl: string;
+  model: string;
+  modelCadangan: string;
+  /** "none" atau kosong = tanpa thinkingConfig. */
+  berpikir: string;
+};
 
 type GeminiResponse = {
   candidates?: { content?: { parts?: { text?: string }[] } }[];
@@ -25,13 +28,10 @@ function toGeminiSchema(node: unknown): unknown {
   return node;
 }
 
-function geminiConnection(model: string, env: NodeJS.ProcessEnv): Connection | null {
-  const apiKey = env.GEMINI_API_KEY;
-  if (!apiKey) return null;
-  const baseUrl = (env.GEMINI_BASE_URL || DEFAULT_BASE_URL).replace(/\/+$/, "");
-  // Tanpa ini 3.5-flash "berpikir" ±5.000 token dulu (≈ +20 dtk) untuk tugas
+function geminiConnection(model: string, c: KonfigGemini): Connection {
+  // Tanpa thinkingLevel "low", 3.5-flash "berpikir" ±5.000 token dulu (≈ +20 dtk) untuk tugas
   // yang tidak butuh penalaran panjang. Diukur 10 Des 2026. "none" = nonaktif.
-  const thinking = env.GEMINI_THINKING_LEVEL ?? "low";
+  const thinking = c.berpikir;
 
   return {
     id: `gemini:${model}`,
@@ -41,9 +41,9 @@ function geminiConnection(model: string, env: NodeJS.ProcessEnv): Connection | n
     async call({ prompt, schema, signal }) {
       let res: Response;
       try {
-        res = await fetch(`${baseUrl}/models/${model}:generateContent`, {
+        res = await fetch(`${c.baseUrl}/models/${model}:generateContent`, {
           method: "POST",
-          headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
+          headers: { "content-type": "application/json", "x-goog-api-key": c.apiKey },
           body: JSON.stringify({
             contents: [{ role: "user", parts: [{ text: prompt }] }],
             generationConfig: {
@@ -81,12 +81,6 @@ function geminiConnection(model: string, env: NodeJS.ProcessEnv): Connection | n
 }
 
 /** Model utama + model cadangan (kuota dan beban dihitung terpisah per model). */
-export function geminiConnections(env: NodeJS.ProcessEnv): Connection[] {
-  const models = [
-    env.GEMINI_MODEL || DEFAULT_MODEL,
-    env.GEMINI_FALLBACK_MODEL || DEFAULT_FALLBACK_MODEL,
-  ];
-  return [...new Set(models)]
-    .map((m) => geminiConnection(m, env))
-    .filter((c): c is Connection => c !== null);
+export function geminiConnections(c: KonfigGemini): Connection[] {
+  return [...new Set([c.model, c.modelCadangan].filter(Boolean))].map((m) => geminiConnection(m, c));
 }

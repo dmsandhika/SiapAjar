@@ -1,58 +1,77 @@
 import { AiError, type Connection } from "./types";
 
+export type KonfigCompat = {
+  /** Awalan id koneksi: "compat" (router/server lain) atau "openai" (api.openai.com). */
+  awalan: "compat" | "openai";
+  baseUrl: string;
+  /** Boleh kosong untuk server lokal tanpa kunci. */
+  apiKey: string;
+  model: string;
+  nama: string;
+  /** "schema": json_schema bila diterima server (jatuh ke "object" bila ditolak), "object": json_object, "none": tanpa response_format. */
+  jsonMode: "schema" | "object" | "none";
+  /** null = jangan kirim temperature (sebagian model baru menolaknya). */
+  temperature: number | null;
+  perSoalMs: number;
+};
+
 /**
- * Adapter untuk API ala OpenAI `/chat/completions`: 9Router, OpenRouter, Groq,
+ * Adapter untuk API ala OpenAI `/chat/completions`: OpenAI sendiri, 9Router, OpenRouter, Groq,
  * Ollama, LiteLLM, vLLM, dan sejenisnya. Cukup isi base URL, key, dan model.
  *
  * Tidak semua server mendukung `json_schema`, jadi skema selalu ditulis di
  * dalam prompt dan hasilnya tetap divalidasi Zod oleh pemanggil.
  */
-export function openAiCompatibleConnection(env: NodeJS.ProcessEnv): Connection | null {
-  const baseUrl = env.AI_COMPAT_BASE_URL?.trim().replace(/\/+$/, "");
-  const model = env.AI_COMPAT_MODEL?.trim();
-  if (!baseUrl || !model) return null;
-  const apiKey = env.AI_COMPAT_API_KEY?.trim();
-  // "object" (default): response_format json_object. "none": tanpa response_format.
-  const jsonMode = env.AI_COMPAT_JSON_MODE === "none" ? "none" : "object";
-  const name = env.AI_COMPAT_NAME?.trim() || "Kompatibel OpenAI";
-  // Sebagian model menolak `temperature` (mis. seri nano/o-series): "none" = jangan kirim.
-  const temperature =
-    env.AI_COMPAT_TEMPERATURE === "none" ? null : Number(env.AI_COMPAT_TEMPERATURE) || 0.7;
-  // Kecepatan beda jauh antar model/router (diukur: ±3 dtk per soal untuk gpt-5.6-sol via 9Router).
-  const perSoalMs = Number(env.AI_COMPAT_TIMEOUT_PER_SOAL_MS) || 2_000;
-
+export function openAiCompatibleConnection(c: KonfigCompat): Connection {
+  const { baseUrl, apiKey, model } = c;
   return {
-    id: `compat:${model}`,
-    label: `${name} · ${model}`,
-    timeoutMs: (size) => 10_000 + size * perSoalMs,
+    id: `${c.awalan}:${model}`,
+    // Kepada guru dan log hanya nama dan model; kunci tidak pernah ikut.
+    label: `${c.nama} · ${model}`,
+    timeoutMs: (size) => 10_000 + size * c.perSoalMs,
     async call({ prompt, schema, signal }) {
       const fullPrompt = `${prompt}\n\nSkema JSON yang harus diikuti persis:\n${JSON.stringify(schema)}\nJangan tambahkan teks, penjelasan, atau pagar kode di luar JSON.`;
+      const bentuk: ("schema" | "object" | "none")[] = c.jsonMode === "schema" ? ["schema", "object"] : [c.jsonMode];
 
-      let res: Response;
-      try {
-        res = await fetch(`${baseUrl}/chat/completions`, {
-          method: "POST",
-          headers: {
-            "content-type": "application/json",
-            ...(apiKey ? { authorization: `Bearer ${apiKey}` } : {}),
-          },
-          body: JSON.stringify({
-            model,
-            messages: [{ role: "user", content: fullPrompt }],
-            ...(temperature !== null ? { temperature } : {}),
-            ...(jsonMode === "object" ? { response_format: { type: "json_object" } } : {}),
-          }),
-          signal,
-        });
-      } catch {
-        throw new AiError("UPSTREAM", signal.aborted ? "Layanan AI terlalu lama merespons." : "Layanan AI tidak merespons. Coba lagi.");
+      let res: Response | null = null;
+      let isiGalat = "";
+      for (const mode of bentuk) {
+        try {
+          res = await fetch(`${baseUrl}/chat/completions`, {
+            method: "POST",
+            headers: {
+              "content-type": "application/json",
+              ...(apiKey ? { authorization: `Bearer ${apiKey}` } : {}),
+            },
+            body: JSON.stringify({
+              model,
+              messages: [{ role: "user", content: fullPrompt }],
+              ...(c.temperature !== null ? { temperature: c.temperature } : {}),
+              ...(mode === "object" ? { response_format: { type: "json_object" } } : {}),
+              ...(mode === "schema"
+                ? { response_format: { type: "json_schema", json_schema: { name: "hasil", schema, strict: false } } }
+                : {}),
+            }),
+            signal,
+          });
+        } catch {
+          throw new AiError("UPSTREAM", signal.aborted ? "Layanan AI terlalu lama merespons." : "Layanan AI tidak merespons. Coba lagi.");
+        }
+        // Model yang menolak json_schema (400): ulangi dengan json_object.
+        if (res.status === 400 && mode === "schema") {
+          isiGalat = (await res.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 300);
+          continue;
+        }
+        break;
       }
+      if (!res) throw new AiError("UPSTREAM", "Layanan AI tidak merespons. Coba lagi.");
 
       if (res.status === 429) {
         throw new AiError("RATE_LIMITED", "Kuota layanan AI sedang penuh.");
       }
       if (!res.ok) {
-        throw new AiError("UPSTREAM", `Layanan AI mengembalikan status ${res.status}.`, (await res.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 300));
+        const isi = (await res.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 300);
+        throw new AiError("UPSTREAM", `Layanan AI mengembalikan status ${res.status}.`, isi || isiGalat);
       }
       const data = (await res.json().catch(() => null)) as {
         choices?: { message?: { content?: string } }[];

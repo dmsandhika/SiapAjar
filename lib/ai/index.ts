@@ -1,10 +1,13 @@
 // Lapisan provider AI. Hanya dipakai di server; API key tidak pernah ke browser.
 //
-// Rantai fallback dibentuk dari env (nanti bisa diganti dari panel admin tanpa
-// mengubah pemanggil): AI_PROVIDER_ORDER="gemini,compat" (default).
-//   gemini → GEMINI_API_KEY, GEMINI_MODEL, GEMINI_FALLBACK_MODEL
-//   compat → AI_COMPAT_BASE_URL, AI_COMPAT_API_KEY, AI_COMPAT_MODEL
+// Rantai fallback dibentuk dari pengaturan yang diisi admin di panel (tabel ai_pengaturan), dengan env sebagai
+// cadangan bila isian panel kosong (lihat lib/ai-pengaturan.ts). Penyedia: claude, gemini, openai, compat
+// (server ala OpenAI seperti 9Router/OpenRouter). Urutan dan on/off diatur di panel; tanpa panel, urutan dari
+// env AI_PROVIDER_ORDER (default "gemini,compat").
 
+import { getKonfigAi, penyediaSiap, type KonfigAi } from "@/lib/ai-pengaturan";
+import type { Penyedia } from "@/lib/ai-pengaturan-schemas";
+import { claudeConnection } from "./anthropic";
 import { geminiConnections } from "./gemini";
 import { openAiCompatibleConnection } from "./openai-compatible";
 import { AiError, type Connection } from "./types";
@@ -17,31 +20,56 @@ const TOTAL_BUDGET_MS = 55_000;
 /** Sisa waktu minimum agar percobaan berikutnya masih layak dicoba. */
 const MIN_REMAINING_MS = 3_000;
 
-export function getConnections(env: NodeJS.ProcessEnv = process.env): Connection[] {
-  const order = (env.AI_PROVIDER_ORDER || "gemini,compat")
-    .split(",")
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean);
-
-  const chain: Connection[] = [];
-  for (const kind of order) {
-    if (kind === "gemini") chain.push(...geminiConnections(env));
-    else if (kind === "compat") {
-      const c = openAiCompatibleConnection(env);
-      if (c) chain.push(c);
-    }
+/** Koneksi satu penyedia dari konfigurasi (tanpa memeriksa aktif/tidaknya). */
+export function koneksiPenyedia(p: Penyedia, k: KonfigAi): Connection[] {
+  switch (p) {
+    case "claude":
+      return [claudeConnection({ apiKey: k.claude.key, model: k.claude.model, usaha: k.claude.usaha })];
+    case "gemini":
+      return geminiConnections({ apiKey: k.gemini.key, baseUrl: k.gemini.baseUrl, model: k.gemini.model, modelCadangan: k.gemini.modelCadangan, berpikir: k.gemini.berpikir });
+    case "openai":
+      return [
+        openAiCompatibleConnection({
+          awalan: "openai",
+          baseUrl: k.openai.baseUrl,
+          apiKey: k.openai.key,
+          model: k.openai.model,
+          nama: "OpenAI",
+          jsonMode: "schema",
+          temperature: null,
+          perSoalMs: 2_000,
+        }),
+      ];
+    case "compat":
+      return [
+        openAiCompatibleConnection({
+          awalan: "compat",
+          baseUrl: k.compat.baseUrl,
+          apiKey: k.compat.key,
+          model: k.compat.model,
+          nama: k.compat.nama,
+          jsonMode: k.compat.modeJson,
+          temperature: k.compat.temperature,
+          perSoalMs: k.compat.perSoalMs,
+        }),
+      ];
   }
-  return chain;
+}
+
+/** Rantai koneksi yang dicoba, berurutan: hanya penyedia yang aktif dan isiannya lengkap. */
+export async function getConnections(): Promise<Connection[]> {
+  const k = await getKonfigAi();
+  return k.urutan.filter((p) => penyediaSiap(k, p)).flatMap((p) => koneksiPenyedia(p, k));
 }
 
 /** Ringkasan rantai tanpa rahasia (bahan panel admin / halaman status). */
-export function describeConnections(env: NodeJS.ProcessEnv = process.env) {
-  return getConnections(env).map(({ id, label }) => ({ id, label }));
+export async function describeConnections() {
+  return (await getConnections()).map(({ id, label }) => ({ id, label }));
 }
 
 /** Koneksi pertama di rantai adalah Gemini (cepat). Model lain bisa jauh lebih lambat, jadi dokumen besar perlu dipecah lebih halus. */
-export function koneksiUtamaCepat(env: NodeJS.ProcessEnv = process.env): boolean {
-  return getConnections(env)[0]?.id.startsWith("gemini:") ?? false;
+export async function koneksiUtamaCepat(): Promise<boolean> {
+  return (await getConnections())[0]?.id.startsWith("gemini:") ?? false;
 }
 
 /** Model kadang membungkus JSON dengan pagar kode ```json. */
@@ -90,7 +118,7 @@ export async function generateJson<T>({
   size,
   budgetMs = TOTAL_BUDGET_MS,
 }: GenerateOptions<T>): Promise<T> {
-  const chain = getConnections();
+  const chain = await getConnections();
   if (chain.length === 0) {
     throw new AiError("NO_API_KEY", "Belum ada koneksi AI yang dikonfigurasi di server.");
   }
