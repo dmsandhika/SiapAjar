@@ -41,9 +41,20 @@ export type PaketTampil = {
   deskripsi: string;
   hargaBulan: number;
   hargaSemester: number;
+  /** Soal paling banyak dalam satu dokumen. */
+  maksSoal: number;
   keunggulan: string[];
   bawaan: boolean;
 };
+
+/**
+ * Butir keunggulan untuk kartu paket: batas soal per dokumen selalu tampil dari angka paketnya
+ * (jadi ikut berubah bila admin mengubahnya), kecuali admin sudah menulis butir sendiri soal itu.
+ */
+export function butirPaket(p: Pick<PaketTampil, "maksSoal" | "keunggulan">): string[] {
+  if (p.keunggulan.some((k) => /per dokumen/i.test(k))) return p.keunggulan;
+  return [`Hingga ${p.maksSoal} soal per dokumen`, ...p.keunggulan];
+}
 
 /** Respons GET /api/paket: bahan halaman pilih paket. */
 export type DataPaket = {

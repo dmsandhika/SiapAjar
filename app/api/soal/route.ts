@@ -15,7 +15,7 @@ export const maxDuration = 60;
 export async function POST(request: Request) {
   const gerbang = await gerbangKuota(request, "soal");
   if ("response" in gerbang) return gerbang.response;
-  const { user, kembalikan } = gerbang;
+  const { user, kembalikan, maksSoal, paketNama } = gerbang;
 
   let body: unknown;
   try {
@@ -31,6 +31,14 @@ export async function POST(request: Request) {
     return fail(400, parsed.error.issues[0]?.message ?? "Isian form tidak valid.");
   }
   const input = parsed.data;
+  // Batas soal per dokumen mengikuti paket. Ditegakkan di sini, bukan hanya di form.
+  if (input.jumlah > maksSoal) {
+    await kembalikan();
+    return fail(
+      403,
+      `${paketNama ? `Paket ${paketNama}` : "Akun Anda"} maksimal ${maksSoal} soal per dokumen. Kurangi jumlah soal${paketNama ? " atau naik paket" : ""}.`,
+    );
+  }
 
   try {
     // Dokumen kecil: satu panggilan (hemat permintaan ke AI). Dokumen besar (lihat AMBANG_PARALEL),

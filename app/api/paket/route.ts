@@ -13,7 +13,7 @@ export async function GET() {
   const penanda = user ? await ambilPenanda(user.id) : null;
   const tampil = paket
     .filter((p) => p.aktif && (p.bawaan || p.hargaBulan > 0 || p.hargaSemester > 0))
-    .map((p) => ({ id: p.id, nama: p.nama, deskripsi: p.deskripsi, hargaBulan: p.hargaBulan, hargaSemester: p.hargaSemester, keunggulan: p.keunggulan, bawaan: p.bawaan }));
+    .map((p) => ({ id: p.id, nama: p.nama, deskripsi: p.deskripsi, hargaBulan: p.hargaBulan, hargaSemester: p.hargaSemester, maksSoal: p.maksSoal, keunggulan: p.keunggulan, bawaan: p.bawaan }));
   const data: DataPaket = {
     penagihanAktif,
     diskonPersen: user ? await diskonUntuk(user.id) : 0,

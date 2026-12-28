@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { Gerak } from "@/components/landing/gerak";
 import { rupiah } from "@/lib/paket-schemas";
-import type { DataPaket, PaketTampil } from "@/lib/pesanan-schemas";
+import { butirPaket, type DataPaket, type PaketTampil } from "@/lib/pesanan-schemas";
 
 const tombol =
   "inline-flex w-full items-center justify-center rounded-full px-5 py-3 text-[15px] font-bold transition-colors duration-200";
@@ -76,7 +76,7 @@ export function Harga({ children }: { children: ReactNode }) {
                 </div>
               )}
               <ul className="flex flex-col gap-2 text-[14.5px] leading-[1.45]">
-                {p.keunggulan.map((k) => (
+                {butirPaket(p).map((k) => (
                   <li key={k} className="flex gap-2.5">
                     <span aria-hidden="true" className="font-bold text-pen">✓</span>
                     {k}

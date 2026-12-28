@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { MAPEL_LAIN, MAPEL_PER_JENJANG, WAKTU_DEFAULT } from "@/lib/data/mapel";
+import { useHak } from "@/lib/hak-client";
 import { notif } from "@/lib/notif";
 import { perbaruiRiwayat } from "@/lib/riwayat-client";
 import { soalInputSchema, type SoalInput, type SoalItem, type SoalOutput } from "@/lib/schemas";
@@ -51,6 +52,7 @@ export function SoalWizard({ awal }: { awal?: SoalAwal }) {
   const [loading, setLoading] = useState(false);
   const [loadingInfo, setLoadingInfo] = useState<LoadingInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const hak = useHak();
 
   // HP: tiap pindah langkah (atau hasil selesai dimuat) tampil dari atas, bukan dari posisi gulir langkah sebelumnya.
   useEffect(() => {
@@ -70,6 +72,11 @@ export function SoalWizard({ awal }: { awal?: SoalAwal }) {
       return;
     }
     const input = parsed.data;
+    // Server menegakkan batas yang sama; di sini hanya supaya guru tahu sebelum menunggu.
+    if (hak && input.jumlah > hak.maksSoal) {
+      setError(`${hak.paketNama ? `Paket ${hak.paketNama}` : "Akun Anda"} maksimal ${hak.maksSoal} soal per dokumen.${hak.naikKe.soal ? ` Naik ke paket ${hak.naikKe.soal} untuk lebih banyak.` : ""}`);
+      return;
+    }
 
     setLoading(true);
     setLoadingInfo({
@@ -219,6 +226,7 @@ export function SoalWizard({ awal }: { awal?: SoalAwal }) {
             loading={loading}
             error={error}
             hasResult={result !== null}
+            hak={hak}
           />
         </section>
 

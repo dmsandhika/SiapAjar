@@ -1,4 +1,5 @@
 import "server-only";
+import { JUMLAH_MAX } from "@/lib/data/mapel";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { PAKET_AWAL, type Paket, type PaketInput } from "@/lib/paket-schemas";
 
@@ -7,20 +8,20 @@ import { PAKET_AWAL, type Paket, type PaketInput } from "@/lib/paket-schemas";
 
 type Row = {
   id: string; nama: string; deskripsi: string; urutan: number; aktif: boolean; bawaan: boolean;
-  harga_bulan: number; harga_semester: number; kuota_soal: number; kuota_rpm: number;
+  harga_bulan: number; harga_semester: number; kuota_soal: number; kuota_rpm: number; maks_soal?: number;
   boleh_pdf: boolean; boleh_paket_ab: boolean; maks_kop: number; footer_merek: boolean; boleh_referral?: boolean; keunggulan: unknown;
 };
 
 const dariRow = (r: Row): Paket => ({
   id: r.id, nama: r.nama, deskripsi: r.deskripsi, urutan: r.urutan, aktif: r.aktif, bawaan: r.bawaan,
-  hargaBulan: r.harga_bulan, hargaSemester: r.harga_semester, kuotaSoal: r.kuota_soal, kuotaRpm: r.kuota_rpm,
+  hargaBulan: r.harga_bulan, hargaSemester: r.harga_semester, kuotaSoal: r.kuota_soal, kuotaRpm: r.kuota_rpm, maksSoal: r.maks_soal ?? JUMLAH_MAX,
   bolehPdf: r.boleh_pdf, bolehPaketAb: r.boleh_paket_ab, maksKop: r.maks_kop, footerMerek: r.footer_merek, bolehReferral: r.boleh_referral ?? false,
   keunggulan: Array.isArray(r.keunggulan) ? r.keunggulan.filter((x): x is string => typeof x === "string") : [],
 });
 
 const keRow = (p: Paket) => ({
   id: p.id, nama: p.nama, deskripsi: p.deskripsi, urutan: p.urutan, aktif: p.aktif, bawaan: p.bawaan,
-  harga_bulan: p.hargaBulan, harga_semester: p.hargaSemester, kuota_soal: p.kuotaSoal, kuota_rpm: p.kuotaRpm,
+  harga_bulan: p.hargaBulan, harga_semester: p.hargaSemester, kuota_soal: p.kuotaSoal, kuota_rpm: p.kuotaRpm, maks_soal: p.maksSoal,
   boleh_pdf: p.bolehPdf, boleh_paket_ab: p.bolehPaketAb, maks_kop: p.maksKop, footer_merek: p.footerMerek, boleh_referral: p.bolehReferral,
   keunggulan: p.keunggulan, updated_at: new Date().toISOString(),
 });
@@ -77,6 +78,9 @@ export async function simpanPaket(
   const { error } = await admin.from("paket").upsert(keRow(p));
   if (error) {
     console.warn("[paket] gagal menyimpan:", error.message);
+    if (error.message.includes("maks_soal")) {
+      return { ok: false, error: "Kolom batas soal belum ada. Jalankan SQL 20261224000000_maks_soal di Supabase dulu." };
+    }
     return { ok: false, error: "Gagal menyimpan paket." };
   }
   holder.c = null;

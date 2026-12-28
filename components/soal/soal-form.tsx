@@ -1,6 +1,7 @@
 "use client";
 
 import { useMapelTersimpan } from "./mapel-tersimpan";
+import type { HakKlien } from "@/lib/hak-schemas";
 import { totalKomposisi, type Komposisi } from "@/lib/schemas";
 import {
   HOTS_PILIHAN,
@@ -64,6 +65,7 @@ export function SoalForm({
   loading,
   error,
   hasResult,
+  hak,
 }: {
   value: FormState;
   onChange: (next: FormState) => void;
@@ -71,7 +73,10 @@ export function SoalForm({
   loading: boolean;
   error: string | null;
   hasResult: boolean;
+  /** Hak paket pengguna; null selama belum terambil (server tetap menegakkan batasnya). */
+  hak: HakKlien | null;
 }) {
+  const maks = Math.min(JUMLAH_MAX, hak?.maksSoal ?? JUMLAH_MAX);
   const set = <K extends keyof FormState>(key: K, v: FormState[K]) =>
     onChange({ ...value, [key]: v });
 
@@ -94,7 +99,7 @@ export function SoalForm({
   function setJumlah(j: JenisSoal, n: number) {
     const lain = total - value.komposisi[j];
     // Tidak boleh melewati batas total per dokumen.
-    const baru = Math.max(0, Math.min(n, JUMLAH_MAX - lain));
+    const baru = Math.max(0, Math.min(n, maks - lain));
     set("komposisi", { ...value.komposisi, [j]: baru });
   }
 
@@ -259,7 +264,7 @@ export function SoalForm({
                   <button
                     type="button"
                     aria-label={`Tambah ${label}`}
-                    disabled={total >= JUMLAH_MAX}
+                    disabled={total >= maks}
                     onClick={() => setJumlah(v, n + 1)}
                     className="size-11 cursor-pointer text-2xl hover:bg-pen-tint disabled:cursor-not-allowed disabled:text-bubble disabled:hover:bg-transparent"
                   >
@@ -276,9 +281,15 @@ export function SoalForm({
         >
           <span>Total</span>
           <span className={total === 0 ? "text-redpen-text" : ""}>
-            {total} soal{total >= JUMLAH_MAX ? " (maks.)" : ""}
+            {total} soal{total >= maks ? " (maks.)" : ""}
           </span>
         </p>
+        {maks < JUMLAH_MAX && (
+          <p className="mt-1.5 text-[13px] text-muted">
+            {hak?.paketNama ? `Paket ${hak.paketNama}` : "Akun Anda"}: maksimal {maks} soal per dokumen.
+            {hak?.naikKe.soal ? ` Naik ke paket ${hak.naikKe.soal} untuk lebih banyak.` : ""}
+          </p>
+        )}
       </fieldset>
 
       <div className="flex flex-col gap-1.5 border-b border-line py-4">

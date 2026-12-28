@@ -21,7 +21,7 @@ export function gagal(status: number, error: string, headers?: HeadersInit) {
 export async function gerbangKuota(
   request: Request,
   jenis: "soal" | "ganti",
-): Promise<{ user: Identitas | null; kembalikan: () => Promise<void> } | { response: Response }> {
+): Promise<{ user: Identitas | null; kembalikan: () => Promise<void>; maksSoal: number; paketNama: string | null } | { response: Response }> {
   const [pengaturan, user] = await Promise.all([getPengaturan(), identifikasi()]);
   const penanda = user ? await ambilPenanda(user.id) : null;
   if (user && penanda?.diblokir) {
@@ -50,5 +50,5 @@ export async function gerbangKuota(
           : `Batas ${apa} ${hak.periode === "bulan" ? "bulanan" : "mingguan"} tercapai. Coba lagi nanti.`;
     return { response: gagal(429, pesan, { "Retry-After": String(limit.retryAfterSec) }) };
   }
-  return { user, kembalikan: () => kembalikanPakai(kunci) };
+  return { user, kembalikan: () => kembalikanPakai(kunci), maksSoal: hak.maksSoal, paketNama: hak.paket?.nama ?? null };
 }

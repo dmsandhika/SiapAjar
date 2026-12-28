@@ -6,7 +6,7 @@ import { adminFetch, tanggal } from "@/components/admin/admin-api";
 import { notif } from "@/lib/notif";
 import { rupiah } from "@/lib/paket-schemas";
 import { hargaDiskon } from "@/lib/referral-hitung";
-import { PERIODE_BELI, type DataPaket, type PaketTampil, type PesananPublik, type PeriodeBeli, type StatusPesanan } from "@/lib/pesanan-schemas";
+import { butirPaket, PERIODE_BELI, type DataPaket, type PaketTampil, type PesananPublik, type PeriodeBeli, type StatusPesanan } from "@/lib/pesanan-schemas";
 
 const labelCls = "font-mono text-xs font-semibold tracking-[0.5px] uppercase";
 const NAMA_STATUS: Record<StatusPesanan, string> = { menunggu: "Menunggu pembayaran", lunas: "Lunas", gagal: "Gagal", kedaluwarsa: "Kedaluwarsa" };
@@ -134,7 +134,7 @@ export function PaketBeli() {
               {diskon > 0 && <p className="-mt-2 text-[13px] font-semibold text-pen">Diskon undangan {diskon}% untuk pembelian pertama</p>}
               {!p.bawaan && periode === "semester" && hemat(p) > 0 && <p className="-mt-2 text-[13px] font-semibold text-pen">Hemat {hemat(p)}% dibanding bayar bulanan</p>}
               <ul className="flex flex-col gap-1.5 text-[14.5px]">
-                {p.keunggulan.map((k) => (
+                {butirPaket(p).map((k) => (
                   <li key={k} className="flex gap-2"><span aria-hidden="true" className="font-mono font-bold text-pen">+</span>{k}</li>
                 ))}
               </ul>

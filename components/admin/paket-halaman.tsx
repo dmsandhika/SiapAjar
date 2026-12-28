@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Field, inputCls, labelCls, primaryBtn } from "@/components/auth/field";
 import type { Pengaturan } from "@/lib/admin-schemas";
+import { JUMLAH_MAX } from "@/lib/data/mapel";
 import { konfirmasi, notif } from "@/lib/notif";
 import {
   HARGA_MAKS,
@@ -22,7 +23,7 @@ const PENGANTAR =
 
 const KOSONG: PaketInput = {
   id: "", nama: "", deskripsi: "", urutan: 10, aktif: true, hargaBulan: 0, hargaSemester: 0,
-  kuotaSoal: 10, kuotaRpm: 0, bolehPdf: false, bolehPaketAb: false, maksKop: 1, footerMerek: false, bolehReferral: false, keunggulan: [],
+  kuotaSoal: 10, kuotaRpm: 0, maksSoal: 20, bolehPdf: false, bolehPaketAb: false, maksKop: 1, footerMerek: false, bolehReferral: false, keunggulan: [],
 };
 
 export function PaketHalaman() {
@@ -190,7 +191,7 @@ function Ringkasan({ p, onUbah, onHapus }: { p: Paket; onUbah: () => void; onHap
         ))}
       </dl>
       <p className="text-[13px] text-muted">
-        {[p.bolehPdf ? "PDF" : "tanpa PDF", p.bolehPaketAb ? "Paket A/B" : "tanpa Paket A/B", `${p.maksKop} profil kop`, p.bolehReferral ? "referral" : "tanpa referral", p.footerMerek ? "footer SiapAjar" : "dokumen bersih"].join(" · ")}
+        {[p.bolehPdf ? "PDF" : "tanpa PDF", p.bolehPaketAb ? "Paket A/B" : "tanpa Paket A/B", `maks ${p.maksSoal} soal`, `${p.maksKop} profil kop`, p.bolehReferral ? "referral" : "tanpa referral", p.footerMerek ? "footer SiapAjar" : "dokumen bersih"].join(" · ")}
       </p>
       <div className="flex items-center gap-5">
         <button type="button" onClick={onUbah} className="h-9 cursor-pointer border-[1.5px] border-ink bg-paper px-3 text-sm font-bold hover:bg-pen-tint">
@@ -287,6 +288,7 @@ function FormPaket({ awal, baru, onSelesai, onBatal }: { awal: PaketInput & { ba
       {num("hargaSemester", "Harga per semester", bawaan ? undefined : "rupiah, 0 = tidak dijual per semester", HARGA_MAKS, bawaan)}
       {num("kuotaSoal", "Jatah soal", "pembuatan soal per bulan", 1000)}
       {num("kuotaRpm", "Jatah RPM", "per bulan, 0 = tanpa RPM", 1000)}
+      {num("maksSoal", "Maks. soal per dokumen", `5–${JUMLAH_MAX}; selama penagihan mati selalu ${JUMLAH_MAX}`, JUMLAH_MAX)}
       {num("maksKop", "Profil kop", "jumlah profil yang boleh disimpan (1–20)", 20)}
       <Saklar id="p-pdf" label="Unduh PDF" nyala={p.bolehPdf} onChange={(v) => ubah({ bolehPdf: v })} />
       <Saklar id="p-ab" label="Paket soal A dan B" nyala={p.bolehPaketAb} onChange={(v) => ubah({ bolehPaketAb: v })} />
