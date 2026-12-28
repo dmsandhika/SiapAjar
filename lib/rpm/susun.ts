@@ -1,11 +1,23 @@
-import { AiError, generateJson } from "@/lib/ai";
-import { buildPertemuanPrompt, buildRangkaPrompt, buildRpmUtuhPrompt, AMBANG_RANGKA, tujuanUntukPertemuan } from "@/lib/prompts/rpm";
+import { AiError, generateJson, koneksiUtamaCepat } from "@/lib/ai";
+import {
+  buildAsesmenPrompt,
+  buildFondasiPrompt,
+  buildPelengkapPrompt,
+  buildPertemuanPrompt,
+  buildRpmUtuhPrompt,
+  AMBANG_RANGKA,
+  tujuanUntukPertemuan,
+} from "@/lib/prompts/rpm";
 import { dimensiResmi, rakitRpm } from "./rakit";
 import {
+  asesmenBagianSchema,
+  asesmenJson,
+  fondasiJson,
+  fondasiSchema,
+  pelengkapJson,
+  pelengkapSchema,
   pertemuanJsonSchema,
   pertemuanSchema,
-  rangkaJson,
-  rangkaSchema,
   rpmUtuhJson,
   rpmUtuhSchema,
   type RpmDokumen,
@@ -14,14 +26,19 @@ import {
 
 /** Anggaran total harus di bawah maxDuration route (60 dtk). */
 const TOTAL_MS = 56_000;
-const ANGGARAN_RANGKA_MS = 24_000;
+const ANGGARAN_FONDASI_MS = 18_000;
+/** Ukuran perkiraan tiap panggilan paralel; menentukan batas waktu per koneksi (tetap dibatasi sisa anggaran). */
+const SIZE_BAGIAN = 20;
 
 /**
- * Menyusun RPM. Dokumen kecil dibuat dalam satu panggilan; dokumen besar disusun rangkanya dulu,
- * lalu tiap pertemuan dibuat paralel (satu panggilan berisi semuanya terlalu lama).
+ * Menyusun RPM.
+ * - Model cepat (Gemini) dan ≤2 pertemuan: satu panggilan.
+ * - Selain itu: fondasi kecil dulu (tujuan, dimensi, praktik), lalu SEMUA bagian lain serentak
+ *   (pelengkap, asesmen, tiap pertemuan). Waktu total ≈ bagian terlama, bukan jumlah semuanya,
+ *   sehingga model yang lambat pun muat dalam batas waktu.
  */
 export async function susunRpm(input: RpmInput): Promise<RpmDokumen> {
-  if (input.jumlahPertemuan <= AMBANG_RANGKA) {
+  if (input.jumlahPertemuan <= AMBANG_RANGKA && koneksiUtamaCepat()) {
     return generateJson({
       prompt: buildRpmUtuhPrompt(input),
       responseSchema: rpmUtuhJson,
@@ -31,34 +48,54 @@ export async function susunRpm(input: RpmInput): Promise<RpmDokumen> {
   }
 
   const mulai = Date.now();
-  const rangka = await generateJson({
-    prompt: buildRangkaPrompt(input),
-    responseSchema: rangkaJson,
-    size: 14,
-    budgetMs: ANGGARAN_RANGKA_MS,
+  const fondasi = await generateJson({
+    prompt: buildFondasiPrompt(input),
+    responseSchema: fondasiJson,
+    size: 10,
+    budgetMs: ANGGARAN_FONDASI_MS,
     validate: (raw) => {
-      const r = rangkaSchema.parse(raw);
-      if (!r.dimensi.some((d) => dimensiResmi(d.dimensi))) throw new Error("Dimensi profil tidak dikenal");
-      return r;
+      const f = fondasiSchema.parse(raw);
+      if (!f.dimensi.some((d) => dimensiResmi(d.dimensi))) throw new Error("Dimensi profil tidak dikenal");
+      const id = f.tujuan.map((t) => t.id);
+      if (new Set(id).size !== id.length) throw new Error("ID tujuan ganda");
+      return f;
     },
   });
-  const ids = rangka.tujuan.map((t) => t.id);
+
+  const ids = fondasi.tujuan.map((t) => t.id);
   const sisa = Math.max(12_000, TOTAL_MS - (Date.now() - mulai));
-  const pertemuan = await Promise.all(
-    Array.from({ length: input.jumlahPertemuan }, (_, i) => {
-      const ke = i + 1;
-      const tujuan = tujuanUntukPertemuan(ids, ke, input.jumlahPertemuan);
-      return generateJson({
-        prompt: buildPertemuanPrompt(input, rangka, ke, tujuan),
-        responseSchema: pertemuanJsonSchema,
-        size: 14,
-        budgetMs: sisa,
-        validate: (raw) => ({ ...pertemuanSchema.parse(raw), pertemuan: ke, tujuan }),
-      });
+  const [pelengkap, asesmen, pertemuan] = await Promise.all([
+    generateJson({
+      prompt: buildPelengkapPrompt(input, fondasi),
+      responseSchema: pelengkapJson,
+      size: SIZE_BAGIAN,
+      budgetMs: sisa,
+      validate: (raw) => pelengkapSchema.parse(raw),
     }),
-  );
+    generateJson({
+      prompt: buildAsesmenPrompt(input, fondasi),
+      responseSchema: asesmenJson,
+      size: SIZE_BAGIAN,
+      budgetMs: sisa,
+      validate: (raw) => asesmenBagianSchema.parse(raw),
+    }),
+    Promise.all(
+      Array.from({ length: input.jumlahPertemuan }, (_, i) => {
+        const ke = i + 1;
+        const tujuan = tujuanUntukPertemuan(ids, ke, input.jumlahPertemuan);
+        return generateJson({
+          prompt: buildPertemuanPrompt(input, fondasi, ke, tujuan),
+          responseSchema: pertemuanJsonSchema,
+          size: SIZE_BAGIAN,
+          budgetMs: sisa,
+          validate: (raw) => ({ ...pertemuanSchema.parse(raw), pertemuan: ke, tujuan }),
+        });
+      }),
+    ),
+  ]);
+
   try {
-    return rakitRpm(input, { ...rangka, pertemuan });
+    return rakitRpm(input, { ...fondasi, ...pelengkap, ...asesmen, pertemuan });
   } catch {
     throw new AiError("INVALID_OUTPUT", "Hasil AI tidak sesuai format. Coba buat ulang.");
   }

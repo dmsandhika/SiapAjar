@@ -107,6 +107,12 @@ export const rangkaSchema = z.object({
 });
 export type Rangka = z.infer<typeof rangkaSchema>;
 
+/** Rangka dipecah untuk dibuat paralel: fondasi (tujuan, dimensi, praktik) lebih dulu, sisanya serentak. */
+export const fondasiSchema = rangkaSchema.pick({ dimensi: true, tujuan: true, praktik: true });
+export type Fondasi = z.infer<typeof fondasiSchema>;
+export const pelengkapSchema = rangkaSchema.pick({ asesmenAwal: true, lingkungan: true, kemitraan: true, digital: true, catatan: true });
+export const asesmenBagianSchema = rangkaSchema.pick({ asesmen: true });
+
 /** Isian awal AI untuk satu pertemuan. */
 export const pertemuanAiSchema = pertemuanSchema;
 
@@ -170,6 +176,10 @@ const rangkaProps = {
   catatan: arr(S),
 };
 export const rangkaJson = obj(rangkaProps);
+const bagian = (kunci: (keyof typeof rangkaProps)[]) => obj(Object.fromEntries(kunci.map((k) => [k, rangkaProps[k]])));
+export const fondasiJson = bagian(["dimensi", "tujuan", "praktik"]);
+export const pelengkapJson = bagian(["asesmenAwal", "lingkungan", "kemitraan", "digital", "catatan"]);
+export const asesmenJson = bagian(["asesmen"]);
 export const pertemuanJsonSchema = pertemuanJson;
 /** Satu panggilan untuk dokumen kecil: rangka + semua pertemuan. */
 export const rpmUtuhJson = obj({ ...rangkaProps, pertemuan: arr(pertemuanJson) });

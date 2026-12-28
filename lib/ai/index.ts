@@ -39,6 +39,11 @@ export function describeConnections(env: NodeJS.ProcessEnv = process.env) {
   return getConnections(env).map(({ id, label }) => ({ id, label }));
 }
 
+/** Koneksi pertama di rantai adalah Gemini (cepat). Model lain bisa jauh lebih lambat, jadi dokumen besar perlu dipecah lebih halus. */
+export function koneksiUtamaCepat(env: NodeJS.ProcessEnv = process.env): boolean {
+  return getConnections(env)[0]?.id.startsWith("gemini:") ?? false;
+}
+
 /** Model kadang membungkus JSON dengan pagar kode ```json. */
 function parseJson(text: string): unknown {
   const fenced = text.trim().match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
