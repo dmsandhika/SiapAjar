@@ -10,6 +10,7 @@ import {
   CATATAN_MAX,
   JUMLAH_MAX,
   KOMPOSISI_DEFAULT,
+  MAPEL_BUTUH_KONTEKS,
   MAPEL_LAIN,
   KELAS_PER_JENJANG,
   MAPEL_PER_JENJANG,
@@ -169,6 +170,11 @@ export function SoalForm({
             ⌄
           </span>
         </div>
+        {MAPEL_BUTUH_KONTEKS.includes(value.mapel) && (
+          <span className="text-[13px] text-muted">
+            Isi mapel ini berbeda tiap program keahlian. Tulis kompetensi keahliannya (misalnya TJKT, Akuntansi, atau Tata Boga) di kolom catatan paling bawah.
+          </span>
+        )}
         {value.mapel === MAPEL_LAIN && (
           <div className="flex flex-col gap-1">
             <label htmlFor="mapel-lain" className="text-[13px] text-muted">

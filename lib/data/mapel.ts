@@ -51,9 +51,32 @@ export const MAPEL_PER_JENJANG: Record<Jenjang, readonly string[]> = {
     "Sejarah",
     ...MAPEL_UMUM,
   ],
-  // Muatan umum SMK. Mapel kejuruan terlalu banyak untuk didaftar: pakai "Mata pelajaran lain…".
-  SMK: ["Sejarah", ...MAPEL_UMUM],
+  // Struktur Kurikulum Merdeka SMK: kelompok kejuruan (Matematika, Inggris, Informatika, Projek IPAS,
+  // Dasar-dasar dan Konsentrasi Keahlian, PKK) dan kelompok umum. Mapel kejuruan spesifik per program
+  // keahlian terlalu banyak untuk didaftar: pakai "Mata pelajaran lain…".
+  SMK: [
+    "Matematika",
+    "Bahasa Indonesia",
+    "Bahasa Inggris",
+    "Informatika",
+    "Dasar-dasar Program Keahlian",
+    "Konsentrasi Keahlian",
+    "Projek Kreatif dan Kewirausahaan",
+    "Projek IPAS (Ilmu Pengetahuan Alam dan Sosial)",
+    "Sejarah",
+    "Pendidikan Pancasila",
+    "Pendidikan Agama dan Budi Pekerti",
+    "PJOK",
+    "Seni dan Budaya",
+  ],
 };
+
+/** Mapel yang isinya bergantung program keahlian: guru perlu menyebut kompetensi keahliannya di catatan. */
+export const MAPEL_BUTUH_KONTEKS: readonly string[] = [
+  "Dasar-dasar Program Keahlian",
+  "Konsentrasi Keahlian",
+  "Projek Kreatif dan Kewirausahaan",
+];
 
 export const JENIS_SOAL = [
   { value: "pilihan_ganda", label: "Pilihan ganda" },
