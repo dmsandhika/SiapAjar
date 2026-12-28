@@ -23,7 +23,9 @@ export type HakKlien = HakFitur & {
   penagihanAktif: boolean;
   /** Nama paket yang dipegang; null selama penagihan mati. */
   paketNama: string | null;
+  /** Paket yang dipegang menyertakan pembuatan RPM (selalu true selama penagihan mati). */
+  bolehRpm: boolean;
   periode: PeriodeKuota;
   /** Paket termurah yang membuka fitur terkunci, untuk teks ajakan naik paket. */
-  naikKe: { soal: string | null; pdf: string | null; paketAb: string | null; referral: string | null };
+  naikKe: { soal: string | null; pdf: string | null; paketAb: string | null; referral: string | null; rpm: string | null };
 };

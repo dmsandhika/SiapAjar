@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { MAPEL_LAIN } from "@/lib/data/mapel";
+import { useHak } from "@/lib/hak-client";
 import { notif } from "@/lib/notif";
 import { rpmInputSchema, type RpmDokumen, type RpmInput } from "@/lib/rpm/schemas";
 import { formRpmAwal, RpmForm, type FormRpm } from "./rpm-form";
 import { RpmLoading, RpmPreview } from "./rpm-preview";
+import { RpmTerkunci } from "./rpm-terkunci";
 import { RpmUnduh } from "./rpm-unduh";
 
 type Step = 1 | 2 | 3;
@@ -27,6 +29,7 @@ function bacaSementara(): { input: RpmInput; hasil: RpmDokumen } | null {
 }
 
 export function RpmWizard() {
+  const hak = useHak();
   const [form, setForm] = useState<FormRpm>(() => formRpmAwal());
   const [hasil, setHasil] = useState<RpmDokumen | null>(null);
   const [dipakai, setDipakai] = useState<RpmInput | null>(null);
@@ -106,6 +109,8 @@ export function RpmWizard() {
   const meta = dipakai ? `${dipakai.mapel} · ${dipakai.jenjang} ${dipakai.kelas} · ${dipakai.jumlahPertemuan} pertemuan` : "";
   const judulHp = step === 1 ? "Buat RPM" : loading ? "Menyusun RPM…" : step === 3 ? "Kop dan unduh" : "Pratinjau RPM";
   const back = () => setStep((s) => (s === 3 ? 2 : 1));
+
+  if (hak && hak.penagihanAktif && !hak.bolehRpm) return <RpmTerkunci paketNama={hak.paketNama} naikKe={hak.naikKe.rpm} />;
 
   return (
     <main className="flex flex-1 flex-col">

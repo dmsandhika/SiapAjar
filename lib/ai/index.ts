@@ -86,6 +86,7 @@ export async function generateJson<T>({
 
   const deadline = Date.now() + Math.min(budgetMs, TOTAL_BUDGET_MS);
   let lastError: AiError | null = null;
+  const mulai = Date.now();
 
   for (const conn of chain) {
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -103,7 +104,7 @@ export async function generateJson<T>({
       } catch (err) {
         const e = toAiError(err);
         lastError = e;
-        console.warn(`[ai] ${conn.label}: ${e.code}${attempt ? " (ulang)" : ""}`);
+        console.warn(`[ai] ${conn.label}: ${e.code} · ${e.message} · ${Math.round((Date.now() - mulai) / 1000)} dtk${attempt ? " (ulang)" : ""}`);
         if (e.code !== "INVALID_OUTPUT") break; // gangguan: langsung koneksi berikutnya
       }
     }

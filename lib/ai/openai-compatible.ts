@@ -45,7 +45,7 @@ export function openAiCompatibleConnection(env: NodeJS.ProcessEnv): Connection |
           signal,
         });
       } catch {
-        throw new AiError("UPSTREAM", "Layanan AI tidak merespons. Coba lagi.");
+        throw new AiError("UPSTREAM", signal.aborted ? "Layanan AI terlalu lama merespons." : "Layanan AI tidak merespons. Coba lagi.");
       }
 
       if (res.status === 429) {

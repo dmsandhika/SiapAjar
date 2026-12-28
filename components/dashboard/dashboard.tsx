@@ -7,6 +7,7 @@ import { TombolMasuk } from "@/components/auth/tombol-masuk";
 import { Kerangka } from "@/components/kerangka";
 import { BarisRiwayat } from "@/components/riwayat/baris-riwayat";
 import { UndangTeman } from "@/components/referral/undang-teman";
+import { useHak } from "@/lib/hak-client";
 import { useKuota } from "@/lib/kuota-client";
 import { useRiwayat } from "@/lib/riwayat-client";
 import { useAdminStatus } from "@/lib/supabase/admin-flag";
@@ -37,13 +38,14 @@ function Sel({ label, children, className = "" }: { label: string; children: Rea
 }
 
 const SEGERA = [
-  { judul: "Buat RPM", isi: "Rancangan Pembelajaran Mendalam, siap diserahkan." },
   { judul: "Bank soal pribadi", isi: "Kumpulkan soal terbaik, pakai ulang untuk ujian berikutnya." },
   { judul: "Koreksi LJK lewat kamera", isi: "Foto lembar jawaban siswa, nilai keluar otomatis dari kunci soal Anda." },
 ];
 
 /** Isi dashboard. Semua data khusus pengguna dimuat di browser, jadi halamannya tetap statis. */
 export function Dashboard() {
+  const hak = useHak();
+  const rpmTerkunci = hak !== null && hak.penagihanAktif && !hak.bolehRpm;
   const auth = useAuth();
   const router = useRouter();
   const statusAdmin = useAdminStatus();
@@ -185,7 +187,7 @@ export function Dashboard() {
           <span className="font-mono text-[13px] font-semibold text-muted lg:text-sm">02</span>
           <span className="flex flex-col gap-[3px] lg:gap-1">
             <span className="text-[22px] font-extrabold font-stretch-[75%] uppercase lg:text-[32px] lg:font-stretch-[72%]">Buat RPM</span>
-            <span className="text-[13.5px] text-muted lg:text-[15px]">Segera hadir · Rancangan Pembelajaran Mendalam</span>
+            <span className="text-[13.5px] text-muted lg:text-[15px]">{rpmTerkunci ? `Belum termasuk paket ${hak?.paketNama ?? "Anda"} · lihat paket` : "Rancangan Pembelajaran Mendalam · tempel CP · unduh Word"}</span>
           </span>
           <span aria-hidden="true" className="text-xl transition-transform duration-200 group-hover:translate-x-1 lg:text-2xl">→</span>
         </Link>

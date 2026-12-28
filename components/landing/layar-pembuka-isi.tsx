@@ -11,10 +11,10 @@ const SUDAH = [
   "Paket soal A dan B",
   "Unduh Word dan PDF dengan kop sekolah",
   "Riwayat soal tersimpan di akun",
+  "Buat RPM (Rencana Pembelajaran Mendalam), unduh Word",
 ] as const;
 
 const SEGERA = [
-  "RPM Pembelajaran Mendalam",
   "Koreksi LJK lewat kamera HP",
   "Analisis butir soal",
   "Deskripsi rapor, LKPD, dan soal remedial",

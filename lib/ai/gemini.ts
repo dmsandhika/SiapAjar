@@ -58,7 +58,7 @@ function geminiConnection(model: string, env: NodeJS.ProcessEnv): Connection | n
           signal,
         });
       } catch {
-        throw new AiError("UPSTREAM", "Layanan AI tidak merespons. Coba lagi.");
+        throw new AiError("UPSTREAM", signal.aborted ? "Layanan AI terlalu lama merespons." : "Layanan AI tidak merespons. Coba lagi.");
       }
 
       if (res.status === 429) {

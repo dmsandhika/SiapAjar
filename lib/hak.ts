@@ -72,12 +72,14 @@ export async function hakKlien(user: Identitas | null, penanda: Penanda | null):
     bolehReferral: h.bolehReferral,
     penagihanAktif: h.penagihanAktif,
     paketNama: h.paket?.nama ?? null,
+    bolehRpm: !h.penagihanAktif || h.kuotaRpm > 0,
     periode: h.periode,
     naikKe: {
       soal: dijual.find((p) => p.maksSoal > h.maksSoal)?.nama ?? null,
       pdf: dijual.find((p) => p.bolehPdf)?.nama ?? null,
       paketAb: dijual.find((p) => p.bolehPaketAb)?.nama ?? null,
       referral: dijual.find((p) => p.bolehReferral)?.nama ?? null,
+      rpm: dijual.find((p) => p.kuotaRpm > 0)?.nama ?? null,
     },
   };
 }
