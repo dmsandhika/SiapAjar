@@ -20,7 +20,7 @@ export function gagal(status: number, error: string, headers?: HeadersInit) {
  */
 export async function gerbangKuota(
   request: Request,
-  jenis: "soal" | "ganti",
+  jenis: "soal" | "ganti" | "rpm",
 ): Promise<{ user: Identitas | null; kembalikan: () => Promise<void>; maksSoal: number; paketNama: string | null } | { response: Response }> {
   const [pengaturan, user] = await Promise.all([getPengaturan(), identifikasi()]);
   const penanda = user ? await ambilPenanda(user.id) : null;
@@ -35,12 +35,16 @@ export async function gerbangKuota(
   // Jatah: kuota beta, atau jatah paket bila penagihan nyala. Akun login ditambah bonus referral.
   const hak = await hakUntuk(user, penanda);
   const kunci = kunciPakai(jenis, user?.id ?? null, ip, hak.periode);
-  const bonus = user ? (await bonusUntuk(user.id, pengaturan, hak.bolehReferral)).total : 0;
-  const dasar = hak.kuotaDasar + bonus;
+  // Bonus referral menambah jatah soal saja; RPM punya jatahnya sendiri.
+  const bonus = user && jenis !== "rpm" ? (await bonusUntuk(user.id, pengaturan, hak.bolehReferral)).total : 0;
+  const dasar = (jenis === "rpm" ? hak.kuotaRpm : hak.kuotaDasar) + bonus;
   const batas = jenis === "ganti" ? dasar * PENGALI_GANTI : dasar;
+  if (jenis === "rpm" && batas <= 0 && hak.penagihanAktif) {
+    return { response: gagal(403, `${hak.paket ? `Paket ${hak.paket.nama}` : "Akun Anda"} belum termasuk pembuatan RPM. Naik ke paket yang menyertakan RPM.`) };
+  }
   const limit = await checkRateLimit(kunci, batas, JENDELA_MS[hak.periode]);
   if (!limit.ok) {
-    const apa = jenis === "ganti" ? "ganti soal" : "pembuatan soal";
+    const apa = jenis === "ganti" ? "ganti soal" : jenis === "rpm" ? "pembuatan RPM" : "pembuatan soal";
     const ajakMasuk = !user && pengaturan.kuotaLogin > pengaturan.kuotaTamu && !hak.penagihanAktif;
     const pesan =
       user && hak.paket

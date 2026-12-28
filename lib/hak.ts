@@ -19,6 +19,8 @@ export type Hak = HakFitur & {
   periode: PeriodeKuota;
   /** Jatah membuat soal per periode, sebelum bonus referral. */
   kuotaDasar: number;
+  /** Jatah membuat RPM per periode. Selama beta sama dengan jatah soal; dengan penagihan mengikuti paket. */
+  kuotaRpm: number;
 };
 
 const fitur = (p: Paket): HakFitur => ({ bolehPdf: p.bolehPdf, bolehPaketAb: p.bolehPaketAb, maksSoal: p.maksSoal, maksKop: p.maksKop, footerMerek: p.footerMerek, bolehReferral: p.bolehReferral });
@@ -38,19 +40,20 @@ export async function hakUntuk(user: Identitas | null, penanda: Penanda | null):
       paket: null,
       periode: "minggu",
       kuotaDasar: user ? (penanda?.kuotaHarian ?? p.kuotaLogin) : p.kuotaTamu,
+      kuotaRpm: user ? (penanda?.kuotaHarian ?? p.kuotaLogin) : p.kuotaTamu,
     };
   }
   if (!user) {
     const { paket } = await getPaketLengkap();
     const bawaan = paket.find((x) => x.bawaan) ?? paket[0];
-    return { ...fitur(bawaan), penagihanAktif: true, paket: bawaan, periode: "minggu", kuotaDasar: p.kuotaTamu };
+    return { ...fitur(bawaan), penagihanAktif: true, paket: bawaan, periode: "minggu", kuotaDasar: p.kuotaTamu, kuotaRpm: bawaan.kuotaRpm };
   }
   const paket = await paketUntukUser(user.id);
-  return { ...fitur(paket), penagihanAktif: true, paket, periode: "bulan", kuotaDasar: paket.kuotaSoal };
+  return { ...fitur(paket), penagihanAktif: true, paket, periode: "bulan", kuotaDasar: paket.kuotaSoal, kuotaRpm: paket.kuotaRpm };
 }
 
 /** Kunci hitungan pemakaian. Jatah bulanan punya kunci sendiri supaya tidak bercampur dengan hitungan mingguan. */
-export function kunciPakai(jenis: "soal" | "ganti", userId: string | null, ip: string, periode: PeriodeKuota): string {
+export function kunciPakai(jenis: "soal" | "ganti" | "rpm", userId: string | null, ip: string, periode: PeriodeKuota): string {
   if (!userId) return `${jenis}:${ip}`;
   return periode === "bulan" ? `${jenis}-b:u:${userId}` : `${jenis}:u:${userId}`;
 }

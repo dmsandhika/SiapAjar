@@ -62,6 +62,8 @@ type GenerateOptions<T> = {
   validate: (raw: unknown) => T;
   /** Jumlah soal yang diminta; tiap koneksi menghitung batas waktunya dari ini. */
   size: number;
+  /** Batas total waktu panggilan ini (ms). Bawaan: seluruh anggaran route. */
+  budgetMs?: number;
 };
 
 /**
@@ -75,13 +77,14 @@ export async function generateJson<T>({
   responseSchema,
   validate,
   size,
+  budgetMs = TOTAL_BUDGET_MS,
 }: GenerateOptions<T>): Promise<T> {
   const chain = getConnections();
   if (chain.length === 0) {
     throw new AiError("NO_API_KEY", "Belum ada koneksi AI yang dikonfigurasi di server.");
   }
 
-  const deadline = Date.now() + TOTAL_BUDGET_MS;
+  const deadline = Date.now() + Math.min(budgetMs, TOTAL_BUDGET_MS);
   let lastError: AiError | null = null;
 
   for (const conn of chain) {

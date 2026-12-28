@@ -316,7 +316,8 @@ function kotakNilai() {
   });
 }
 
-function tandaTangan(d: DocPaket): (Table | Paragraph)[] {
+/** Blok kolom tanda tangan/nilai; dipakai juga oleh dokumen RPM. */
+export function tandaTangan(d: Pick<SoalDocData, "kop" | "ttd">): (Table | Paragraph)[] {
   const nama = (n: string, cadangan: string) =>
     new Paragraph({
       alignment: AlignmentType.CENTER,
