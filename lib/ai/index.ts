@@ -55,8 +55,14 @@ function toAiError(err: unknown): AiError {
   if (err instanceof DOMException && err.name === "TimeoutError") {
     return new AiError("UPSTREAM", "Layanan AI terlalu lama merespons.");
   }
-  // JSON rusak atau tidak lolos validasi Zod.
-  return new AiError("INVALID_OUTPUT", "Hasil AI tidak sesuai format. Coba buat ulang.");
+  // JSON rusak atau tidak lolos validasi Zod. Rinciannya hanya untuk log.
+  const issues = (err as { issues?: { path: (string | number)[]; message: string }[] } | null)?.issues;
+  const rinci = Array.isArray(issues)
+    ? issues.slice(0, 3).map((i) => `${i.path.join(".") || "(akar)"}: ${i.message}`).join("; ")
+    : err instanceof Error
+      ? err.message
+      : "";
+  return new AiError("INVALID_OUTPUT", "Hasil AI tidak sesuai format. Coba buat ulang.", rinci.slice(0, 300));
 }
 
 type GenerateOptions<T> = {
@@ -109,7 +115,7 @@ export async function generateJson<T>({
       } catch (err) {
         const e = toAiError(err);
         lastError = e;
-        console.warn(`[ai] ${conn.label}: ${e.code} · ${e.message} · ${Math.round((Date.now() - mulai) / 1000)} dtk${attempt ? " (ulang)" : ""}`);
+        console.warn(`[ai] ${conn.label}: ${e.code} · ${e.message}${e.detail ? ` [${e.detail}]` : ""} · ${Math.round((Date.now() - mulai) / 1000)} dtk${attempt ? " (ulang)" : ""}`);
         if (e.code !== "INVALID_OUTPUT") break; // gangguan: langsung koneksi berikutnya
       }
     }

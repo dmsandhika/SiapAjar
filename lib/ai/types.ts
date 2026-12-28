@@ -10,6 +10,8 @@ export class AiError extends Error {
   constructor(
     public code: AiErrorCode,
     message: string,
+    /** Rincian teknis untuk log server saja (jangan ditampilkan ke guru). */
+    public detail?: string,
   ) {
     super(message);
     this.name = "AiError";

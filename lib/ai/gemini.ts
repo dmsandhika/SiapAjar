@@ -65,7 +65,7 @@ function geminiConnection(model: string, env: NodeJS.ProcessEnv): Connection | n
         throw new AiError("RATE_LIMITED", "Kuota layanan AI sedang penuh.");
       }
       if (!res.ok) {
-        throw new AiError("UPSTREAM", `Layanan AI mengembalikan status ${res.status}.`);
+        throw new AiError("UPSTREAM", `Layanan AI mengembalikan status ${res.status}.`, (await res.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 300));
       }
       const data = (await res.json().catch(() => null)) as GeminiResponse | null;
       if (data?.promptFeedback?.blockReason) {
