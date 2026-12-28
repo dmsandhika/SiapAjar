@@ -3,6 +3,7 @@ import {
   BorderStyle,
   Document,
   Footer,
+  HeightRule,
   ImportedXmlComponent,
   Packer,
   PageBreak,
@@ -31,6 +32,7 @@ import {
   URUTAN_JENIS,
 } from "@/lib/soal-dokumen-umum";
 import { petaOmml } from "@/lib/rumus/omml";
+import { barisTtd, isiKolomTtd, TTD_BAWAAN, type JenisTtd } from "@/lib/tanda-tangan";
 import { adaRumus, kumpulkanRumus, pecahRumus, ratakanRumus } from "@/lib/rumus";
 import type { Kop, SoalInput, SoalItem, SoalOutput } from "@/lib/schemas";
 
@@ -42,6 +44,8 @@ export type SoalDocData = {
   paket?: ModePaket;
   /** Tulisan kecil "Dibuat dengan SiapAjar" di footer (paket gratis). */
   merek?: boolean;
+  /** Kolom tanda tangan dan nilai di bawah soal. Bawaan: kepala sekolah dan guru. */
+  ttd?: readonly JenisTtd[];
 };
 
 /** Satu paket di dalam dokumen; `label` null bila hanya ada satu paket. */
@@ -288,31 +292,70 @@ function bagianSoal(soal: SoalItem[]) {
   return out;
 }
 
-function tandaTangan(d: DocPaket) {
-  const { kop } = d;
-  const nama = (n: string, fallback: string) =>
+/** Kotak kosong untuk nilai, di tengah kolomnya. */
+function kotakNilai() {
+  const kotak = { style: BorderStyle.SINGLE, size: 8, color: "000000" } as const;
+  const w = 1900; // sekitar 3,3 cm
+  return new Table({
+    alignment: AlignmentType.CENTER,
+    width: { size: w, type: WidthType.DXA },
+    columnWidths: [w],
+    rows: [
+      new TableRow({
+        cantSplit: true,
+        height: { value: 1100, rule: HeightRule.ATLEAST },
+        children: [
+          new TableCell({
+            width: { size: w, type: WidthType.DXA },
+            borders: { top: kotak, bottom: kotak, left: kotak, right: kotak },
+            children: [para(" ")],
+          }),
+        ],
+      }),
+    ],
+  });
+}
+
+function tandaTangan(d: DocPaket): (Table | Paragraph)[] {
+  const nama = (n: string, cadangan: string) =>
     new Paragraph({
       alignment: AlignmentType.CENTER,
       spacing: { before: 900 },
-      children: [new TextRun({ text: n || fallback, bold: !!n, underline: n ? {} : undefined, size: SIZE, font: FONT })],
+      children: [new TextRun({ text: n || cadangan, bold: !!n, underline: n ? {} : undefined, size: SIZE, font: FONT })],
     });
-  const w = CONTENT_WIDTH / 2;
-  const kiri = [
-    para("Mengetahui,", { align: AlignmentType.CENTER }),
-    para("Kepala Sekolah", { align: AlignmentType.CENTER }),
-    nama(kop.kepsek, "(............................................)"),
-  ];
-  const kanan = [
-    para(" ", { align: AlignmentType.CENTER }),
-    para("Guru Mata Pelajaran", { align: AlignmentType.CENTER }),
-    nama(kop.guru, ""),
-    ...(kop.nip ? [para(`NIP. ${kop.nip}`, { align: AlignmentType.CENTER })] : []),
-  ];
-  return new Table({
-    width: { size: CONTENT_WIDTH, type: WidthType.DXA },
-    columnWidths: [w, w],
-    borders: NO_BORDERS,
-    rows: [new TableRow({ cantSplit: true, children: [cell(kiri, w), cell(kanan, w)] })],
+  const tengah = { align: AlignmentType.CENTER } as const;
+  const kolom = (j: JenisTtd, w: number, sempit: boolean) => {
+    const k = isiKolomTtd(j, d.kop, sempit);
+    if (k.jenis === "nilai") {
+      return new TableCell({
+        width: { size: w, type: WidthType.DXA },
+        verticalAlign: VerticalAlign.TOP,
+        margins: { top: 60, bottom: 60, left: 100, right: 100 },
+        children: [para(k.atas, tengah), para(k.peran, tengah), kotakNilai(), para(" ")],
+      });
+    }
+    return cell(
+      [
+        para(k.atas, tengah),
+        para(k.peran, tengah),
+        nama(k.nama, k.kosong),
+        ...(k.nip ? [para(`NIP. ${k.nip}`, tengah)] : []),
+      ],
+      w,
+    );
+  };
+  const baris = barisTtd(d.ttd ?? TTD_BAWAAN);
+  return baris.flatMap((b, i) => {
+    const w = Math.floor(CONTENT_WIDTH / b.length);
+    return [
+      ...(i > 0 ? [para(" ")] : []),
+      new Table({
+        width: { size: w * b.length, type: WidthType.DXA },
+        columnWidths: b.map(() => w),
+        borders: NO_BORDERS,
+        rows: [new TableRow({ cantSplit: true, children: b.map((j) => kolom(j, w, b.length >= 3)) })],
+      }),
+    ];
   });
 }
 
@@ -419,7 +462,7 @@ function bagianPaket(d: DocPaket) {
       ruang(120),
       ...bagianSoal(d.hasil.soal),
       ruang(240),
-      tandaTangan(d),
+      ...tandaTangan(d),
       new Paragraph({ children: [new PageBreak()] }),
       ...judulHalaman("KUNCI JAWABAN DAN PEMBAHASAN", d),
       tabelKunci(d),
@@ -437,7 +480,7 @@ export function buildSoalDocument(d: SoalDocData): Document {
     title: d.hasil.judul,
     description: `${d.input.mapel} · ${d.input.topik}`,
     styles: { default: { document: { run: { font: FONT, size: SIZE } } } },
-    sections: paket.map((p) => bagianPaket({ kop: d.kop, input: d.input, hasil: p.hasil, label: p.label, merek: d.merek })),
+    sections: paket.map((p) => bagianPaket({ kop: d.kop, input: d.input, hasil: p.hasil, label: p.label, merek: d.merek, ttd: d.ttd })),
   });
 }
 

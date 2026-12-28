@@ -10,6 +10,7 @@ import { useAuth } from "@/lib/supabase/auth-store";
 import { susunPaket, type ModePaket } from "@/lib/paket-ab";
 import { kopSchema, type SoalInput, type SoalOutput } from "@/lib/schemas";
 import { romawiKelas } from "@/lib/soal-dokumen-umum";
+import { JENIS_TTD, muatTtd, NAMA_TTD, simpanTtd, type JenisTtd } from "@/lib/tanda-tangan";
 
 const KOSONG: Kop = { sekolah: "", guru: "", nip: "", kepsek: "" };
 const dariProfil = ({ sekolah, guru, nip, kepsek }: Kop): Kop => ({ sekolah, guru, nip, kepsek });
@@ -47,6 +48,8 @@ export function SoalUnduh({
   const [kop, setKop] = useState<Kop>(awal[0] ? dariProfil(awal[0]) : KOSONG);
   const [simpan, setSimpan] = useState(true);
   const [paket, setPaket] = useState<ModePaket>("satu");
+  // Kolom tanda tangan/nilai: pilihan terakhir diingat di browser ini.
+  const [ttd, setTtd] = useState<JenisTtd[]>(muatTtd);
   const [busy, setBusy] = useState<Format | null>(null);
   const [error, setError] = useState<string | null>(null);
   // Sudah diubah guru (memilih profil atau mengetik): daftar dari akun tidak menimpa isian.
@@ -122,7 +125,7 @@ export function SoalUnduh({
     setBusy(format);
     try {
       // Library dokumen baru dimuat saat dibutuhkan agar halaman awal tetap ringan.
-      const data = { kop: parsed.data, input, hasil, paket, merek: fitur.footerMerek };
+      const data = { kop: parsed.data, input, hasil, paket, merek: fitur.footerMerek, ttd };
       if (format === "pdf") {
         const { downloadSoalPdf } = await import("@/lib/pdf/soal-pdf");
         await downloadSoalPdf(data);
@@ -130,6 +133,7 @@ export function SoalUnduh({
         const { downloadSoalDocx } = await import("@/lib/docx/soal-docx");
         await downloadSoalDocx(data);
       }
+      simpanTtd(ttd);
       // Kop disimpan sebagai profil setelah dokumen berhasil dibuat; gagal menyimpan tidak mengganggu unduhan.
       let simpanHasil: "akun" | "browser" | "gagal" | null = null;
       if (simpanAktif) {
@@ -278,19 +282,46 @@ export function SoalUnduh({
             </div>
           </div>
 
-          <div className="flex flex-col gap-1 border-b border-line pt-3.5 pb-3">
-            <label htmlFor="kepsek" className={labelCls}>
-              Kepala sekolah <span className="font-normal text-muted">untuk tanda tangan</span>
-            </label>
-            <input
-              id="kepsek"
-              value={kop.kepsek}
-              onChange={(e) => set("kepsek", e.target.value)}
-              maxLength={80}
-              placeholder="Nama dan gelar (boleh dikosongkan)"
-              className={inputCls}
-            />
-          </div>
+          {ttd.includes("kepsek") && (
+            <div className="flex flex-col gap-1 border-b border-line pt-3.5 pb-3">
+              <label htmlFor="kepsek" className={labelCls}>
+                Kepala sekolah <span className="font-normal text-muted">untuk tanda tangan</span>
+              </label>
+              <input
+                id="kepsek"
+                value={kop.kepsek}
+                onChange={(e) => set("kepsek", e.target.value)}
+                maxLength={80}
+                placeholder="Nama dan gelar (boleh dikosongkan)"
+                className={inputCls}
+              />
+            </div>
+          )}
+
+          <fieldset className="border-b border-line pt-3.5 pb-3">
+            <legend className={`${labelCls} mb-2 p-0`}>Tanda tangan dan nilai</legend>
+            <div className="flex flex-wrap gap-2">
+              {JENIS_TTD.map((j) => (
+                <label
+                  key={j}
+                  className="flex h-10 cursor-pointer items-center gap-2 border-[1.5px] border-ink px-3 text-[14.5px] font-bold has-checked:bg-ink has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-pen"
+                >
+                  <input
+                    type="checkbox"
+                    checked={ttd.includes(j)}
+                    onChange={(e) => setTtd((cur) => JENIS_TTD.filter((x) => (x === j ? e.target.checked : cur.includes(x))))}
+                    className="sr-only"
+                  />
+                  {NAMA_TTD[j]}
+                </label>
+              ))}
+            </div>
+            <p className="mt-2 text-[12.5px] leading-snug text-muted">
+              {ttd.length === 0
+                ? "Dokumen tanpa kolom tanda tangan atau nilai."
+                : `Di bawah soal, kiri ke kanan: ${ttd.map((j) => NAMA_TTD[j].toLowerCase()).join(", ")}. Kolom siswa dan orang tua dibiarkan kosong untuk diisi tangan.`}
+            </p>
+          </fieldset>
 
           <fieldset className="border-b border-line pt-3.5 pb-3">
             <legend className={`${labelCls} mb-2 p-0`}>Paket soal</legend>

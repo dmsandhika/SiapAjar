@@ -14,6 +14,7 @@ import {
 } from "@/lib/soal-dokumen-umum";
 import { adaRumus, kumpulkanRumus, pecahRumus, ratakanRumus } from "@/lib/rumus";
 import { petaSvg, type GambarRumus } from "@/lib/rumus/svg";
+import { barisTtd, isiKolomTtd, TTD_BAWAAN, type JenisTtd } from "@/lib/tanda-tangan";
 import type { SoalItem } from "@/lib/schemas";
 
 // PDF dibuat di browser dengan pdfmake. Tata letak mengikuti dokumen Word: A4, margin 2 cm atas/bawah
@@ -169,7 +170,6 @@ function bagianSoal(soal: SoalItem[]): Content[] {
 }
 
 function tandaTangan(d: DocPaket): Content {
-  const { kop: k } = d;
   const nama = (n: string, cadangan: string): Content => ({
     text: n || cadangan,
     bold: !!n,
@@ -177,33 +177,44 @@ function tandaTangan(d: DocPaket): Content {
     alignment: "center",
     margin: [0, 45, 0, 0],
   });
-  return {
-    unbreakable: true,
-    layout: "noBorders",
-    margin: [0, 18, 0, 0],
-    table: {
-      widths: ["*", "*"],
-      body: [
-        [
+  const kolom = (j: JenisTtd, sempit: boolean): Content => {
+    const k = isiKolomTtd(j, d.kop, sempit);
+    const kepala: Content[] = [
+      { text: k.atas, alignment: "center" },
+      { text: k.peran, alignment: "center" },
+    ];
+    if (k.jenis === "nilai") {
+      // Kotak kosong di tengah kolom.
+      return {
+        stack: [
+          ...kepala,
           {
-            stack: [
-              { text: "Mengetahui,", alignment: "center" },
-              { text: "Kepala Sekolah", alignment: "center" },
-              nama(k.kepsek, "(............................................)"),
-            ],
-          },
-          {
-            stack: [
-              { text: " ", alignment: "center" },
-              { text: "Guru Mata Pelajaran", alignment: "center" },
-              nama(k.guru, ""),
-              ...(k.nip ? [{ text: `NIP. ${k.nip}`, alignment: "center" } as Content] : []),
+            margin: [0, 6, 0, 0],
+            columns: [
+              { width: "*", text: "" },
+              { width: 94, table: { widths: [94], heights: [56], body: [[{ text: " " }]] } },
+              { width: "*", text: "" },
             ],
           },
         ],
+      };
+    }
+    return {
+      stack: [
+        ...kepala,
+        nama(k.nama, k.kosong),
+        ...(k.nip ? [{ text: `NIP. ${k.nip}`, alignment: "center" } as Content] : []),
       ],
-    },
+    };
   };
+  const baris = barisTtd(d.ttd ?? TTD_BAWAAN).map(
+    (b, i): Content => ({
+      layout: "noBorders",
+      margin: [0, i === 0 ? 0 : 14, 0, 0],
+      table: { widths: b.map(() => "*"), body: [b.map((j) => kolom(j, b.length >= 3))] },
+    }),
+  );
+  return { unbreakable: true, margin: [0, 18, 0, 0], stack: baris };
 }
 
 function judulHalaman(teks: string, d: DocPaket): Content[] {
@@ -300,7 +311,7 @@ const teksFooter = (teks: string, merek = false): Content =>
 
 export function buildSoalPdf(d: SoalDocData): TDocumentDefinitions {
   const { paket } = susunPaket(d.hasil, d.paket ?? "satu");
-  const bagian = paket.map((p) => isiPaket({ kop: d.kop, input: d.input, ...p }));
+  const bagian = paket.map((p) => isiPaket({ kop: d.kop, input: d.input, ttd: d.ttd, ...p }));
   const dasar: TDocumentDefinitions = {
     info: { title: d.hasil.judul, author: d.kop.guru, creator: "SiapAjar", subject: `${d.input.mapel} · ${d.input.topik}` },
     pageSize: "A4",
