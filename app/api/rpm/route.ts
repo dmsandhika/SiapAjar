@@ -1,5 +1,6 @@
 import { gagal as fail, gerbangKuota } from "@/lib/akses-soal";
 import { AiError } from "@/lib/ai";
+import { simpanRiwayatRpm } from "@/lib/riwayat";
 import { rpmInputSchema } from "@/lib/rpm/schemas";
 import { susunRpm } from "@/lib/rpm/susun";
 
@@ -10,7 +11,7 @@ export async function POST(request: Request) {
   const mulai = Date.now();
   const gerbang = await gerbangKuota(request, "rpm");
   if ("response" in gerbang) return gerbang.response;
-  const { kembalikan } = gerbang;
+  const { kembalikan, user } = gerbang;
 
   let body: unknown;
   try {
@@ -27,7 +28,9 @@ export async function POST(request: Request) {
 
   try {
     const data = await susunRpm(parsed.data, mulai);
-    return Response.json({ ok: true, data });
+    // Guru yang login: simpan otomatis ke riwayat akunnya.
+    const id = user ? await simpanRiwayatRpm(user.id, parsed.data, data) : null;
+    return Response.json({ ok: true, data, tersimpan: id !== null, id });
   } catch (err) {
     await kembalikan();
     if (err instanceof AiError) {

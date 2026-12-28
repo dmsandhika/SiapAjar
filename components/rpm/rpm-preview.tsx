@@ -44,14 +44,17 @@ function Baris({ label, isi }: { label: string; isi: string }) {
   );
 }
 
-export function RpmPreview({ hasil, meta, onNext }: { hasil: RpmDokumen; meta: string; onNext: () => void }) {
+export function RpmPreview({ hasil, meta, tersimpan, onNext }: { hasil: RpmDokumen; meta: string; tersimpan: boolean | null; onNext: () => void }) {
   const { identitas: i } = hasil;
   return (
     <div className="flex flex-1 flex-col">
       <div className="flex items-center justify-between gap-3 border-b-[1.5px] border-ink bg-paper px-5 py-3 lg:px-8">
         <div className="min-w-0">
           <h2 className="truncate text-[20px] font-black font-stretch-[70%] uppercase">RPM {i.mapel}</h2>
-          <p className="truncate font-mono text-xs text-muted">{meta}</p>
+          <p className="truncate font-mono text-xs text-muted">
+            {meta}
+            {tersimpan === true ? " · Tersimpan di Riwayat" : tersimpan === false ? " · Belum tersimpan di Riwayat" : ""}
+          </p>
         </div>
         <button type="button" onClick={onNext} className="hidden h-11 shrink-0 cursor-pointer items-center bg-pen px-5 text-[15px] font-extrabold text-white uppercase hover:bg-pen-dark lg:flex">
           Lanjut ke unduh →

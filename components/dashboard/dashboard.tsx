@@ -63,6 +63,9 @@ export function Dashboard() {
 
   const items = riwayat.status === "ok" ? riwayat.items : null;
   const sisa = kuota ? Math.max(0, kuota.batas - kuota.terpakai) : null;
+  const sisaRpm = kuota ? Math.max(0, kuota.rpm.batas - kuota.rpm.terpakai) : null;
+  const jumlahSoal = items ? items.filter((r) => r.jenis === "soal").length : null;
+  const jumlahRpm = items ? items.filter((r) => r.jenis === "rpm").length : null;
   // Salam memakai jam di browser; baru dihitung setelah status login pasti (bukan saat prerender).
   const judul =
     auth.status === "loading"
@@ -122,14 +125,14 @@ export function Dashboard() {
       )}
 
       {/* Ringkasan */}
-      <section aria-label="Ringkasan" className="grid grid-cols-2 border-t-[1.5px] border-ink lg:grid-cols-3 lg:border-t-0 lg:border-b-[1.5px]">
+      <section aria-label="Ringkasan" className="grid grid-cols-2 border-t-[1.5px] border-ink lg:grid-cols-4 lg:border-t-0 lg:border-b-[1.5px]">
         <Sel label="Kuota pembuatan soal" className="col-span-2 border-b-[1.5px] border-ink lg:col-span-1 lg:border-r-[1.5px] lg:border-b-0">
           {sisa === null ? (
             <span className={`${angkaCls} text-line`} aria-hidden="true">–</span>
           ) : (
             <span className={angkaCls}>
               {sisa}{" "}
-              <span className="ml-1 text-lg font-bold font-stretch-[100%] text-muted lg:text-xl">
+              <span className="ml-1 text-lg font-bold font-stretch-[100%] text-muted lg:text-base">
                 dari {kuota?.batas} tersisa
               </span>
             </span>
@@ -140,23 +143,49 @@ export function Dashboard() {
           </span>
         </Sel>
 
+        <Sel label="Kuota pembuatan RPM" className="col-span-2 border-b-[1.5px] border-ink lg:col-span-1 lg:border-r-[1.5px] lg:border-b-0">
+          {kuota && !kuota.rpm.termasuk ? (
+            <>
+              <span className={`${angkaCls} text-line`} aria-hidden="true">–</span>
+              <span className="text-[13.5px] text-ink-soft">
+                Belum termasuk paket {kuota.paketNama ?? "Anda"}.{" "}
+                <Link href="/paket" className="font-semibold underline">Lihat paket</Link>
+              </span>
+            </>
+          ) : (
+            <>
+              {sisaRpm === null ? (
+                <span className={`${angkaCls} text-line`} aria-hidden="true">–</span>
+              ) : (
+                <span className={angkaCls}>
+                  {sisaRpm}{" "}
+                  <span className="ml-1 text-lg font-bold font-stretch-[100%] text-muted lg:text-base">
+                    dari {kuota?.rpm.batas} tersisa
+                  </span>
+                </span>
+              )}
+              <span className="text-[13.5px] text-ink-soft">
+                Satu kali buat RPM memakai 1 jatah, berapa pun jumlah pertemuannya. Jatah terisi lagi {kuota?.periode === "bulan" ? "30" : "7"} hari setelah pemakaian pertama.
+              </span>
+            </>
+          )}
+        </Sel>
+
         {masuk ? (
           <>
             <Sel label="Soal tersimpan" className="border-r-[1.5px] border-ink">
-              <span className={items ? angkaCls : `${angkaCls} text-line`}>{items ? items.length : "–"}</span>
+              <span className={jumlahSoal !== null ? angkaCls : `${angkaCls} text-line`}>{jumlahSoal ?? "–"}</span>
               <span className="text-[13.5px] text-ink-soft">Riwayat menyimpan 30 soal terakhir.</span>
             </Sel>
-            <Sel label="Butir soal dibuat" className="">
-              <span className={items ? angkaCls : `${angkaCls} text-line`}>
-                {items ? items.reduce((n, r) => n + r.jumlah, 0) : "–"}
-              </span>
-              <span className="text-[13.5px] text-ink-soft">Total dari soal yang tersimpan.</span>
+            <Sel label="RPM tersimpan" className="lg:border-r-0">
+              <span className={jumlahRpm !== null ? angkaCls : `${angkaCls} text-line`}>{jumlahRpm ?? "–"}</span>
+              <span className="text-[13.5px] text-ink-soft">Riwayat menyimpan 30 RPM terakhir.</span>
             </Sel>
           </>
         ) : (
           <Sel label="Simpan hasil kerja Anda" className="col-span-2">
             <p className="max-w-[520px] text-[14.5px] leading-snug text-ink-soft">
-              Dengan akun, soal tersimpan otomatis di Riwayat, kop sekolah terisi sendiri, dan kuota mingguan lebih banyak.
+              Dengan akun, soal dan RPM tersimpan otomatis di Riwayat, kop sekolah terisi sendiri, dan kuota mingguan lebih banyak.
             </p>
             {auth.status !== "loading" && (
               <div>
@@ -216,7 +245,7 @@ export function Dashboard() {
             </div>
           ) : items.length === 0 ? (
             <p className="px-5 pb-5 text-[14.5px] leading-relaxed text-ink-soft lg:px-10">
-              Belum ada soal. Soal yang Anda buat akan muncul di sini, siap dibuka lagi kapan saja.
+              Belum ada dokumen. Soal dan RPM yang Anda buat akan muncul di sini, siap dibuka lagi kapan saja.
             </p>
           ) : (
             <ul className="border-t border-line">

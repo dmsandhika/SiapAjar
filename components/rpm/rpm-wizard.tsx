@@ -4,9 +4,11 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { MAPEL_LAIN } from "@/lib/data/mapel";
 import { useHak } from "@/lib/hak-client";
+import { useAuth } from "@/lib/supabase/auth-store";
 import { notif } from "@/lib/notif";
-import { rpmInputSchema, type RpmDokumen, type RpmInput } from "@/lib/rpm/schemas";
-import { formRpmAwal, RpmForm, type FormRpm } from "./rpm-form";
+import { segarkanKuota, useKuota } from "@/lib/kuota-client";
+import { bentukRpmDokumen, rpmInputSchema, type RpmDokumen, type RpmInput } from "@/lib/rpm/schemas";
+import { formDariInput, formRpmAwal, RpmForm, type FormRpm } from "./rpm-form";
 import { RpmLoading, RpmPreview } from "./rpm-preview";
 import { RpmTerkunci } from "./rpm-terkunci";
 import { RpmUnduh } from "./rpm-unduh";
@@ -21,26 +23,32 @@ function bacaSementara(): { input: RpmInput; hasil: RpmDokumen } | null {
     if (!mentah) return null;
     const j = JSON.parse(mentah) as { input?: unknown; hasil?: RpmDokumen };
     const input = rpmInputSchema.safeParse(j.input);
-    if (!input.success || !j.hasil || !Array.isArray(j.hasil.pertemuan)) return null;
+    if (!input.success || !bentukRpmDokumen(j.hasil)) return null;
     return { input: input.data, hasil: j.hasil };
   } catch {
     return null;
   }
 }
 
-export function RpmWizard() {
+/** `awal`: RPM yang dibuka dari Riwayat (pratinjau langsung tampil, form terisi dari masukan yang tersimpan). */
+export function RpmWizard({ awal }: { awal?: { input: RpmInput; hasil: RpmDokumen } }) {
   const hak = useHak();
-  const [form, setForm] = useState<FormRpm>(() => formRpmAwal());
-  const [hasil, setHasil] = useState<RpmDokumen | null>(null);
-  const [dipakai, setDipakai] = useState<RpmInput | null>(null);
+  const auth = useAuth();
+  const kuota = useKuota();
+  const [form, setForm] = useState<FormRpm>(() => (awal ? formDariInput(awal.input) : formRpmAwal()));
+  const [hasil, setHasil] = useState<RpmDokumen | null>(awal?.hasil ?? null);
+  const [dipakai, setDipakai] = useState<RpmInput | null>(awal?.input ?? null);
+  // true = tersimpan di Riwayat, false = login tetapi gagal tersimpan, null = tidak berlaku (tamu atau belum membuat).
+  const [tersimpan, setTersimpan] = useState<boolean | null>(awal ? true : null);
   // Permintaan yang sedang diproses: dipisah dari `dipakai` (hasil terakhir) supaya info layar memuat tidak salah.
   const [sedang, setSedang] = useState<RpmInput | null>(null);
-  const [step, setStep] = useState<Step>(1);
+  const [step, setStep] = useState<Step>(awal ? 2 : 1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Pulihkan hasil sementara (di callback, bukan langsung di efek).
   useEffect(() => {
+    if (awal) return;
     void Promise.resolve().then(() => {
       const s = bacaSementara();
       if (!s) return;
@@ -48,7 +56,7 @@ export function RpmWizard() {
       setDipakai(s.input);
       setStep(2);
     });
-  }, []);
+  }, [awal]);
 
   useEffect(() => {
     if (window.matchMedia("(min-width: 1024px)").matches) return;
@@ -88,7 +96,7 @@ export function RpmWizard() {
         body: JSON.stringify(input),
         signal: AbortSignal.timeout(65_000),
       });
-      const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: RpmDokumen; error?: string } | null;
+      const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: RpmDokumen; error?: string; tersimpan?: boolean } | null;
       if (!res.ok || !json?.ok || !json.data) {
         setError(json?.error ?? "Gagal membuat RPM. Coba lagi.");
         setStep(1);
@@ -96,6 +104,7 @@ export function RpmWizard() {
       }
       setHasil(json.data);
       setDipakai(input);
+      setTersimpan(json.tersimpan === true ? true : auth.status === "in" ? false : null);
       try {
         sessionStorage.setItem(KUNCI_SEMENTARA, JSON.stringify({ input, hasil: json.data }));
       } catch {}
@@ -106,6 +115,7 @@ export function RpmWizard() {
       setStep(1);
     } finally {
       setLoading(false);
+      segarkanKuota(); // jatah terpotong saat berhasil, dikembalikan saat gagal: angka di layar ikut berubah
     }
   }
 
@@ -131,7 +141,7 @@ export function RpmWizard() {
       <div className="flex flex-1 flex-col lg:flex-row">
         <section aria-label="Form RPM" className={`${step === 1 ? "block" : "hidden"} lg:block lg:w-[420px] lg:shrink-0 lg:border-r-[1.5px] lg:border-ink`}>
           <h1 className="hidden border-b-[1.5px] border-ink px-7 pt-[22px] pb-[18px] text-[28px] font-black font-stretch-[70%] uppercase lg:block">Buat RPM</h1>
-          <RpmForm value={form} onChange={(f) => { setForm(f); setError(null); }} onSubmit={submit} loading={loading} error={error} hasResult={hasil !== null} />
+          <RpmForm value={form} onChange={(f) => { setForm(f); setError(null); }} onSubmit={submit} loading={loading} error={error} hasResult={hasil !== null} kuota={kuota} />
         </section>
 
         <section aria-label={step === 3 ? "Kop dan unduh" : "Pratinjau RPM"} className={`${step >= 2 ? "flex" : "hidden"} min-w-0 flex-1 flex-col lg:flex lg:bg-desk`}>
@@ -140,7 +150,7 @@ export function RpmWizard() {
           ) : step === 3 && hasil ? (
             <RpmUnduh hasil={hasil} onBack={() => setStep(2)} />
           ) : hasil ? (
-            <RpmPreview hasil={hasil} meta={meta} onNext={() => setStep(3)} />
+            <RpmPreview hasil={hasil} meta={meta} tersimpan={tersimpan} onNext={() => setStep(3)} />
           ) : (
             <p className="hidden px-8 py-10 text-sm text-muted lg:block">Isi form di kiri, lalu pratinjau RPM tampil di sini.</p>
           )}

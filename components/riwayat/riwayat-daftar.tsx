@@ -8,7 +8,7 @@ import { BarisRiwayat } from "./baris-riwayat";
 
 const pesanCls = "px-5 py-8 text-[15px] leading-relaxed text-ink-soft lg:px-10";
 
-/** Halaman Riwayat: semua soal yang pernah dibuat di akun ini. */
+/** Halaman Riwayat: soal dan RPM yang pernah dibuat di akun ini. */
 export function RiwayatDaftar() {
   const { state, hapus } = useRiwayat();
 
@@ -30,8 +30,8 @@ export function RiwayatDaftar() {
     return (
       <div className={pesanCls}>
         <p className="max-w-[520px]">
-          Soal yang Anda buat tersimpan otomatis di sini jika Anda masuk dengan akun. Tanpa akun, soal
-          tetap bisa dibuat dan diunduh, tetapi tidak disimpan.
+          Soal dan RPM yang Anda buat tersimpan otomatis di sini jika Anda masuk dengan akun. Tanpa akun,
+          dokumen tetap bisa dibuat dan diunduh, tetapi tidak disimpan.
         </p>
         <div className="mt-5">
           <TombolMasuk next="/riwayat" />
@@ -51,7 +51,7 @@ export function RiwayatDaftar() {
   if (state.items.length === 0) {
     return (
       <div className={pesanCls}>
-        <p>Belum ada soal tersimpan. Soal yang Anda buat akan muncul di sini.</p>
+        <p>Belum ada dokumen tersimpan. Soal dan RPM yang Anda buat akan muncul di sini.</p>
         <Link
           href="/soal"
           className="tekan mt-5 inline-flex h-11 items-center border-[1.5px] border-ink bg-pen px-5 text-[15px] font-bold text-white hover:bg-pen-dark hover:text-white"
@@ -70,7 +70,7 @@ export function RiwayatDaftar() {
         ))}
       </ul>
       <p className="px-5 py-4 text-[13px] text-muted lg:px-10">
-        Menyimpan 30 soal terakhir; yang lebih lama dihapus otomatis.
+        Menyimpan 30 soal dan 30 RPM terakhir; yang lebih lama dihapus otomatis.
       </p>
     </>
   );

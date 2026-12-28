@@ -10,30 +10,34 @@ export function BarisRiwayat({
   onHapus,
 }: {
   item: RingkasanRiwayat;
-  onHapus?: (id: string) => Promise<boolean>;
+  onHapus?: (item: RingkasanRiwayat) => Promise<boolean>;
 }) {
+  const rpm = item.jenis === "rpm";
   async function hapus() {
     if (!onHapus) return;
     const ya = await konfirmasi({
-      judul: "Hapus soal ini?",
+      judul: rpm ? "Hapus RPM ini?" : "Hapus soal ini?",
       isi: `"${item.judul}" akan dihapus dari Riwayat dan tidak bisa dikembalikan. File Word yang sudah Anda unduh tidak terpengaruh.`,
       ya: "Ya, hapus",
       bahaya: true,
     });
     if (!ya) return;
-    if (await onHapus(item.id)) notif.sukses("Soal dihapus dari Riwayat.");
+    if (await onHapus(item)) notif.sukses(rpm ? "RPM dihapus dari Riwayat." : "Soal dihapus dari Riwayat.");
     else notif.galat("Gagal menghapus. Coba lagi.");
   }
 
   return (
     <li className="flex items-stretch border-b border-line">
       <Link
-        href={`/riwayat/buka?id=${item.id}`}
+        href={`/riwayat/buka?id=${item.id}${rpm ? "&jenis=rpm" : ""}`}
         className="flex min-w-0 flex-1 flex-col gap-1 px-5 py-3.5 text-ink hover:bg-pen-tint hover:text-ink lg:px-10 lg:py-4"
       >
-        <span className="truncate text-[17px] font-bold">{item.judul}</span>
+        <span className="flex min-w-0 items-center gap-2">
+          {rpm && <span className="shrink-0 border-[1.5px] border-ink px-1.5 py-px font-mono text-[11px] font-semibold uppercase">RPM</span>}
+          <span className="truncate text-[17px] font-bold">{item.judul}</span>
+        </span>
         <span className="truncate text-[13.5px] text-ink-soft">
-          {item.mapel} · {item.jenjang} {item.kelas} · {item.jumlah} soal
+          {item.mapel} · {item.jenjang} {item.kelas} · {item.jumlah} {rpm ? "pertemuan" : "soal"}
         </span>
         <span className="font-mono text-xs text-muted">{formatWaktu(item.created_at)}</span>
       </Link>

@@ -2,11 +2,15 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { makeSoalOutputSchema, soalInputSchema, type SoalInput, type SoalOutput } from "@/lib/schemas";
+import { bentukRpmDokumen, rpmInputSchema, type RpmDokumen, type RpmInput } from "@/lib/rpm/schemas";
 import { getBrowserClient } from "@/lib/supabase/client";
 import { useAuth } from "@/lib/supabase/auth-store";
 
+export type JenisRiwayat = "soal" | "rpm";
+
 export type RingkasanRiwayat = {
   id: string;
+  jenis: JenisRiwayat;
   judul: string;
   mapel: string;
   jenjang: string;
@@ -18,17 +22,22 @@ export type RingkasanRiwayat = {
 
 const KOLOM = "id,judul,mapel,jenjang,kelas,topik,jumlah,created_at";
 
-/** Daftar riwayat milik pengguna yang login (RLS membatasi ke baris sendiri). `null` = gagal membaca. */
+const TABEL: Record<JenisRiwayat, string> = { soal: "soal_tersimpan", rpm: "rpm_tersimpan" };
+
+/**
+ * Daftar riwayat milik pengguna yang login (RLS membatasi ke baris sendiri): soal dan RPM, terbaru dulu.
+ * `null` = gagal membaca soal. RPM yang gagal dibaca (mis. tabel belum dibuat) dianggap kosong supaya soal tetap tampil.
+ */
 export async function daftarRiwayat(limit = 30): Promise<RingkasanRiwayat[] | null> {
   const supabase = getBrowserClient();
   if (!supabase) return null;
-  const { data, error } = await supabase
-    .from("soal_tersimpan")
-    .select(KOLOM)
-    .order("created_at", { ascending: false })
-    .limit(limit);
-  if (error) return null;
-  return data as RingkasanRiwayat[];
+  const ambil = (jenis: JenisRiwayat) =>
+    supabase.from(TABEL[jenis]).select(KOLOM).order("created_at", { ascending: false }).limit(limit);
+  const [soal, rpm] = await Promise.all([ambil("soal"), ambil("rpm")]);
+  if (soal.error) return null;
+  const a = (soal.data as Omit<RingkasanRiwayat, "jenis">[]).map((r) => ({ ...r, jenis: "soal" as const }));
+  const b = rpm.error ? [] : (rpm.data as Omit<RingkasanRiwayat, "jenis">[]).map((r) => ({ ...r, jenis: "rpm" as const }));
+  return [...a, ...b].sort((x, y) => (x.created_at < y.created_at ? 1 : -1)).slice(0, limit);
 }
 
 export type HasilBuka =
@@ -54,10 +63,26 @@ export async function bukaRiwayat(id: string): Promise<HasilBuka> {
   return { status: "ok", input: input.data, hasil: hasil.data };
 }
 
-export async function hapusRiwayat(id: string): Promise<boolean> {
+export type HasilBukaRpm =
+  | { status: "ok"; input: RpmInput; hasil: RpmDokumen }
+  | { status: "tidak-ada" }
+  | { status: "galat" };
+
+export async function bukaRiwayatRpm(id: string): Promise<HasilBukaRpm> {
+  const supabase = getBrowserClient();
+  if (!supabase) return { status: "galat" };
+  const { data, error } = await supabase.from("rpm_tersimpan").select("input,hasil").eq("id", id).maybeSingle();
+  if (error) return { status: error.code === "22P02" ? "tidak-ada" : "galat" };
+  if (!data) return { status: "tidak-ada" };
+  const input = rpmInputSchema.safeParse(data.input);
+  if (!input.success || !bentukRpmDokumen(data.hasil)) return { status: "galat" };
+  return { status: "ok", input: input.data, hasil: data.hasil };
+}
+
+export async function hapusRiwayat(id: string, jenis: JenisRiwayat = "soal"): Promise<boolean> {
   const supabase = getBrowserClient();
   if (!supabase) return false;
-  const { data, error } = await supabase.from("soal_tersimpan").delete().eq("id", id).select("id");
+  const { data, error } = await supabase.from(TABEL[jenis]).delete().eq("id", id).select("id");
   return !error && (data?.length ?? 0) > 0;
 }
 
@@ -86,8 +111,9 @@ export function useRiwayat(limit = 30) {
     };
   }, [masuk, limit]);
 
-  const hapus = useCallback(async (id: string) => {
-    const ok = await hapusRiwayat(id);
+  const hapus = useCallback(async (item: Pick<RingkasanRiwayat, "id" | "jenis">) => {
+    const { id } = item;
+    const ok = await hapusRiwayat(id, item.jenis);
     if (ok) {
       setHasil((s) => (s?.status === "ok" ? { status: "ok", items: s.items.filter((x) => x.id !== id) } : s));
     }

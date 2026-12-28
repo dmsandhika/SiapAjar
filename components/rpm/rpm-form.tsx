@@ -1,6 +1,8 @@
 "use client";
 
 import { JENJANG, KELAS_PER_JENJANG, MAPEL_LAIN, MAPEL_PER_JENJANG, type Jenjang } from "@/lib/data/mapel";
+import type { Kuota } from "@/lib/kuota-client";
+import type { RpmInput } from "@/lib/rpm/schemas";
 import { CP_MAKS, DIMENSI_PROFIL, JP_MAKS, MENIT_JP_AWAL, MODEL_PEMBELAJARAN, PERTEMUAN_MAKS, type DimensiProfil } from "@/lib/rpm/fase";
 import { SumberRpm } from "./sumber-rpm";
 
@@ -46,6 +48,28 @@ export function formRpmAwal(sekarang = new Date()): FormRpm {
   };
 }
 
+/** Isian form dari masukan yang tersimpan (untuk "Buat ulang" setelah membuka RPM dari riwayat). */
+export function formDariInput(i: RpmInput): FormRpm {
+  const dikenal = MAPEL_PER_JENJANG[i.jenjang].includes(i.mapel);
+  return {
+    jenjang: i.jenjang,
+    kelas: i.kelas,
+    mapel: dikenal ? i.mapel : MAPEL_LAIN,
+    mapelLain: dikenal ? "" : i.mapel,
+    topik: i.topik,
+    semester: i.semester,
+    tahunAjaran: i.tahunAjaran,
+    jumlahPertemuan: i.jumlahPertemuan,
+    jpPerPertemuan: i.jpPerPertemuan,
+    menitPerJp: String(i.menitPerJp),
+    cp: i.capaianPembelajaran,
+    kondisiMurid: i.kondisiMurid,
+    sarana: i.sarana,
+    model: i.model,
+    dimensi: [...i.dimensi],
+  };
+}
+
 const labelCls = "font-mono text-xs font-semibold tracking-[0.5px] uppercase";
 const underlineCls = "h-[46px] w-full border-0 border-b-2 border-ink bg-transparent p-0 text-lg font-semibold text-ink outline-none focus:border-pen";
 const areaCls = "w-full resize-y border-0 border-b-2 border-ink bg-transparent p-0 py-1 text-base leading-snug text-ink outline-none placeholder:text-bubble focus:border-pen";
@@ -70,7 +94,9 @@ function Angka({ id, label, nilai, min, maks, satuan, onChange }: { id: string; 
   );
 }
 
-export function RpmForm({ value, onChange, onSubmit, loading, error, hasResult }: { value: FormRpm; onChange: (f: FormRpm) => void; onSubmit: () => void; loading: boolean; error: string | null; hasResult: boolean }) {
+export function RpmForm({ value, onChange, onSubmit, loading, error, hasResult, kuota }: { value: FormRpm; onChange: (f: FormRpm) => void; onSubmit: () => void; loading: boolean; error: string | null; hasResult: boolean; kuota: Kuota | null }) {
+  const sisa = kuota ? Math.max(0, kuota.rpm.batas - kuota.rpm.terpakai) : null;
+  const habis = sisa === 0;
   const set = <K extends keyof FormRpm>(k: K, v: FormRpm[K]) => onChange({ ...value, [k]: v });
 
   function pilihJenjang(j: Jenjang) {
@@ -201,11 +227,27 @@ export function RpmForm({ value, onChange, onSubmit, loading, error, hasResult }
       )}
 
       <div className="fixed inset-x-0 bottom-0 z-10 flex flex-col gap-2 border-t-[1.5px] border-ink bg-paper px-5 pt-3 pb-5 lg:static lg:mt-6 lg:border-t-0 lg:bg-transparent lg:p-0">
-        <button type="submit" disabled={loading} aria-busy={loading} className="flex h-[54px] cursor-pointer items-center justify-between bg-pen px-[18px] text-[19px] font-extrabold font-stretch-[75%] tracking-[0.3px] text-white uppercase hover:bg-pen-dark disabled:cursor-wait disabled:opacity-70">
+        <button type="submit" disabled={loading || habis} aria-busy={loading} className="flex h-[54px] cursor-pointer items-center justify-between bg-pen px-[18px] text-[19px] font-extrabold font-stretch-[75%] tracking-[0.3px] text-white uppercase hover:bg-pen-dark disabled:cursor-wait disabled:opacity-70">
           {loading ? "Menyusun RPM…" : hasResult ? "Buat ulang RPM" : "Buat RPM"}
           <span aria-hidden="true">{hasResult ? "↻" : "→"}</span>
         </button>
-        <span className="font-mono text-[11.5px] text-muted">{loading ? "Sedang disusun, jangan tutup halaman ini" : "± 30 detik · hasilnya masih bisa diperiksa"}</span>
+        <span className="font-mono text-[11.5px] text-muted">
+          {loading ? "Sedang disusun, jangan tutup halaman ini" : habis ? "Jatah RPM habis" : "± 30 detik · hasilnya masih bisa diperiksa"}
+        </span>
+        {kuota && (
+          <p role="status" className={`border-[1.5px] px-3 py-2 text-[13px] leading-snug ${habis ? "border-redpen bg-white text-redpen-text" : "border-line bg-white text-ink-soft"}`}>
+            {habis ? (
+              <>
+                <b>Jatah RPM {kuota.periode === "bulan" ? "bulan ini" : "minggu ini"} habis ({kuota.rpm.batas} dari {kuota.rpm.batas}).</b> Terisi lagi {kuota.periode === "bulan" ? "30" : "7"} hari setelah pemakaian pertama.
+                {kuota.paketBawaan || kuota.paketNama === null ? " Naik paket untuk jatah lebih banyak." : ""}
+              </>
+            ) : (
+              <>
+                Jatah RPM: <b>{sisa} dari {kuota.rpm.batas} tersisa</b> {kuota.periode === "bulan" ? "bulan ini" : "minggu ini"}. Satu kali buat RPM memakai 1 jatah, berapa pun jumlah pertemuannya.
+              </>
+            )}
+          </p>
+        )}
       </div>
     </form>
   );

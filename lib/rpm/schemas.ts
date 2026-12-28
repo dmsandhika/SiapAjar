@@ -204,3 +204,24 @@ export const pertemuanJsonSchema = pertemuanJson;
 /** Satu panggilan untuk dokumen kecil: rangka + semua pertemuan. */
 export const rpmUtuhJson = obj({ ...rangkaProps, pertemuan: arr(pertemuanJson) });
 export const rpmUtuhSchema = rangkaSchema.extend({ pertemuan: z.array(pertemuanSchema).min(1).max(PERTEMUAN_MAKS) });
+
+/** Pemeriksaan bentuk dokumen RPM yang disimpan (sementara di tab atau di riwayat); skema bisa berubah sejak disimpan. */
+export function bentukRpmDokumen(x: unknown): x is RpmDokumen {
+  const d = x as Partial<RpmDokumen> | null;
+  return (
+    !!d &&
+    typeof d === "object" &&
+    !!d.identitas &&
+    typeof d.capaianPembelajaran === "string" &&
+    !!d.asesmenAwal &&
+    !!d.praktik &&
+    !!d.lingkungan &&
+    Array.isArray(d.dimensi) &&
+    Array.isArray(d.tujuan) &&
+    Array.isArray(d.pertemuan) &&
+    d.pertemuan.every((p) => Array.isArray(p?.langkah)) &&
+    Array.isArray(d.asesmen) &&
+    Array.isArray(d.catatan) &&
+    Array.isArray(d.peringatan)
+  );
+}

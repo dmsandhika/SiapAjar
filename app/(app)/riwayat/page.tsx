@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { RiwayatDaftar } from "@/components/riwayat/riwayat-daftar";
 
-export const metadata: Metadata = { title: "Riwayat soal — SiapAjar" };
+export const metadata: Metadata = { title: "Riwayat — SiapAjar" };
 
 export default function RiwayatPage() {
   return (
@@ -16,7 +16,7 @@ export default function RiwayatPage() {
           ←
         </Link>
         <h1 className="flex-1 text-xl font-extrabold font-stretch-[75%] uppercase lg:text-[28px] lg:font-black lg:font-stretch-[70%]">
-          Riwayat soal
+          Riwayat
         </h1>
       </header>
       <RiwayatDaftar />
