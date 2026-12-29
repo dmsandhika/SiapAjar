@@ -1,9 +1,10 @@
 import { gagal as fail, gerbangKuota } from "@/lib/akses-soal";
-import { AiError, generateJson } from "@/lib/ai";
+import { AiError, anggaranDari, generateJson } from "@/lib/ai";
 import { buildUnitPrompt } from "@/lib/prompts/soal";
 import { aktifkanReferralBila } from "@/lib/referral";
 import { simpanRiwayat } from "@/lib/riwayat";
 import { AMBANG_PARALEL, komposisiUnit, mergeResults, planUnits } from "@/lib/soal-plan";
+import { jalankanDenganUlang } from "@/lib/ulang-bagian";
 import {
   makeSoalOutputSchema,
   soalInputSchema,
@@ -12,7 +13,11 @@ import {
 
 export const maxDuration = 60;
 
+/** Ulangi bagian yang gagal hanya bila sisa waktu masih sekitar segini (satu bagian dokumen besar butuh ±15-28 dtk). */
+const SISA_ULANG_MS = 12_000;
+
 export async function POST(request: Request) {
+  const mulai = Date.now();
   const gerbang = await gerbangKuota(request, "soal");
   if ("response" in gerbang) return gerbang.response;
   const { user, kembalikan, maksSoal, paketNama } = gerbang;
@@ -44,8 +49,9 @@ export async function POST(request: Request) {
     // Dokumen kecil: satu panggilan (hemat permintaan ke AI). Dokumen besar (lihat AMBANG_PARALEL),
     // atau SOAL_PARALEL=1: dipecah jadi beberapa panggilan paralel agar selesai dalam batas waktu.
     const paralel = process.env.SOAL_PARALEL === "1" || input.jumlah > AMBANG_PARALEL;
-    const hasil = await Promise.all(
-      planUnits(input, { paralel }).map((unit) => {
+    const hasil = await jalankanDenganUlang(
+      planUnits(input, { paralel }),
+      (unit) => {
         const schema = makeSoalOutputSchema({
           ...input,
           jumlah: unit.jumlah,
@@ -57,8 +63,16 @@ export async function POST(request: Request) {
           responseSchema: soalResponseSchema,
           validate: (raw) => schema.parse(raw),
           size: unit.jumlah,
+          // Waktu dihitung sejak permintaan masuk (gerbang kuota ikut memakan waktu), bukan sejak panggilan AI.
+          budgetMs: anggaranDari(mulai),
         });
-      }),
+      },
+      {
+        // Satu bagian gagal tidak membuang bagian lain yang sudah jadi: hanya bagian itu diulang bila waktu cukup.
+        bisaUlang: (e) => e instanceof AiError && (e.code === "INVALID_OUTPUT" || e.code === "UPSTREAM"),
+        sisaMs: () => anggaranDari(mulai),
+        minSisaMs: SISA_ULANG_MS,
+      },
     );
     const data = mergeResults(hasil);
     // Guru yang login: simpan otomatis ke riwayat akunnya.

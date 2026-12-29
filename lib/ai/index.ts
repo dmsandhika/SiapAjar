@@ -20,6 +20,13 @@ const TOTAL_BUDGET_MS = 55_000;
 /** Sisa waktu minimum agar percobaan berikutnya masih layak dicoba. */
 const MIN_REMAINING_MS = 3_000;
 
+/**
+ * Sisa anggaran waktu rantai AI bila route sudah berjalan sejak `mulai`. Gerbang kuota (cek login, hak, batas
+ * pemakaian) ikut memakan waktu dan batas Vercel dihitung dari awal permintaan, jadi anggaran dihitung dari sana,
+ * bukan dari saat panggilan AI dimulai. Selalu ada sedikit sisa agar ada waktu menjawab dengan pesan yang jelas.
+ */
+export const anggaranDari = (mulai: number) => Math.max(5_000, TOTAL_BUDGET_MS - (Date.now() - mulai));
+
 /** Koneksi satu penyedia dari konfigurasi (tanpa memeriksa aktif/tidaknya). */
 export function koneksiPenyedia(p: Penyedia, k: KonfigAi): Connection[] {
   switch (p) {

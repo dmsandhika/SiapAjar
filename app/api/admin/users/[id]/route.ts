@@ -85,6 +85,7 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
         for (const periode of ["minggu", "bulan"] as const) {
           await resetUsage(kunciPakai("soal", id, "", periode));
           await resetUsage(kunciPakai("ganti", id, "", periode));
+          await resetUsage(kunciPakai("rpm", id, "", periode));
         }
         break;
       case "hapus": {

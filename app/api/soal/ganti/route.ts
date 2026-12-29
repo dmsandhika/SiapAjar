@@ -1,5 +1,5 @@
 import { gagal, gerbangKuota } from "@/lib/akses-soal";
-import { AiError, generateJson } from "@/lib/ai";
+import { AiError, anggaranDari, generateJson } from "@/lib/ai";
 import { isHots } from "@/lib/kisi-kisi";
 import { buildGantiPrompt } from "@/lib/prompts/soal";
 import { gantiInputSchema, makeSoalOutputSchema, soalResponseSchema } from "@/lib/schemas";
@@ -8,6 +8,7 @@ export const maxDuration = 60;
 
 /** Buat ulang SATU soal (jenis dan kelompok levelnya tetap). Memakai kuota "ganti", bukan kuota dokumen. */
 export async function POST(request: Request) {
+  const mulai = Date.now();
   const gerbang = await gerbangKuota(request, "ganti");
   if ("response" in gerbang) return gerbang.response;
   const { kembalikan } = gerbang;
@@ -47,6 +48,7 @@ export async function POST(request: Request) {
         return out;
       },
       size: 1,
+      budgetMs: anggaranDari(mulai),
     });
     return Response.json({ ok: true, soal: hasil.soal[0] });
   } catch (err) {

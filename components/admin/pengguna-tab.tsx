@@ -81,30 +81,34 @@ function Kelola({
     <div className="flex flex-col gap-4 border-t border-line bg-pen-tint p-4">
       <PaketPengguna userId={u.id} email={u.email} onBerubah={onPaketBerubah} />
       <div className="flex flex-wrap items-end gap-3">
-        <div className="flex flex-col gap-1">
-          <label htmlFor={`kuota-${u.id}`} className="font-mono text-xs font-semibold uppercase">
-            Kuota khusus per 7 hari
-          </label>
-          <input
-            id={`kuota-${u.id}`}
-            inputMode="numeric"
-            value={kuota}
-            onChange={(e) => setKuota(e.target.value.replace(/\D/g, ""))}
-            disabled={penagihanAktif}
-            placeholder={penagihanAktif ? "ikut paket" : `ikut umum (${kuotaUmum})`}
-            className="h-9 w-48 border-[1.5px] border-ink bg-white px-2 text-base font-semibold outline-none focus:border-pen"
-          />
-        </div>
-        <button type="button" disabled={busy || penagihanAktif} onClick={simpanKuota} className={btn}>
-          Simpan kuota
-        </button>
+        {/* Kuota khusus hanya berlaku saat penagihan mati (masa beta). Dengan penagihan, jatah mengikuti paket. */}
+        {!penagihanAktif && (
+          <>
+            <div className="flex flex-col gap-1">
+              <label htmlFor={`kuota-${u.id}`} className="font-mono text-xs font-semibold uppercase">
+                Kuota khusus per 7 hari
+              </label>
+              <input
+                id={`kuota-${u.id}`}
+                inputMode="numeric"
+                value={kuota}
+                onChange={(e) => setKuota(e.target.value.replace(/\D/g, ""))}
+                placeholder={`ikut umum (${kuotaUmum})`}
+                className="h-9 w-48 border-[1.5px] border-ink bg-white px-2 text-base font-semibold outline-none focus:border-pen"
+              />
+            </div>
+            <button type="button" disabled={busy} onClick={simpanKuota} className={btn}>
+              Simpan kuota
+            </button>
+          </>
+        )}
         <button type="button" disabled={busy} onClick={() => void jalankan({ aksi: "reset_pemakaian" })} className={btn}>
           Reset pemakaian
         </button>
       </div>
 
       {penagihanAktif && (
-        <p className="-mt-2 text-xs text-muted">Penagihan aktif: jatah mengikuti paket, kuota khusus tidak dipakai. Ubah lewat Beri paket.</p>
+        <p className="-mt-2 text-xs text-muted">Penagihan aktif: jatah mengikuti paket. Ubah lewat Beri paket.</p>
       )}
       <div className="flex flex-wrap gap-2">
         {u.diblokir ? (
@@ -240,7 +244,7 @@ export function PenggunaTab() {
 
   return (
     <div className="flex flex-col gap-4">
-      <JudulHalaman judul="Pengguna" pengantar="Kelola akun guru: beri paket, kuota khusus, blokir, jadikan admin, atau hapus akun." />
+      <JudulHalaman judul="Pengguna" pengantar={data?.penagihanAktif === false ? "Kelola akun guru: beri paket, kuota khusus, blokir, jadikan admin, atau hapus akun." : "Kelola akun guru: beri paket, reset pemakaian, blokir, jadikan admin, atau hapus akun."} />
       <div role="tablist" aria-label="Jenis akun" className="flex w-fit border-[1.5px] border-ink">
         {TAB_PERAN.map((t, i) => {
           const on = peran === t.id;
@@ -308,7 +312,7 @@ export function PenggunaTab() {
           </p>
           {peran === "admin" && (
             <p className="max-w-[640px] text-sm text-ink-soft">
-              Admin juga memakai kuota seperti pengguna lain. Kuota khusus dan reset pemakaian tetap bisa diatur lewat Kelola.
+              Admin juga memakai kuota seperti pengguna lain. {data.penagihanAktif ? "Paket" : "Kuota khusus"} dan reset pemakaian bisa diatur lewat Kelola.
             </p>
           )}
           <ul className={`flex flex-col border-[1.5px] border-ink bg-white ${memuat ? "opacity-60" : ""}`}>

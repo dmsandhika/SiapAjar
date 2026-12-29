@@ -1,7 +1,7 @@
 import "server-only";
 import { randomInt } from "node:crypto";
 import type { Pengaturan } from "@/lib/admin-schemas";
-import { ALFABET_KODE, hitungBonus, POLA_KODE, type RincianBonus } from "@/lib/referral-hitung";
+import { ALFABET_KODE, hitungBonus, periksaKlaim, POLA_KODE, type RincianBonus } from "@/lib/referral-hitung";
 import { paketUntukUser } from "@/lib/langganan";
 import { getPengaturan } from "@/lib/settings";
 import { getAdminClient } from "@/lib/supabase/admin";
@@ -34,7 +34,7 @@ export async function ambilAtauBuatKode(userId: string): Promise<string | null> 
   return null;
 }
 
-export type StatusKlaim = "ok" | "tidak_berlaku" | "nonaktif" | "kode_salah" | "diri_sendiri" | "sudah_ada" | "galat";
+export type StatusKlaim = "ok" | "tidak_berlaku" | "nonaktif" | "kode_salah" | "diri_sendiri" | "akun_lama" | "sudah_ada" | "galat";
 
 /** Catat bahwa `userId` mendaftar lewat kode `kode`. Pengundang baru mendapat tambahan jatah setelah teman membuat soal pertamanya. */
 export async function klaimReferral(userId: string, kode: string): Promise<StatusKlaim> {
@@ -55,6 +55,26 @@ export async function klaimReferral(userId: string, kode: string): Promise<Statu
   if (balik.data) return "diri_sendiri";
   // Penagihan nyala: hanya kode milik pemegang paket yang mengizinkan referral yang berlaku.
   if (p.penagihanAktif && !(await paketUntukUser(pengundangId)).bolehReferral) return "tidak_berlaku";
+
+  // Pemeriksaan penyalahgunaan (alias email yang sama, akun lama, pengundang kebanyakan teman). Gagal membaca = ditolak.
+  try {
+    const [diundang, pengundang, jumlah] = await Promise.all([
+      db.auth.admin.getUserById(userId),
+      db.auth.admin.getUserById(pengundangId),
+      db.from("referral").select("id", { count: "exact", head: true }).eq("pengundang_id", pengundangId),
+    ]);
+    if (diundang.error || pengundang.error || jumlah.error) return "galat";
+    const tolak = periksaKlaim({
+      emailPengundang: pengundang.data.user?.email ?? "",
+      emailDiundang: diundang.data.user?.email ?? "",
+      dibuatDiundang: diundang.data.user?.created_at ?? null,
+      jumlahUndangan: jumlah.count ?? 0,
+    });
+    if (tolak) return tolak;
+  } catch (e) {
+    console.warn("[referral] gagal memeriksa klaim:", e instanceof Error ? e.message : e);
+    return "galat";
+  }
 
   const { error } = await db.from("referral").insert({ pengundang_id: pengundangId, diundang_id: userId, kode });
   if (error) return error.code === "23505" ? "sudah_ada" : "galat";
