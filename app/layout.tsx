@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Archivo, IBM_Plex_Mono, Plus_Jakarta_Sans, Tinos } from "next/font/google";
 import { ReferralHost } from "@/components/referral/referral-host";
 import { NotifHost } from "@/components/notif-host";
+import { SITUS_DESKRIPSI, SITUS_NAMA, SITUS_URL } from "@/lib/situs";
 import "./globals.css";
 
 // Archivo variable: sumbu wdth (62–125) dipakai untuk judul sempit (font-stretch).
@@ -36,9 +37,34 @@ const tinos = Tinos({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITUS_URL),
   title: "SiapAjar — Soal dan RPM untuk guru, siap unduh",
-  description:
-    "Buat soal ujian dan Rancangan Pembelajaran Mendalam (RPM) dalam hitungan menit, siap diunduh sebagai dokumen Word.",
+  description: SITUS_DESKRIPSI,
+  applicationName: SITUS_NAMA,
+  keywords: [
+    "pembuat soal ujian",
+    "soal ujian otomatis",
+    "generator soal AI",
+    "RPM pembelajaran mendalam",
+    "rencana pembelajaran mendalam",
+    "kisi-kisi soal",
+    "soal HOTS",
+    "kurikulum merdeka",
+    "perangkat ajar guru",
+  ],
+  openGraph: {
+    type: "website",
+    locale: "id_ID",
+    siteName: SITUS_NAMA,
+    url: SITUS_URL,
+    title: "SiapAjar — Soal dan RPM untuk guru, siap unduh",
+    description: SITUS_DESKRIPSI,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "SiapAjar — Soal dan RPM untuk guru, siap unduh",
+    description: SITUS_DESKRIPSI,
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

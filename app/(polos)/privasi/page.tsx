@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-export const metadata: Metadata = { title: "Privasi — SiapAjar" };
+export const metadata: Metadata = { title: "Privasi — SiapAjar", alternates: { canonical: "/privasi" } };
 
 // Ringkasan apa adanya tentang data yang diproses aplikasi ini. Perbarui bila fiturnya berubah.
 export default function PrivasiPage() {

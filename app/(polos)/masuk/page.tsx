@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { MasukForm } from "@/components/auth/masuk-form";
 
-export const metadata: Metadata = { title: "Masuk atau daftar — SiapAjar" };
+export const metadata: Metadata = { title: "Masuk atau daftar — SiapAjar", robots: { index: false, follow: false } };
 
 export default function MasukPage() {
   return (

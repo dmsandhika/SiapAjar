@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/logo";
@@ -7,6 +8,7 @@ import { LayarPembuka } from "@/components/landing/layar-pembuka";
 import { NavAksi } from "@/components/landing/nav-aksi";
 import { Teks } from "@/components/landing/teks";
 import { Pengumuman } from "@/components/pengumuman";
+import { SITUS_DESKRIPSI, SITUS_NAMA, SITUS_URL } from "@/lib/situs";
 
 // Landing page. Rujukan: canvas "SiapAjar UI", halaman "Landing page".
 // Bagian harga memuat paket sungguhan bila penagihan nyala; bila tidak, hanya catatan bahwa harga belum ditetapkan.
@@ -80,9 +82,29 @@ const Bulatan = ({ on = false }: { on?: boolean }) => (
   <span aria-hidden="true" className={`size-4 shrink-0 rounded-full ${on ? "bg-pen" : "box-border border-[1.5px] border-bubble"}`} />
 );
 
+export const metadata: Metadata = { alternates: { canonical: "/" } };
+
+// Data terstruktur untuk mesin pencari. Tanpa harga atau penilaian: keduanya belum tetap, jadi tidak dicantumkan.
+const DATA_TERSTRUKTUR = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: SITUS_NAMA,
+  url: SITUS_URL,
+  description: SITUS_DESKRIPSI,
+  applicationCategory: "EducationalApplication",
+  operatingSystem: "Web",
+  inLanguage: "id-ID",
+  audience: { "@type": "EducationalAudience", educationalRole: "teacher" },
+};
+
 export default function Landing() {
   return (
     <LandingMotion>
+    <script
+      type="application/ld+json"
+      // "<" di-escape agar isi JSON tidak bisa menutup tag script.
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(DATA_TERSTRUKTUR).replace(/</g, "\\u003c") }}
+    />
     <div className="flex-1 overflow-x-clip bg-white font-logo text-ink">
       <LayarPembuka />
       <Pengumuman />

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { AturPasswordForm } from "@/components/auth/atur-password-form";
 
-export const metadata: Metadata = { title: "Atur password — SiapAjar" };
+export const metadata: Metadata = { title: "Atur password — SiapAjar", robots: { index: false, follow: false } };
 
 export default function AturPasswordPage() {
   return (
