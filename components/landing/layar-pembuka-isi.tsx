@@ -11,13 +11,15 @@ const SUDAH = [
   "Paket soal A dan B",
   "Unduh Word dan PDF dengan kop sekolah",
   "Riwayat soal tersimpan di akun",
-  "Buat RPM (Rencana Pembelajaran Mendalam), unduh Word atau PDF",
+  "Buat RPM (Rencana Pembelajaran Mendalam), edit, unduh Word atau PDF",
+  "LKPD per pertemuan dari RPM",
+  "Soal remedial dan pengayaan dari ujian yang sudah jadi",
 ] as const;
 
 const SEGERA = [
   "Koreksi LJK lewat kamera HP",
   "Analisis butir soal",
-  "Deskripsi rapor, LKPD, dan soal remedial",
+  "Deskripsi rapor",
 ] as const;
 
 function tutupPermanen() {

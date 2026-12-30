@@ -43,8 +43,6 @@ const SEGERA = [
   ["Koreksi LJK lewat kamera HP", "Foto lembar jawaban siswa, nilai keluar otomatis dari kunci soal yang Anda buat."],
   ["Analisis butir soal", "Tingkat kesukaran, daya beda, dan pengecoh dihitung otomatis; soal yang perlu diperbaiki ditandai."],
   ["Deskripsi rapor", "Kalimat deskripsi per siswa yang personal dan tidak seragam, dari nilai dan catatan singkat."],
-  ["LKPD dari RPM", "Lembar kerja siswa lengkap dengan aktivitas dan pertanyaan pemantik."],
-  ["Soal remedial dan pengayaan", "Soal baru untuk indikator yang belum tuntas, dan soal HOTS bagi yang sudah tuntas."],
 ] as const;
 
 const FAQ: readonly (readonly [ReactNode, ReactNode])[] = [
@@ -68,7 +66,7 @@ const FAQ: readonly (readonly [ReactNode, ReactNode])[] = [
       akun="Jatah akun terisi lagi 30 hari setelah pemakaian pertama. Butuh lebih banyak? Naik ke paket berbayar kapan saja. Dokumen yang sudah diunduh tetap milik Anda."
     />,
   ],
-  ["Apa saja yang sudah bisa dipakai, dan apa yang menyusul?", "Sudah bisa: pembuatan soal ujian lengkap dengan kunci dan kisi-kisi, Paket A/B, unduhan Word dan PDF, serta RPM (unduhan Word dan PDF, tersimpan di riwayat). Fitur lain ada di bagian Segera hadir."],
+  ["Apa saja yang sudah bisa dipakai, dan apa yang menyusul?", "Sudah bisa: pembuatan soal ujian lengkap dengan kunci dan kisi-kisi, Paket A/B, unduhan Word dan PDF, RPM (bisa diedit, unduhan Word dan PDF, tersimpan di riwayat), LKPD per pertemuan dari RPM, serta soal remedial dan pengayaan dari ujian yang sudah jadi. Fitur lain ada di bagian Segera hadir."],
 ] as const;
 
 function Centang({ c = "#fff", s = 18 }: { c?: string; s?: number }) {
