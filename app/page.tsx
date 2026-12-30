@@ -26,7 +26,7 @@ const MANFAAT = [
 ] as const;
 
 const FITUR: { judul: string; isi: string }[] = [
-  { judul: "RPM Pembelajaran Mendalam", isi: "Tempel CP, pilih 1 sampai 4 pertemuan. Tujuan, langkah awal–inti–penutup, dan asesmen dengan rubrik tersusun, siap diunduh sebagai Word atau PDF." },
+  { judul: "RPM Pembelajaran Mendalam", isi: "Tempel CP, pilih 1 sampai 4 pertemuan. Tujuan, langkah awal–inti–penutup, dan asesmen dengan rubrik tersusun. Bisa Anda edit, lalu diunduh sebagai Word atau PDF." },
   { judul: "Pilihan ganda, isian, esai", isi: "Campur jenis soal dalam satu dokumen, dengan pengecoh yang masuk akal." },
   { judul: "Kunci jawaban dan pembahasan", isi: "Dibuat bersamaan dengan soal, siap dibagikan setelah ujian." },
   { judul: "Kisi-kisi otomatis", isi: "Tabel level kognitif dan nomor soal tersusun sendiri dari soal yang dibuat." },

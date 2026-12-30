@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MAPEL_LAIN } from "@/lib/data/mapel";
 import { useHak } from "@/lib/hak-client";
 import { useAuth } from "@/lib/supabase/auth-store";
 import { notif } from "@/lib/notif";
 import { segarkanKuota, useKuota } from "@/lib/kuota-client";
+import { perbaruiRiwayatRpm } from "@/lib/riwayat-client";
 import { bentukRpmDokumen, rpmInputSchema, type RpmDokumen, type RpmInput } from "@/lib/rpm/schemas";
 import { formDariInput, formRpmAwal, RpmForm, type FormRpm } from "./rpm-form";
 import { RpmLoading, RpmPreview } from "./rpm-preview";
@@ -17,21 +18,27 @@ type Step = 1 | 2 | 3;
 // Hasil terakhir disimpan sementara di tab ini: muat ulang halaman tidak menghanguskan RPM yang sudah dibuat.
 const KUNCI_SEMENTARA = "siapajar:rpm:terakhir";
 
-function bacaSementara(): { input: RpmInput; hasil: RpmDokumen } | null {
+function bacaSementara(): { input: RpmInput; hasil: RpmDokumen; id: string | null } | null {
   try {
     const mentah = sessionStorage.getItem(KUNCI_SEMENTARA);
     if (!mentah) return null;
-    const j = JSON.parse(mentah) as { input?: unknown; hasil?: RpmDokumen };
+    const j = JSON.parse(mentah) as { input?: unknown; hasil?: RpmDokumen; id?: unknown };
     const input = rpmInputSchema.safeParse(j.input);
     if (!input.success || !bentukRpmDokumen(j.hasil)) return null;
-    return { input: input.data, hasil: j.hasil };
+    return { input: input.data, hasil: j.hasil, id: typeof j.id === "string" ? j.id : null };
   } catch {
     return null;
   }
 }
 
+function simpanSementara(input: RpmInput, hasil: RpmDokumen, id: string | null) {
+  try {
+    sessionStorage.setItem(KUNCI_SEMENTARA, JSON.stringify({ input, hasil, id }));
+  } catch {}
+}
+
 /** `awal`: RPM yang dibuka dari Riwayat (pratinjau langsung tampil, form terisi dari masukan yang tersimpan). */
-export function RpmWizard({ awal }: { awal?: { input: RpmInput; hasil: RpmDokumen } }) {
+export function RpmWizard({ awal }: { awal?: { id: string; input: RpmInput; hasil: RpmDokumen } }) {
   const hak = useHak();
   const auth = useAuth();
   const kuota = useKuota();
@@ -42,6 +49,9 @@ export function RpmWizard({ awal }: { awal?: { input: RpmInput; hasil: RpmDokume
   const [tersimpan, setTersimpan] = useState<boolean | null>(awal ? true : null);
   // Permintaan yang sedang diproses: dipisah dari `dipakai` (hasil terakhir) supaya info layar memuat tidak salah.
   const [sedang, setSedang] = useState<RpmInput | null>(null);
+  const [riwayatId, setRiwayatId] = useState<string | null>(awal?.id ?? null);
+  // Penyimpanan perubahan diurutkan agar edit beruntun tidak saling menimpa.
+  const antrianSimpan = useRef<Promise<unknown>>(Promise.resolve());
   const [step, setStep] = useState<Step>(awal ? 2 : 1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -54,6 +64,8 @@ export function RpmWizard({ awal }: { awal?: { input: RpmInput; hasil: RpmDokume
       if (!s) return;
       setHasil(s.hasil);
       setDipakai(s.input);
+      setRiwayatId(s.id);
+      setTersimpan(s.id ? true : null);
       setStep(2);
     });
   }, [awal]);
@@ -96,7 +108,7 @@ export function RpmWizard({ awal }: { awal?: { input: RpmInput; hasil: RpmDokume
         body: JSON.stringify(input),
         signal: AbortSignal.timeout(65_000),
       });
-      const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: RpmDokumen; error?: string; tersimpan?: boolean } | null;
+      const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: RpmDokumen; error?: string; tersimpan?: boolean; id?: string | null } | null;
       if (!res.ok || !json?.ok || !json.data) {
         setError(json?.error ?? "Gagal membuat RPM. Coba lagi.");
         setStep(1);
@@ -105,9 +117,9 @@ export function RpmWizard({ awal }: { awal?: { input: RpmInput; hasil: RpmDokume
       setHasil(json.data);
       setDipakai(input);
       setTersimpan(json.tersimpan === true ? true : auth.status === "in" ? false : null);
-      try {
-        sessionStorage.setItem(KUNCI_SEMENTARA, JSON.stringify({ input, hasil: json.data }));
-      } catch {}
+      const id = json.tersimpan === true && typeof json.id === "string" ? json.id : null;
+      setRiwayatId(id);
+      simpanSementara(input, json.data, id);
       if (json.data.peringatan.length > 0) notif.info("RPM sudah jadi. Ada beberapa hal yang perlu Anda periksa.");
     } catch (e) {
       const habis = e instanceof DOMException && (e.name === "TimeoutError" || e.name === "AbortError");
@@ -117,6 +129,22 @@ export function RpmWizard({ awal }: { awal?: { input: RpmInput; hasil: RpmDokume
       setLoading(false);
       segarkanKuota(); // jatah terpotong saat berhasil, dikembalikan saat gagal: angka di layar ikut berubah
     }
+  }
+
+  /** Terapkan RPM hasil edit ke layar, penyimpanan sementara tab ini, dan Riwayat. */
+  function ubahRpm(baru: RpmDokumen) {
+    setHasil(baru);
+    if (dipakai) simpanSementara(dipakai, baru, riwayatId);
+    if (!riwayatId) return;
+    const id = riwayatId;
+    antrianSimpan.current = antrianSimpan.current.then(async () => {
+      if (await perbaruiRiwayatRpm(id, baru)) {
+        setTersimpan(true);
+      } else {
+        setTersimpan(false);
+        notif.galat("Perubahan belum tersimpan di Riwayat. File yang Anda unduh tetap memakai versi terbaru.");
+      }
+    });
   }
 
   const ringkas = (i: RpmInput | null) => (i ? `${i.mapel} · ${i.jenjang} ${i.kelas} · ${i.jumlahPertemuan} pertemuan` : "");
@@ -150,7 +178,7 @@ export function RpmWizard({ awal }: { awal?: { input: RpmInput; hasil: RpmDokume
           ) : step === 3 && hasil ? (
             <RpmUnduh hasil={hasil} onBack={() => setStep(2)} />
           ) : hasil ? (
-            <RpmPreview hasil={hasil} meta={meta} tersimpan={tersimpan} onNext={() => setStep(3)} />
+            <RpmPreview hasil={hasil} meta={meta} tersimpan={tersimpan} dimensiDipilih={dipakai?.dimensi ?? []} onUbah={ubahRpm} onNext={() => setStep(3)} />
           ) : (
             <p className="hidden px-8 py-10 text-sm text-muted lg:block">Isi form di kiri, lalu pratinjau RPM tampil di sini.</p>
           )}

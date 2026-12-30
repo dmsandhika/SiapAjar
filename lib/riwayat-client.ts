@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { makeSoalOutputSchema, soalInputSchema, type SoalInput, type SoalOutput } from "@/lib/schemas";
+import { usulanDari } from "@/lib/rpm/edit";
 import { bentukRpmDokumen, rpmInputSchema, type RpmDokumen, type RpmInput } from "@/lib/rpm/schemas";
 import { getBrowserClient } from "@/lib/supabase/client";
 import { useAuth } from "@/lib/supabase/auth-store";
@@ -148,6 +149,20 @@ export async function perbaruiRiwayat(id: string, hasil: SoalOutput): Promise<bo
       method: "PATCH",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ hasil }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+/** Simpan RPM yang sudah diedit ke riwayat. Server hanya mengambil kolom teks yang boleh diubah. Gagal = false. */
+export async function perbaruiRiwayatRpm(id: string, hasil: RpmDokumen): Promise<boolean> {
+  try {
+    const res = await fetch(`/api/riwayat/${id}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ jenis: "rpm", hasil: usulanDari(hasil) }),
     });
     return res.ok;
   } catch {

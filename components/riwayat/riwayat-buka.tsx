@@ -32,7 +32,7 @@ export function RiwayatBuka() {
 
   if (hasil?.status === "ok") {
     return rpm ? (
-      <RpmWizard awal={{ input: hasil.input as RpmInput, hasil: hasil.hasil as RpmDokumen }} />
+      <RpmWizard awal={{ id, input: hasil.input as RpmInput, hasil: hasil.hasil as RpmDokumen }} />
     ) : (
       <SoalWizard awal={{ id, input: hasil.input as SoalInput, hasil: hasil.hasil as SoalOutput }} />
     );

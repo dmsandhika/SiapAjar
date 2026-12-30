@@ -47,8 +47,6 @@ export function normalisasiDurasi(langkah: Langkah[], total: number): Langkah[] 
 }
 
 export function rakitRpm(input: RpmInput, ai: Rangka & { pertemuan: Pertemuan[] }): RpmDokumen {
-  const peringatan: string[] = [];
-
   // ---- Struktur (keras)
   if (ai.pertemuan.length !== input.jumlahPertemuan) {
     throw new Error(`Jumlah pertemuan ${ai.pertemuan.length}, diminta ${input.jumlahPertemuan}`);
@@ -79,40 +77,11 @@ export function rakitRpm(input: RpmInput, ai: Rangka & { pertemuan: Pertemuan[] 
   }
   if (dimensi.length === 0) throw new Error("Dimensi profil tidak dikenal");
   const dimensiAkhir = dimensi.slice(0, 3);
-  for (const dipilih of input.dimensi) {
-    if (!dimensiAkhir.some((d) => d.dimensi === dipilih)) peringatan.push(`Dimensi “${dipilih}” yang Anda pilih belum tampak di hasil.`);
-  }
 
   // ---- Asesmen: buang rujukan tujuan yang tidak ada
   const asesmen: Asesmen[] = ai.asesmen.map((a) => ({ ...a, tujuan: a.tujuan.filter((t) => dikenal.has(t)) }));
 
-  // ---- Peringatan mutu (lunak)
-  for (const t of ai.tujuan) {
-    if (/\b(mengetahui|mengerti)\b/i.test(t.rumusan)) {
-      peringatan.push(`Tujuan ${t.id} memakai kata kerja yang kabur (“mengetahui” atau “mengerti”). Ganti dengan kata kerja yang bisa diamati.`);
-    }
-  }
-  const semuaLangkah = pertemuan.flatMap((p) => p.langkah);
-  for (const e of PENGALAMAN) {
-    if (!semuaLangkah.some((l) => l.pengalaman === e)) peringatan.push(`Pengalaman belajar “${e}” belum muncul di langkah mana pun.`);
-  }
-  for (const p of pertemuan) {
-    if (p.langkah.some((l) => l.tahap === "inti" && l.prinsip.length === 0)) {
-      peringatan.push(`Pertemuan ${p.pertemuan}: ada kegiatan inti yang belum menyebut prinsip (berkesadaran, bermakna, menggembirakan).`);
-    }
-  }
-  const inti = semuaLangkah.filter((l) => l.tahap === "inti");
-  if (inti.length > 1 && inti.every((l) => l.prinsip.length === 3)) {
-    peringatan.push("Semua kegiatan inti mencantumkan ketiga prinsip sekaligus. Periksa apakah ketiganya benar-benar tampak.");
-  }
-  for (const t of ai.tujuan) {
-    if (!pertemuan.some((p) => p.tujuan.includes(t.id))) peringatan.push(`Tujuan ${t.id} belum dipakai di pertemuan mana pun.`);
-    if (!asesmen.some((a) => a.tujuan.includes(t.id))) peringatan.push(`Tujuan ${t.id} belum dinilai oleh asesmen mana pun.`);
-  }
-  if (!asesmen.some((a) => a.waktu === "proses")) peringatan.push("Belum ada asesmen proses pembelajaran.");
-  if (!asesmen.some((a) => a.waktu === "akhir")) peringatan.push("Belum ada asesmen akhir pembelajaran.");
-
-  return {
+  const dokumen: RpmDokumen = {
     identitas: {
       mapel: input.mapel, jenjang: input.jenjang, fase: faseDariKelas(input.jenjang, input.kelas), kelas: input.kelas,
       semester: input.semester, tahunAjaran: input.tahunAjaran, topik: input.topik, jumlahPertemuan: input.jumlahPertemuan,
@@ -130,6 +99,53 @@ export function rakitRpm(input: RpmInput, ai: Rangka & { pertemuan: Pertemuan[] 
     pertemuan,
     asesmen,
     catatan: ai.catatan,
-    peringatan,
+    peringatan: [],
   };
+  dokumen.peringatan = periksaMutu(dokumen, input.dimensi);
+  return dokumen;
+}
+
+/**
+ * Kekurangan mutu yang perlu diperiksa guru (lunak, hanya tampil di layar). Dipakai saat RPM dibuat dan dihitung ulang
+ * setelah guru mengedit, jadi daftar di layar selalu sesuai isi dokumen terbaru.
+ */
+export function periksaMutu(
+  d: Pick<RpmDokumen, "dimensi" | "tujuan" | "pertemuan" | "asesmen" | "identitas">,
+  dimensiDipilih: readonly string[],
+): string[] {
+  const peringatan: string[] = [];
+  for (const dipilih of dimensiDipilih) {
+    if (!d.dimensi.some((x) => x.dimensi === dipilih)) peringatan.push(`Dimensi “${dipilih}” yang Anda pilih belum tampak di hasil.`);
+  }
+  const { pertemuan, asesmen } = d;
+  for (const t of d.tujuan) {
+    if (/\b(mengetahui|mengerti)\b/i.test(t.rumusan)) {
+      peringatan.push(`Tujuan ${t.id} memakai kata kerja yang kabur (“mengetahui” atau “mengerti”). Ganti dengan kata kerja yang bisa diamati.`);
+    }
+  }
+  const semuaLangkah = pertemuan.flatMap((p) => p.langkah);
+  for (const e of PENGALAMAN) {
+    if (!semuaLangkah.some((l) => l.pengalaman === e)) peringatan.push(`Pengalaman belajar “${e}” belum muncul di langkah mana pun.`);
+  }
+  for (const p of pertemuan) {
+    if (p.langkah.some((l) => l.tahap === "inti" && l.prinsip.length === 0)) {
+      peringatan.push(`Pertemuan ${p.pertemuan}: ada kegiatan inti yang belum menyebut prinsip (berkesadaran, bermakna, menggembirakan).`);
+    }
+  }
+  const inti = semuaLangkah.filter((l) => l.tahap === "inti");
+  if (inti.length > 1 && inti.every((l) => l.prinsip.length === 3)) {
+    peringatan.push("Semua kegiatan inti mencantumkan ketiga prinsip sekaligus. Periksa apakah ketiganya benar-benar tampak.");
+  }
+  for (const t of d.tujuan) {
+    if (!pertemuan.some((p) => p.tujuan.includes(t.id))) peringatan.push(`Tujuan ${t.id} belum dipakai di pertemuan mana pun.`);
+    if (!asesmen.some((a) => a.tujuan.includes(t.id))) peringatan.push(`Tujuan ${t.id} belum dinilai oleh asesmen mana pun.`);
+  }
+  if (!asesmen.some((a) => a.waktu === "proses")) peringatan.push("Belum ada asesmen proses pembelajaran.");
+  if (!asesmen.some((a) => a.waktu === "akhir")) peringatan.push("Belum ada asesmen akhir pembelajaran.");
+  const seharusnya = menitPertemuan(d.identitas);
+  for (const p of pertemuan) {
+    const total = p.langkah.reduce((a, l) => a + l.durasiMenit, 0);
+    if (total !== seharusnya) peringatan.push(`Pertemuan ${p.pertemuan}: jumlah waktu ${total} menit, sedangkan alokasinya ${seharusnya} menit.`);
+  }
+  return peringatan;
 }

@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { notif } from "@/lib/notif";
 import { NAMA_TAHAP } from "@/lib/rpm/fase";
 import type { RpmDokumen } from "@/lib/rpm/schemas";
+import { RpmEdit } from "./rpm-edit";
 import { SumberRpm } from "./sumber-rpm";
 
 const TAHAPAN = [
@@ -44,8 +46,25 @@ function Baris({ label, isi }: { label: string; isi: string }) {
   );
 }
 
-export function RpmPreview({ hasil, meta, tersimpan, onNext }: { hasil: RpmDokumen; meta: string; tersimpan: boolean | null; onNext: () => void }) {
+export function RpmPreview({
+  hasil,
+  meta,
+  tersimpan,
+  dimensiDipilih,
+  onUbah,
+  onNext,
+}: {
+  hasil: RpmDokumen;
+  meta: string;
+  tersimpan: boolean | null;
+  /** Dimensi yang dipilih guru di form (untuk menghitung ulang peringatan setelah edit). */
+  dimensiDipilih: readonly string[];
+  /** RPM hasil edit; pemanggil menyimpannya (layar, sementara, Riwayat). */
+  onUbah: (baru: RpmDokumen) => void;
+  onNext: () => void;
+}) {
   const { identitas: i } = hasil;
+  const [edit, setEdit] = useState(false);
   return (
     <div className="flex flex-1 flex-col">
       <div className="flex items-center justify-between gap-3 border-b-[1.5px] border-ink bg-paper px-5 py-3 lg:px-8">
@@ -56,7 +75,7 @@ export function RpmPreview({ hasil, meta, tersimpan, onNext }: { hasil: RpmDokum
             {tersimpan === true ? " · Tersimpan di Riwayat" : tersimpan === false ? " · Belum tersimpan di Riwayat" : ""}
           </p>
         </div>
-        <button type="button" onClick={onNext} className="hidden h-11 shrink-0 cursor-pointer items-center bg-pen px-5 text-[15px] font-extrabold text-white uppercase hover:bg-pen-dark lg:flex">
+        <button type="button" onClick={onNext} disabled={edit} className="hidden h-11 shrink-0 cursor-pointer items-center bg-pen px-5 text-[15px] font-extrabold text-white uppercase hover:bg-pen-dark disabled:cursor-not-allowed disabled:opacity-50 lg:flex">
           Lanjut ke unduh →
         </button>
       </div>
@@ -80,6 +99,26 @@ export function RpmPreview({ hasil, meta, tersimpan, onNext }: { hasil: RpmDokum
             </section>
           )}
 
+          {edit ? (
+            <RpmEdit
+              hasil={hasil}
+              dimensiDipilih={dimensiDipilih}
+              onBatal={() => setEdit(false)}
+              onSimpan={(baru) => {
+                onUbah(baru);
+                setEdit(false);
+                notif.sukses("RPM diperbarui.");
+                window.scrollTo({ top: 0, behavior: "instant" });
+              }}
+            />
+          ) : (
+            <>
+          <div className="flex items-center justify-between gap-3 border border-line bg-white px-4 py-2.5">
+            <p className="text-[13.5px] leading-snug text-ink-soft">Ada yang ingin disesuaikan? Teks RPM bisa Anda edit sebelum diunduh.</p>
+            <button type="button" onClick={() => setEdit(true)} className="h-9 shrink-0 cursor-pointer border-[1.5px] border-ink bg-paper px-3 font-mono text-xs font-semibold uppercase hover:bg-pen-tint">
+              Edit RPM
+            </button>
+          </div>
           <article className="bg-white p-5 font-print ring-1 ring-line lg:p-6 xl:p-9">
             <header className="mb-5 text-center">
               <h3 className="text-[19px] font-bold tracking-wide uppercase">Rencana Pembelajaran Mendalam</h3>
@@ -169,12 +208,14 @@ export function RpmPreview({ hasil, meta, tersimpan, onNext }: { hasil: RpmDokum
               </section>
             ))}
           </article>
+            </>
+          )}
 
           <SumberRpm terbuka />
         </div>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-10 border-t-[1.5px] border-ink bg-paper px-5 pt-3 pb-5 lg:hidden">
+      <div className={`fixed inset-x-0 bottom-0 z-10 border-t-[1.5px] border-ink bg-paper px-5 pt-3 pb-5 lg:hidden ${edit ? "hidden" : ""}`}>
         <button type="button" onClick={onNext} className="flex h-[54px] w-full cursor-pointer items-center justify-between bg-pen px-[18px] text-[19px] font-extrabold font-stretch-[75%] tracking-[0.3px] text-white uppercase hover:bg-pen-dark">
           Lanjut ke unduh <span aria-hidden="true">→</span>
         </button>
