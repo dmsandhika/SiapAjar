@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { makeSoalOutputSchema, soalInputSchema, type SoalInput, type SoalOutput } from "@/lib/schemas";
+import { bentukLkpdDokumen, type LkpdDokumen } from "@/lib/lkpd/schemas";
 import { usulanDari } from "@/lib/rpm/edit";
 import { bentukRpmDokumen, rpmInputSchema, type RpmDokumen, type RpmInput } from "@/lib/rpm/schemas";
 import { getBrowserClient } from "@/lib/supabase/client";
@@ -168,4 +169,13 @@ export async function perbaruiRiwayatRpm(id: string, hasil: RpmDokumen): Promise
   } catch {
     return false;
   }
+}
+
+/** LKPD yang tersimpan untuk satu RPM di Riwayat. Gagal membaca (mis. tabel belum dibuat) dianggap belum ada. */
+export async function bacaLkpdTersimpan(rpmId: string): Promise<LkpdDokumen[]> {
+  const supabase = getBrowserClient();
+  if (!supabase) return [];
+  const { data, error } = await supabase.from("lkpd_tersimpan").select("hasil").eq("rpm_id", rpmId);
+  if (error || !data) return [];
+  return data.map((r) => r.hasil).filter(bentukLkpdDokumen).sort((a, b) => a.identitas.pertemuan - b.identitas.pertemuan);
 }

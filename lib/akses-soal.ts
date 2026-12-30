@@ -8,6 +8,12 @@ import { getPengaturan } from "@/lib/settings";
 /** Mengganti satu soal jauh lebih murah daripada membuat satu dokumen: kuotanya sendiri, kelipatan kuota mingguan. */
 export const PENGALI_GANTI = 5;
 
+/**
+ * LKPD dibuat dari RPM yang sudah ada dan satu panggilan AI saja, jauh lebih ringan daripada RPM. Tidak ada angka paket
+ * baru: jatahnya kelipatan jatah RPM (sampai 4 pertemuan per RPM), dan paket tanpa RPM otomatis tanpa LKPD.
+ */
+export const PENGALI_LKPD = 4;
+
 export function gagal(status: number, error: string, headers?: HeadersInit) {
   return Response.json({ ok: false, error }, { status, headers });
 }
@@ -20,7 +26,7 @@ export function gagal(status: number, error: string, headers?: HeadersInit) {
  */
 export async function gerbangKuota(
   request: Request,
-  jenis: "soal" | "ganti" | "rpm",
+  jenis: "soal" | "ganti" | "rpm" | "lkpd",
 ): Promise<{ user: Identitas | null; kembalikan: () => Promise<void>; maksSoal: number; paketNama: string | null } | { response: Response }> {
   const [pengaturan, user] = await Promise.all([getPengaturan(), identifikasi()]);
   const penanda = user ? await ambilPenanda(user.id) : null;
@@ -36,15 +42,16 @@ export async function gerbangKuota(
   const hak = await hakUntuk(user, penanda);
   const kunci = kunciPakai(jenis, user?.id ?? null, ip, hak.periode);
   // Bonus referral menambah jatah soal saja; RPM punya jatahnya sendiri.
-  const bonus = user && jenis !== "rpm" ? (await bonusUntuk(user.id, pengaturan, hak.bolehReferral)).total : 0;
-  const dasar = (jenis === "rpm" ? hak.kuotaRpm : hak.kuotaDasar) + bonus;
-  const batas = jenis === "ganti" ? dasar * PENGALI_GANTI : dasar;
-  if (jenis === "rpm" && batas <= 0 && hak.penagihanAktif) {
-    return { response: gagal(403, `${hak.paket ? `Paket ${hak.paket.nama}` : "Akun Anda"} belum termasuk pembuatan RPM. Naik ke paket yang menyertakan RPM.`) };
+  const bonus = user && jenis !== "rpm" && jenis !== "lkpd" ? (await bonusUntuk(user.id, pengaturan, hak.bolehReferral)).total : 0;
+  const dasar = (jenis === "rpm" || jenis === "lkpd" ? hak.kuotaRpm : hak.kuotaDasar) + bonus;
+  const batas = jenis === "ganti" ? dasar * PENGALI_GANTI : jenis === "lkpd" ? dasar * PENGALI_LKPD : dasar;
+  if ((jenis === "rpm" || jenis === "lkpd") && batas <= 0 && hak.penagihanAktif) {
+    const apa = jenis === "rpm" ? "pembuatan RPM" : "pembuatan LKPD";
+    return { response: gagal(403, `${hak.paket ? `Paket ${hak.paket.nama}` : "Akun Anda"} belum termasuk ${apa}. Naik ke paket yang menyertakan RPM.`) };
   }
   const limit = await checkRateLimit(kunci, batas, JENDELA_MS[hak.periode]);
   if (!limit.ok) {
-    const apa = jenis === "ganti" ? "ganti soal" : jenis === "rpm" ? "pembuatan RPM" : "pembuatan soal";
+    const apa = jenis === "ganti" ? "ganti soal" : jenis === "rpm" ? "pembuatan RPM" : jenis === "lkpd" ? "pembuatan LKPD" : "pembuatan soal";
     const ajakMasuk = !user && pengaturan.kuotaLogin > pengaturan.kuotaTamu && !hak.penagihanAktif;
     const pesan =
       user && hak.paket

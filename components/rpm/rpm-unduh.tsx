@@ -1,56 +1,32 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { PilihTtd } from "@/components/soal/pilih-ttd";
 import { useHak } from "@/lib/hak-client";
 import { HAK_BETA } from "@/lib/hak-schemas";
-import { muatDaftar, muatLokal } from "@/lib/kop-tersimpan";
 import { notif } from "@/lib/notif";
 import type { RpmDokumen } from "@/lib/rpm/schemas";
 import { kopSchema, type Kop } from "@/lib/schemas";
-import { getBrowserClient } from "@/lib/supabase/client";
-import { useAuth } from "@/lib/supabase/auth-store";
 import { muatTtd, simpanTtd, type JenisTtd } from "@/lib/tanda-tangan";
+import { usePakaiKop } from "./pakai-kop";
 
 type Format = "docx" | "pdf";
 const NAMA_FORMAT: Record<Format, string> = { docx: "Word", pdf: "PDF" };
 
-const KOSONG: Kop = { sekolah: "", guru: "", nip: "", kepsek: "" };
 const labelCls = "font-mono text-[11.5px] font-semibold tracking-[0.5px] uppercase";
 const inputCls = "h-10 w-full min-w-0 border-0 bg-transparent p-0 text-[17px] font-semibold text-ink outline-none placeholder:font-normal placeholder:text-bubble focus-visible:bg-pen-tint";
 
 export function RpmUnduh({ hasil, onBack }: { hasil: RpmDokumen; onBack: () => void }) {
-  const auth = useAuth();
   const hak = useHak();
   const fitur = hak ?? HAK_BETA;
-  const userId = auth.status === "in" ? auth.user.id : null;
   // Panel ini hanya dirender di klien setelah guru menekan "Lanjut ke unduh". Isian awal dari profil kop tersimpan.
-  const [kop, setKop] = useState<Kop>(() => {
-    const p = muatLokal()[0];
-    return p ? { sekolah: p.sekolah, guru: p.guru, nip: p.nip, kepsek: p.kepsek } : KOSONG;
-  });
+  const { kop, set: setKop } = usePakaiKop();
   const [ttd, setTtd] = useState<JenisTtd[]>(muatTtd);
   const [busy, setBusy] = useState<Format | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const disentuh = useRef(false);
-
-  // Sudah masuk: profil kop dari akun mengisi form, selama belum diubah.
-  useEffect(() => {
-    if (!userId) return;
-    let batal = false;
-    void muatDaftar(getBrowserClient(), userId).then((h) => {
-      const p = h.daftar[0];
-      if (batal || disentuh.current || !p) return;
-      setKop({ sekolah: p.sekolah, guru: p.guru, nip: p.nip, kepsek: p.kepsek });
-    });
-    return () => {
-      batal = true;
-    };
-  }, [userId]);
 
   const set = (k: keyof Kop, v: string) => {
-    disentuh.current = true;
-    setKop((p) => ({ ...p, [k]: v }));
+    setKop(k, v);
     setError(null);
   };
 

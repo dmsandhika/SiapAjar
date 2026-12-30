@@ -53,7 +53,7 @@ export async function hakUntuk(user: Identitas | null, penanda: Penanda | null):
 }
 
 /** Kunci hitungan pemakaian. Jatah bulanan punya kunci sendiri supaya tidak bercampur dengan hitungan mingguan. */
-export function kunciPakai(jenis: "soal" | "ganti" | "rpm", userId: string | null, ip: string, periode: PeriodeKuota): string {
+export function kunciPakai(jenis: "soal" | "ganti" | "rpm" | "lkpd", userId: string | null, ip: string, periode: PeriodeKuota): string {
   if (!userId) return `${jenis}:${ip}`;
   return periode === "bulan" ? `${jenis}-b:u:${userId}` : `${jenis}:u:${userId}`;
 }

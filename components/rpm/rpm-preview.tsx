@@ -53,6 +53,8 @@ export function RpmPreview({
   dimensiDipilih,
   onUbah,
   onNext,
+  jumlahLkpd,
+  onLkpd,
 }: {
   hasil: RpmDokumen;
   meta: string;
@@ -62,6 +64,9 @@ export function RpmPreview({
   /** RPM hasil edit; pemanggil menyimpannya (layar, sementara, Riwayat). */
   onUbah: (baru: RpmDokumen) => void;
   onNext: () => void;
+  /** Jumlah LKPD yang sudah dibuat dari RPM ini, dan pembuka halaman LKPD. */
+  jumlahLkpd: number;
+  onLkpd: () => void;
 }) {
   const { identitas: i } = hasil;
   const [edit, setEdit] = useState(false);
@@ -117,6 +122,14 @@ export function RpmPreview({
             <p className="text-[13.5px] leading-snug text-ink-soft">Ada yang ingin disesuaikan? Teks RPM bisa Anda edit sebelum diunduh.</p>
             <button type="button" onClick={() => setEdit(true)} className="h-9 shrink-0 cursor-pointer border-[1.5px] border-ink bg-paper px-3 font-mono text-xs font-semibold uppercase hover:bg-pen-tint">
               Edit RPM
+            </button>
+          </div>
+          <div className="flex items-center justify-between gap-3 border border-line bg-white px-4 py-2.5">
+            <p className="text-[13.5px] leading-snug text-ink-soft">
+              Butuh lembar kerja untuk murid? LKPD dibuat per pertemuan dari RPM ini{jumlahLkpd > 0 ? ` (${jumlahLkpd} sudah dibuat)` : ""}.
+            </p>
+            <button type="button" onClick={onLkpd} className="h-9 shrink-0 cursor-pointer border-[1.5px] border-ink bg-paper px-3 font-mono text-xs font-semibold uppercase hover:bg-pen-tint">
+              Buat LKPD
             </button>
           </div>
           <article className="bg-white p-5 font-print ring-1 ring-line lg:p-6 xl:p-9">
