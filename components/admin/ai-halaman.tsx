@@ -69,6 +69,16 @@ export function AiHalaman() {
   );
 }
 
+/** Isian siap pakai untuk router gratis OpenRouter (https://openrouter.ai/openrouter/free). */
+const PRESET_OPENROUTER_GRATIS = {
+  nama: "OpenRouter gratis",
+  url: "https://openrouter.ai/api/v1",
+  model: "openrouter/free",
+  modeJson: "object",
+  detikPerSoal: "4",
+  aktif: true,
+};
+
 function FormAi({ awal }: { awal: StatusAi }) {
   const [status, setStatus] = useState(awal);
   const [urutan, setUrutan] = useState<Penyedia[]>(awal.urutan);
@@ -284,6 +294,21 @@ function FormAi({ awal }: { awal: StatusAi }) {
                   )}
                   {p === "compat" && (
                     <>
+                      <div className="mt-3 flex flex-col gap-1.5 border-[1.5px] border-ink/30 bg-paper p-3">
+                        <div className="flex flex-wrap items-center gap-3">
+                          <button
+                            type="button"
+                            onClick={() => ubah("compat", PRESET_OPENROUTER_GRATIS)}
+                            className="h-9 cursor-pointer border-[1.5px] border-ink bg-paper px-3 text-sm font-bold text-ink hover:bg-pen-tint"
+                          >
+                            Isi untuk OpenRouter (model gratis)
+                          </button>
+                          <span className="text-[12.5px] text-muted">Mengisi nama, alamat, model, mode JSON, dan batas waktu. API key tetap diisi sendiri dari openrouter.ai.</span>
+                        </div>
+                        <p className="text-[12.5px] leading-snug text-muted">
+                          openrouter/free memilih satu model gratis secara acak di setiap permintaan, jadi mutu dan kecepatannya tidak tetap. Batas gratisnya kecil (sekitar 50 permintaan per hari bila saldo di bawah 10 kredit), dan satu dokumen bisa memakai beberapa permintaan. Paling cocok ditaruh paling bawah di urutan sebagai cadangan.
+                        </p>
+                      </div>
                       <Field id="ai-compat-nama" label="Nama tampilan" hint={`kosong = ${s.bawaan.nama}`}>
                         <input id="ai-compat-nama" value={isian.compat.nama} onChange={(e) => ubah("compat", { nama: e.target.value })} placeholder={s.bawaan.nama} autoComplete="off" className={inputCls} />
                       </Field>
