@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { MAPEL_LAIN, MAPEL_PER_JENJANG, WAKTU_DEFAULT } from "@/lib/data/mapel";
+import { MAPEL_LAIN, MAPEL_PER_JENJANG, WAKTU_DEFAULT, WAKTU_MIN } from "@/lib/data/mapel";
 import { useHak } from "@/lib/hak-client";
 import { notif } from "@/lib/notif";
 import { perbaruiRiwayat } from "@/lib/riwayat-client";
-import { soalInputSchema, type SoalInput, type SoalItem, type SoalOutput } from "@/lib/schemas";
+import { DASAR_MAKS, NAMA_VARIAN, soalInputSchema, type SoalInput, type SoalItem, type SoalOutput, type VarianSoal } from "@/lib/schemas";
 import { perkiraanDetik } from "@/lib/soal-plan";
 import { simpanMapel } from "./mapel-tersimpan";
 import { INITIAL_FORM, SoalForm, type FormState } from "./soal-form";
@@ -30,8 +30,14 @@ function formDariInput(i: SoalInput): FormState {
     komposisi: { ...i.komposisi },
     hotsPersen: i.hotsPersen,
     waktu: String(i.waktu),
+    varian: i.varian,
+    dasar: i.dasar,
   };
 }
+
+/** Skala jumlah soal dan waktu untuk set turunan: lebih ringkas dari ujian asal. */
+const SKALA_VARIAN: Record<VarianSoal, number> = { remedial: 0.6, pengayaan: 0.5 };
+const HOTS_VARIAN: Record<VarianSoal, 0 | 50> = { remedial: 0, pengayaan: 50 };
 
 /**
  * HP: tiga langkah (form → pratinjau → kop dan unduh). Desktop (≥ lg): form di
@@ -165,8 +171,27 @@ export function SoalWizard({ awal }: { awal?: SoalAwal }) {
     });
   }
 
+  /** Isi form dengan soal remedial/pengayaan turunan dari dokumen yang sedang tampil; guru memeriksa lalu menekan tombol buat. */
+  function turunkan(varian: VarianSoal) {
+    if (!usedInput || !result) return;
+    const skala = SKALA_VARIAN[varian];
+    const kecil = (n: number) => (n > 0 ? Math.max(1, Math.round(n * skala)) : 0);
+    const dasar = [...new Set(result.soal.map((s) => s.indikator.replace(/\s+/g, " ").trim().slice(0, 200)))].slice(0, DASAR_MAKS);
+    setForm({
+      ...formDariInput(usedInput),
+      komposisi: { pilihan_ganda: kecil(usedInput.komposisi.pilihan_ganda), isian: kecil(usedInput.komposisi.isian), esai: kecil(usedInput.komposisi.esai) },
+      hotsPersen: HOTS_VARIAN[varian],
+      waktu: String(Math.max(WAKTU_MIN, Math.round((usedInput.waktu * skala) / 5) * 5)),
+      varian,
+      dasar,
+    });
+    setError(null);
+    setStep(1);
+    notif.info(`Form diisi untuk soal ${NAMA_VARIAN[varian].toLowerCase()}. Periksa jumlahnya, lalu tekan tombol buat.`);
+  }
+
   const meta = usedInput
-    ? `${usedInput.mapel} · ${usedInput.jenjang} ${usedInput.kelas} · ${usedInput.jumlah} soal · HOTS ${usedInput.hotsPersen}%`
+    ? `${usedInput.mapel} · ${usedInput.jenjang} ${usedInput.kelas} · ${usedInput.jumlah} soal · HOTS ${usedInput.hotsPersen}%${usedInput.varian ? ` · ${NAMA_VARIAN[usedInput.varian]}` : ""}`
     : "";
 
   const judulHp =
@@ -227,6 +252,7 @@ export function SoalWizard({ awal }: { awal?: SoalAwal }) {
             error={error}
             hasResult={result !== null}
             hak={hak}
+            onBatalVarian={() => setForm((f) => ({ ...f, varian: undefined, dasar: undefined }))}
           />
         </section>
 
@@ -245,6 +271,7 @@ export function SoalWizard({ awal }: { awal?: SoalAwal }) {
               onNext={() => setStep(3)}
               onGanti={gantiSoal}
               onUbah={ubahSoal}
+              onTurunkan={turunkan}
             />
           )}
         </section>

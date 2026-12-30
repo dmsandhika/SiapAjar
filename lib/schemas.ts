@@ -14,6 +14,13 @@ import { bersihkanTeksAi } from "@/lib/rumus";
 
 const JENIS_URUT = ["pilihan_ganda", "isian", "esai"] as const;
 
+/** Soal turunan dari ujian yang sudah ada: remedial (lebih mudah, bertahap) atau pengayaan (lebih menantang). */
+export const VARIAN_SOAL = ["remedial", "pengayaan"] as const;
+export type VarianSoal = (typeof VARIAN_SOAL)[number];
+export const NAMA_VARIAN: Record<VarianSoal, string> = { remedial: "Remedial", pengayaan: "Pengayaan" };
+/** Indikator ujian asal yang dikirim sebagai konteks untuk soal remedial/pengayaan. */
+export const DASAR_MAKS = 60;
+
 const komposisiSchema = z.object({
   pilihan_ganda: z.number().int().min(0).max(JUMLAH_MAX),
   isian: z.number().int().min(0).max(JUMLAH_MAX),
@@ -40,6 +47,9 @@ export const soalInputSchema = z
       z.ZodLiteral<50>,
     ]),
     waktu: z.number().int().min(WAKTU_MIN).max(WAKTU_MAX),
+    // Hanya untuk soal remedial/pengayaan; kosong untuk ujian biasa (dan untuk riwayat lama).
+    varian: z.enum(VARIAN_SOAL).optional(),
+    dasar: z.array(z.string().trim().min(1).max(200)).max(DASAR_MAKS).optional(),
   })
   .refine((v) => KELAS_PER_JENJANG[v.jenjang].includes(v.kelas), {
     path: ["kelas"],

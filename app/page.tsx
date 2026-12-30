@@ -30,6 +30,7 @@ const FITUR: { judul: string; isi: string }[] = [
   { judul: "Pilihan ganda, isian, esai", isi: "Campur jenis soal dalam satu dokumen, dengan pengecoh yang masuk akal." },
   { judul: "Kunci jawaban dan pembahasan", isi: "Dibuat bersamaan dengan soal, siap dibagikan setelah ujian." },
   { judul: "Kisi-kisi otomatis", isi: "Tabel level kognitif dan nomor soal tersusun sendiri dari soal yang dibuat." },
+  { judul: "Remedial dan pengayaan", isi: "Dari ujian yang sudah jadi, buat set remedial yang lebih mudah dan bertahap, atau pengayaan yang lebih menantang, dengan indikator yang sama." },
   { judul: "Ganti dan edit tiap soal", isi: "Kurang cocok? Minta soal pengganti dengan arahan Anda, atau ubah teksnya sendiri." },
   { judul: "Riwayat di akun Anda", isi: "Soal yang sudah dibuat tersimpan di akun, siap dibuka dan diunduh lagi kapan saja." },
   { judul: "Mapel apa pun, SD sampai SMK", isi: "Pilih dari daftar, atau tulis sendiri mapel kejuruan, muatan lokal, dan madrasah." },

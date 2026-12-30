@@ -2,7 +2,7 @@
 
 import { useMapelTersimpan } from "./mapel-tersimpan";
 import type { HakKlien } from "@/lib/hak-schemas";
-import { totalKomposisi, type Komposisi } from "@/lib/schemas";
+import { NAMA_VARIAN, totalKomposisi, type Komposisi, type VarianSoal } from "@/lib/schemas";
 import {
   HOTS_PILIHAN,
   JENIS_SOAL,
@@ -30,6 +30,10 @@ export type FormState = {
   komposisi: Komposisi;
   hotsPersen: (typeof HOTS_PILIHAN)[number];
   waktu: string;
+  /** Terisi bila form dipakai membuat soal remedial/pengayaan dari ujian yang sudah ada. */
+  varian?: VarianSoal;
+  /** Indikator ujian asal, dikirim ke AI sebagai konteks. */
+  dasar?: string[];
 };
 
 export const INITIAL_FORM: FormState = {
@@ -67,6 +71,7 @@ export function SoalForm({
   error,
   hasResult,
   hak,
+  onBatalVarian,
 }: {
   value: FormState;
   onChange: (next: FormState) => void;
@@ -76,6 +81,8 @@ export function SoalForm({
   hasResult: boolean;
   /** Hak paket pengguna; null selama belum terambil (server tetap menegakkan batasnya). */
   hak: HakKlien | null;
+  /** Keluar dari mode remedial/pengayaan (kembali membuat ujian biasa). */
+  onBatalVarian: () => void;
 }) {
   const maks = Math.min(JUMLAH_MAX, hak?.maksSoal ?? JUMLAH_MAX);
   const set = <K extends keyof FormState>(key: K, v: FormState[K]) =>
@@ -113,6 +120,20 @@ export function SoalForm({
       }}
       className="flex flex-col px-5 pb-40 lg:px-7 lg:pb-7"
     >
+      {value.varian && (
+        <div role="note" className="mt-4 flex flex-col gap-1.5 border-[1.5px] border-ink bg-pen-tint p-3">
+          <p className="font-mono text-xs font-semibold tracking-[0.5px] uppercase">Mode soal {NAMA_VARIAN[value.varian]}</p>
+          <p className="text-[14px] leading-snug">
+            {value.varian === "remedial"
+              ? "Soal dibuat lebih mudah dan bertahap, dari indikator ujian yang sama."
+              : "Soal dibuat lebih menantang, dari indikator ujian yang sama."}{" "}
+            Jumlah, waktu, dan isian lain sudah disesuaikan; ubah bila perlu.
+          </p>
+          <button type="button" onClick={onBatalVarian} className="w-fit cursor-pointer text-sm font-semibold text-pen underline hover:text-pen-dark">
+            Batalkan, kembali ke ujian biasa
+          </button>
+        </div>
+      )}
       <fieldset className="border-0 border-b border-line py-4">
         <legend className={`${labelCls} float-left mb-3 w-full`}>
           <span className="text-muted">A.</span> Jenjang dan kelas
@@ -383,9 +404,11 @@ export function SoalForm({
         >
           {loading
             ? "Membuat soal…"
-            : hasResult
-              ? `Buat ulang ${total} soal`
-              : `Buat ${total} soal`}
+            : value.varian
+              ? `Buat ${total} soal ${value.varian}`
+              : hasResult
+                ? `Buat ulang ${total} soal`
+                : `Buat ${total} soal`}
           <span aria-hidden="true">{hasResult ? "↻" : "→"}</span>
         </button>
         <span className="font-mono text-[11.5px] text-muted">

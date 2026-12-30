@@ -7,7 +7,7 @@ import { hanyaRumus } from "@/lib/rumus";
 import { SoalEdit } from "./soal-edit";
 import { TeksSoal } from "./teks-soal";
 import { SoalLoading } from "./soal-loading";
-import type { SoalItem, SoalOutput } from "@/lib/schemas";
+import type { SoalItem, SoalOutput, VarianSoal } from "@/lib/schemas";
 
 const TABS = [
   { id: "soal", label: "Soal" },
@@ -229,6 +229,7 @@ export function SoalPreview({
   onNext,
   onGanti,
   onUbah,
+  onTurunkan,
 }: {
   result: SoalOutput | null;
   meta: string;
@@ -238,6 +239,8 @@ export function SoalPreview({
   onUbah: (baru: SoalItem) => void;
   /** Lanjut ke langkah kop dan unduh. */
   onNext: () => void;
+  /** Isi form dengan soal remedial atau pengayaan turunan dari dokumen ini. */
+  onTurunkan: (varian: VarianSoal) => void;
   /** Diisi selama soal dibuat: menggantikan pratinjau dengan animasi memuat. */
   loading: LoadingInfo | null;
 }) {
@@ -265,6 +268,12 @@ export function SoalPreview({
     <div className="flex flex-1 flex-col">
       <div className="border-b border-line bg-paper px-5 py-2.5 font-mono text-[11.5px] text-muted uppercase lg:px-7">
         {result.judul} · {meta}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 border-b border-line bg-paper px-5 py-2.5 lg:mx-7 lg:mt-4 lg:max-w-[760px] lg:border lg:bg-white">
+        <p className="mr-auto text-[13px] leading-snug text-ink-soft">Dari soal ini, buat set lain untuk murid yang belum tuntas atau yang sudah menguasai:</p>
+        <button type="button" onClick={() => onTurunkan("remedial")} className={aksiCls}>Buat remedial</button>
+        <button type="button" onClick={() => onTurunkan("pengayaan")} className={aksiCls}>Buat pengayaan</button>
       </div>
 
       <div
