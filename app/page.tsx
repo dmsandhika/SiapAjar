@@ -26,7 +26,7 @@ const MANFAAT = [
 ] as const;
 
 const FITUR: { judul: string; isi: string }[] = [
-  { judul: "RPM Pembelajaran Mendalam", isi: "Tempel CP, pilih 1 sampai 4 pertemuan. Tujuan, langkah awal–inti–penutup, dan asesmen dengan rubrik tersusun, siap diunduh sebagai Word." },
+  { judul: "RPM Pembelajaran Mendalam", isi: "Tempel CP, pilih 1 sampai 4 pertemuan. Tujuan, langkah awal–inti–penutup, dan asesmen dengan rubrik tersusun, siap diunduh sebagai Word atau PDF." },
   { judul: "Pilihan ganda, isian, esai", isi: "Campur jenis soal dalam satu dokumen, dengan pengecoh yang masuk akal." },
   { judul: "Kunci jawaban dan pembahasan", isi: "Dibuat bersamaan dengan soal, siap dibagikan setelah ujian." },
   { judul: "Kisi-kisi otomatis", isi: "Tabel level kognitif dan nomor soal tersusun sendiri dari soal yang dibuat." },
@@ -67,7 +67,7 @@ const FAQ: readonly (readonly [ReactNode, ReactNode])[] = [
       akun="Jatah akun terisi lagi 30 hari setelah pemakaian pertama. Butuh lebih banyak? Naik ke paket berbayar kapan saja. Dokumen yang sudah diunduh tetap milik Anda."
     />,
   ],
-  ["Apa saja yang sudah bisa dipakai, dan apa yang menyusul?", "Sudah bisa: pembuatan soal ujian lengkap dengan kunci dan kisi-kisi, Paket A/B, unduhan Word dan PDF, serta RPM (unduhan Word, tanpa riwayat dan PDF dulu). Fitur lain ada di bagian Segera hadir."],
+  ["Apa saja yang sudah bisa dipakai, dan apa yang menyusul?", "Sudah bisa: pembuatan soal ujian lengkap dengan kunci dan kisi-kisi, Paket A/B, unduhan Word dan PDF, serta RPM (unduhan Word dan PDF, tersimpan di riwayat). Fitur lain ada di bagian Segera hadir."],
 ] as const;
 
 function Centang({ c = "#fff", s = 18 }: { c?: string; s?: number }) {
